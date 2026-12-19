@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Button,
   Checkbox,
@@ -116,6 +116,12 @@ export function ConnectionDialog({
   const [trusted, setTrusted] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  // The message sits under the form, which is taller than the dialog for a local command.
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [error]);
 
   useEffect(() => {
     if (!open) return;
@@ -456,7 +462,10 @@ export function ConnectionDialog({
                 <Input
                   id="mcp-stdio-command"
                   value={command}
-                  onChange={(_, data) => setCommand(data.value)}
+                  onChange={(_, data) => {
+                    setCommand(data.value);
+                    setTrusted(false);
+                  }}
                   placeholder="npx"
                   spellCheck={false}
                   autoComplete="off"
@@ -467,7 +476,10 @@ export function ConnectionDialog({
                 <Input
                   id="mcp-stdio-args"
                   value={argsText}
-                  onChange={(_, data) => setArgsText(data.value)}
+                  onChange={(_, data) => {
+                    setArgsText(data.value);
+                    setTrusted(false);
+                  }}
                   placeholder="-y @microsoft/workiq mcp"
                   spellCheck={false}
                   autoComplete="off"
@@ -504,7 +516,7 @@ export function ConnectionDialog({
             )}
 
             {error && (
-              <MessageBar intent="error" className="dialog-error">
+              <MessageBar ref={errorRef} intent="error" className="dialog-error">
                 <MessageBarBody>{error}</MessageBarBody>
               </MessageBar>
             )}
