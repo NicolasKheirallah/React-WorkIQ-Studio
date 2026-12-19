@@ -38,6 +38,7 @@ import { ResponsePane } from './ResponsePane';
 import { ApprovalDialog } from './ApprovalDialog';
 import { SaveRequestDialog } from './SaveRequestDialog';
 import type { ActiveConnection, McpOutcome } from './mcp-types';
+import { CatalogDialog } from './CatalogDialog';
 import { FirstRunChecklist } from './FirstRunChecklist';
 
 function withPolicy(tool: McpTool): ToolWithPolicy {
@@ -103,6 +104,7 @@ export function McpPlayground() {
   const [cancelRequested, setCancelRequested] = useState(false);
   const [approvalOpen, setApprovalOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(false);
   const [appliedFocusId, setAppliedFocusId] = useState<string | null>(null);
 
   const connectionRef = useRef<ActiveConnection | null>(null);
@@ -568,6 +570,9 @@ export function McpPlayground() {
           </p>
         </div>
         <div className="mcp-header__actions">
+          <Button appearance="subtle" onClick={() => setCatalogOpen(true)} disabled={!connection}>
+            Snapshots…
+          </Button>
           <Button
             appearance="secondary"
             icon={<PlugConnected20Regular />}
@@ -818,6 +823,12 @@ export function McpPlayground() {
         onOpenChange={setConnectionDialogOpen}
         currentConnection={connection}
         onConnected={handleConnected}
+      />
+      <CatalogDialog
+        open={catalogOpen}
+        onOpenChange={setCatalogOpen}
+        label={connection?.label ?? ''}
+        tools={tools}
       />
       <ApprovalDialog
         open={approvalOpen}

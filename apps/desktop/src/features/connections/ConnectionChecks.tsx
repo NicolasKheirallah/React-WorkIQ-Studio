@@ -11,6 +11,7 @@ import {
 import { copyText } from '@/lib/download';
 import { desktop, isTauriRuntime } from '@/lib/ipc';
 import type { AuthStatus } from '@/lib/ipc-types';
+import { diagnose, DOCTOR_STATE_TEXT, doctorReport } from '@/lib/doctor';
 import { adminConsentUrl, diagnosePermissions } from '@/lib/permissions';
 import { activeResource } from '@/lib/scopes';
 
@@ -33,6 +34,7 @@ export function ConnectionChecks({
   const [busy, setBusy] = useState(false);
   const openSession = useRef<string | null>(null);
   const permissions = diagnosePermissions(profile.scopes, status);
+  const checks = diagnose(profile.scopes, status, report);
 
   const closeSession = () => {
     if (openSession.current) void desktop.mcpDisconnect(openSession.current).catch(() => false);
@@ -56,7 +58,7 @@ export function ConnectionChecks({
     setBusy(true);
     const step = await runSampleCall(report.sample);
     openSession.current = null;
-    setReport({ steps: [...report.steps, step] });
+    setReport({ steps: [...report.steps, step], tools: report.tools });
     setBusy(false);
   };
 
@@ -65,6 +67,15 @@ export function ConnectionChecks({
     addToast(
       ok
         ? { tone: 'success', title: 'Consent link copied', body: 'Send it to a tenant administrator.' }
+        : { tone: 'error', title: 'Clipboard unavailable', body: 'Could not copy from this window.' },
+    );
+  };
+
+  const copyDoctorReport = async () => {
+    const ok = await copyText(doctorReport(checks));
+    addToast(
+      ok
+        ? { tone: 'success', title: 'Report copied' }
         : { tone: 'error', title: 'Clipboard unavailable', body: 'Could not copy from this window.' },
     );
   };
@@ -152,6 +163,33 @@ export function ConnectionChecks({
               Run sample read call: {report.sample.tool.name}
             </Button>
           ) : null}
+        </div>
+      ) : null}
+
+      {activeResource(profile.scopes) === 'workiq' ? (
+        <div className="connection-status-card">
+          <h3 className="connection-status-card__label">Work IQ Doctor</h3>
+          <table className="check-table">
+            <thead>
+              <tr>
+                <th scope="col">Check</th>
+                <th scope="col">Result</th>
+                <th scope="col">Evidence</th>
+              </tr>
+            </thead>
+            <tbody>
+              {checks.map((entry) => (
+                <tr key={entry.id}>
+                  <td>{entry.title}</td>
+                  <td>{DOCTOR_STATE_TEXT[entry.state]}</td>
+                  <td>{entry.evidence}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <Button size="small" onClick={() => void copyDoctorReport()}>
+            Copy report
+          </Button>
         </div>
       ) : null}
     </>

@@ -35,7 +35,7 @@ test('first-run checklist and permission table are reachable and accessible', as
   await page.locator('#profile-tenant').fill('contoso.onmicrosoft.com');
   await page.locator('#profile-client-id').fill('11111111-1111-1111-1111-111111111111');
   await page.getByRole('button', { name: 'Save profile', exact: true }).click();
-  await expect(page.getByText('Sign in to see which permissions were granted.')).toBeVisible();
+  await expect(page.getByText('Sign in to see which permissions were granted.').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Test connection' })).toBeDisabled();
   await expectNoAxeViolations(page, 'connection checks');
 });

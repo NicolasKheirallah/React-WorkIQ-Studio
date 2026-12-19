@@ -26,6 +26,7 @@ import { formatDuration, truncateMiddle } from '@/lib/format';
 import { openExternalUrl } from '@/lib/ipc';
 import type { McpOutcome } from './mcp-types';
 import { ScoreGauge } from '@/components/ScoreGauge';
+import { UntrustedNotice } from '@/components/UntrustedNotice';
 
 type ResultView = 'result' | 'raw';
 
@@ -239,6 +240,7 @@ export function ResponsePane({
                 {outcome.trace?.synthetic ? 'Synthetic response' : 'Untrusted server response'}
               </span>
             </div>
+            <UntrustedNotice content={outcome.result} />
 
             {outcome.status === 'tool_error' ? (
               <div className="tool-error-banner" role="alert">

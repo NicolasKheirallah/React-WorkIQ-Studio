@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Phase 3, first slice: retrieval and Work IQ checks — 2026-12-20
+- **KQL filter:** warns before sending about unclosed quotes and brackets, missing values, lowercase operators and undocumented properties, and can add a term for you. A warning, not a full parser.
+- **Untrusted content:** tool results and retrieval hits are flagged for hidden or reordering characters, look-alike links and instruction-like wording. Content is shown unchanged.
+- **Tool catalog:** save snapshots and compare added, removed and changed tools across time or servers.
+- **Work IQ Doctor:** each check on a Work IQ profile shows its evidence or "Not checked". Not verified in the desktop app or against a tenant.
+
 ### Phase 2, connect and reproduce — 2026-12-20
 - **Tool errors:** failed and `isError` results are classified (throttled, forbidden, sign-in, protocol, no response, not sent) with advice, correlation IDs when the response labels them, and **Copy for support**.
 - **Connections:** a permissions table compares requested with granted scopes and offers an admin consent link. **Test connection** (desktop) reports profile, sign-in and server steps; the sample read call runs only when asked.

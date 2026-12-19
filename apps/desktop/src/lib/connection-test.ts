@@ -28,6 +28,8 @@ export interface ConnectionTestReport {
   steps: TestStep[];
   /** An open session and a read tool that needs no arguments, if the server has one. */
   sample?: { sessionId: string; tool: McpTool };
+  /** Present once the server listed them. */
+  tools?: McpTool[];
 }
 
 const TITLES: Record<TestStep['id'], string> = {
@@ -111,9 +113,9 @@ export async function testConnection(
     const tool = connected.tools.find(
       (candidate) => !classifyTool(candidate).requiresApproval && needsNoArguments(candidate),
     );
-    if (tool) return { steps, sample: { sessionId: connected.sessionId, tool } };
+    if (tool) return { steps, tools: connected.tools, sample: { sessionId: connected.sessionId, tool } };
     await api.mcpDisconnect(connected.sessionId).catch(() => false);
-    return { steps };
+    return { steps, tools: connected.tools };
   } catch (caught) {
     return { steps: [...steps, failed('server', caught)] };
   }

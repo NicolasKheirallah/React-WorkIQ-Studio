@@ -35,7 +35,7 @@ describe('ConnectionChecks', () => {
         status={{ state: 'authenticated', scopes: ['WorkIQ.Read'], hasRefreshToken: true }}
       />,
     );
-    expect(screen.getByText('1 requested permission is not in the token.')).toBeInTheDocument();
+    expect(screen.getAllByText('1 requested permission is not in the token.')).not.toHaveLength(0);
     expect(screen.getByRole('row', { name: /WorkIQAgent\.Ask Missing/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy admin consent link' })).toBeInTheDocument();
   });
@@ -45,8 +45,8 @@ describe('ConnectionChecks', () => {
     render(<ConnectionChecks profile={profile([SCOPE.workiqRead])} status={undefined} />);
     await user.click(screen.getByRole('button', { name: 'Test connection' }));
 
-    expect(await screen.findByText('No session for this profile.')).toBeInTheDocument();
-    expect(screen.getByText('Not run: an earlier step failed.')).toBeInTheDocument();
+    expect(await screen.findAllByText('No session for this profile.')).not.toHaveLength(0);
+    expect(screen.getAllByText('Not run: an earlier step failed.')).not.toHaveLength(0);
     expect(api.mcpHttpConnect).not.toHaveBeenCalled();
   });
 

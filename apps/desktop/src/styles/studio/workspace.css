@@ -1763,3 +1763,16 @@
 .request-body .field-help code {
   font-size: 12.5px;
 }
+
+.untrusted-notice {
+  margin: 8px 0;
+  padding: 6px 10px;
+  border: 1px solid var(--warning-line);
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.untrusted-notice ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
