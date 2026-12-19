@@ -51,6 +51,7 @@ Manual test on macOS, 19 December 2026, debug bundle against the local mock serv
 - Read-only, write-call and local-command dialogs: declining and approving each behaved as intended. Declining the local command started no process. Quitting the app stopped the program and its child.
 - Return on the read-only dialog declines. The write and local-command dialogs use the same button setup; Return was not pressed on those two.
 - Fixed during the test: the dialogs had no parent window, so macOS showed them as detached alerts; and in the build with a "Cancel" button, a Return key press ended with read-only off.
-- Seen, not changed: a local server script under `~/Documents` waits on the macOS folder-access prompt and the connection stays on "Connecting..." until it times out; the "not started" message sits below the visible part of the connection dialog; the trust checkbox stays ticked after the command is edited.
+- Fixed afterwards, covered by component tests and checked in the app: the "not started" message sat below the visible part of the connection dialog, and the trust checkbox stayed ticked after the command was edited.
+- Seen, not changed: a local server script under `~/Documents` waits on the macOS folder-access prompt and the connection stays on "Connecting..." until it times out.
 
 Windows and Linux dialogs have not been run.
