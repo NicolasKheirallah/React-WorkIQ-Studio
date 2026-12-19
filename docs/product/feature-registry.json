@@ -1,0 +1,4938 @@
+{
+  "generated": "2026-12-19",
+  "weights": [
+    0.25,
+    0.2,
+    0.15,
+    0.15,
+    0.1,
+    0.1,
+    0.05
+  ],
+  "features": [
+    {
+      "id": "WIQ-FND-001",
+      "name": "Command palette (nav, theme, read-only, layouts, docs)",
+      "domain": "A. Application foundation",
+      "state": 1,
+      "stateLabel": "Implemented, locally verified",
+      "evidence": "components/Chrome.tsx; tests/e2e/design.spec.ts (combobox semantics, Enter nav)",
+      "moscow": "Must",
+      "release": "Existing (retain)",
+      "effortDays": 0,
+      "effortSize": null,
+      "dependsOn": [],
+      "scores": {
+        "userValue": 8,
+        "strategic": 6,
+        "feasibility": 10,
+        "devProductivity": 8,
+        "differentiation": 3,
+        "securityReliability": 3,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 70,
+      "rationale": "Core navigation affordance; verified by E2E + axe. Retain."
+    },
+    {
+      "id": "WIQ-FND-002",
+      "name": "Local schema versioning + migrations for SQLite",
+      "domain": "A. Application foundation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "storage.rs uses CREATE TABLE IF NOT EXISTS only; no PRAGMA user_version (storage.rs:60-79)",
+      "moscow": "Must",
+      "release": "P1",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 7,
+        "strategic": 7,
+        "feasibility": 9,
+        "devProductivity": 5,
+        "differentiation": 2,
+        "securityReliability": 9,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 67.5,
+      "rationale": "Every later feature (envs, folders, eval datasets) changes stored shapes; without migrations upgrades corrupt or strand user data."
+    },
+    {
+      "id": "WIQ-FND-003",
+      "name": "Trace/document retention, pagination and bounded hydration",
+      "domain": "A. Application foundation",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "DB never pruned; UI hydrates default 200 rows (lib/storage.ts listDocuments has no limit arg; lib.rs unwrap_or(200)) while memory cap is 500",
+      "moscow": "Must",
+      "release": "P1",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-002"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 9,
+        "devProductivity": 6,
+        "differentiation": 2,
+        "securityReliability": 8,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 66,
+      "rationale": "Unbounded growth plus a 200/500 mismatch silently hides history; reliability defect that blocks trace comparison and evaluation history."
+    },
+    {
+      "id": "WIQ-FND-004",
+      "name": "Corrupt-row tolerant document reads + safe mode",
+      "domain": "A. Application foundation",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "storage.rs list()/get() return Err on one bad JSON row; hydrate() catch leaves traces empty (library-store.ts)",
+      "moscow": "Should",
+      "release": "P1",
+      "effortDays": 2,
+      "effortSize": "S",
+      "dependsOn": [
+        "WIQ-FND-002"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 5,
+        "feasibility": 10,
+        "devProductivity": 4,
+        "differentiation": 1,
+        "securityReliability": 8,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 59.5,
+      "rationale": "One corrupt row hides the whole collection; recovery must be quarantine-and-continue."
+    },
+    {
+      "id": "WIQ-FND-005",
+      "name": "Environment profiles & variables ({{tenantId}}, {{endpoint}})",
+      "domain": "A. Application foundation",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "FEATURES.md lists environments as planned; SavedRequest has no variable model (ipc-types.ts)",
+      "moscow": "Must",
+      "release": "P2",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-002"
+      ],
+      "scores": {
+        "userValue": 9,
+        "strategic": 8,
+        "feasibility": 8,
+        "devProductivity": 9,
+        "differentiation": 5,
+        "securityReliability": 4,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 76,
+      "rationale": "Required for reproducible, shareable requests across tenants/dev/prod; prerequisite of runner and CLI."
+    },
+    {
+      "id": "WIQ-FND-006",
+      "name": "Active connection context bar (tenant/account/profile switcher)",
+      "domain": "A. Application foundation",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "Profiles exist (store.ts) and are chosen per connection dialog; no global active context",
+      "moscow": "Should",
+      "release": "P2",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-AUTH-012"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 9,
+        "devProductivity": 7,
+        "differentiation": 3,
+        "securityReliability": 5,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 65.5,
+      "rationale": "Multi-tenant devs constantly mis-target tenants; a persistent, always-visible target is a safety and productivity feature."
+    },
+    {
+      "id": "WIQ-FND-007",
+      "name": "Workspace/project model with git-friendly on-disk format",
+      "domain": "A. Application foundation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Data lives in SQLite + localStorage only; export is manual JSON",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 12,
+      "effortSize": "L",
+      "dependsOn": [
+        "WIQ-FND-002",
+        "WIQ-FND-005"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 8,
+        "feasibility": 6,
+        "devProductivity": 8,
+        "differentiation": 7,
+        "securityReliability": 4,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 70,
+      "rationale": "Postman/Bruno parity for teams; version-controlled requests are the strongest reproducibility story. Not required to prove core value first."
+    },
+    {
+      "id": "WIQ-FND-008",
+      "name": "Full workspace backup / restore / portable snapshot (sanitized)",
+      "domain": "A. Application foundation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Only per-collection export exists (CollectionsPage.tsx)",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 5,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-002",
+        "WIQ-SEC-004"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 5,
+        "feasibility": 8,
+        "devProductivity": 5,
+        "differentiation": 3,
+        "securityReliability": 6,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 59.5,
+      "rationale": "Local-first data without backup is a liability; snapshot also enables bug reports."
+    },
+    {
+      "id": "WIQ-FND-009",
+      "name": "Global cross-entity search (traces, requests, tools, docs)",
+      "domain": "A. Application foundation",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "Palette searches navigation actions only",
+      "moscow": "Could",
+      "release": "P3",
+      "effortDays": 5,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-003"
+      ],
+      "scores": {
+        "userValue": 5,
+        "strategic": 4,
+        "feasibility": 7,
+        "devProductivity": 6,
+        "differentiation": 3,
+        "securityReliability": 2,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 48,
+      "rationale": "Nice at scale; palette already covers navigation."
+    },
+    {
+      "id": "WIQ-FND-010",
+      "name": "Keyboard shortcut map, discoverable cheat-sheet, rebinding",
+      "domain": "A. Application foundation",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "Only Ctrl/Cmd+K + dialog keys documented (ARCHITECTURE §8)",
+      "moscow": "Should",
+      "release": "P7",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 6,
+        "strategic": 5,
+        "feasibility": 9,
+        "devProductivity": 7,
+        "differentiation": 3,
+        "securityReliability": 2,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 58,
+      "rationale": "Developer-tool expectation; accessible shortcuts also aid WCAG 2.1.4."
+    },
+    {
+      "id": "WIQ-FND-011",
+      "name": "Per-route error boundaries, crash recovery and “safe mode” start",
+      "domain": "A. Application foundation",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "components/ErrorBoundary.tsx wraps app; no failure-injection tests (FEATURES.md)",
+      "moscow": "Should",
+      "release": "P1",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 6,
+        "strategic": 6,
+        "feasibility": 9,
+        "devProductivity": 5,
+        "differentiation": 2,
+        "securityReliability": 8,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 62,
+      "rationale": "A render error in one pane must not lose unsaved request state; recovery is a basic reliability requirement."
+    },
+    {
+      "id": "WIQ-FND-012",
+      "name": "Sanitized “Copy diagnostics” (versions, platform, scopes-not-tokens, last errors)",
+      "domain": "A. Application foundation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "app_info exists (lib.rs) but no diagnostics bundle",
+      "moscow": "Should",
+      "release": "P1",
+      "effortDays": 2,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 10,
+        "devProductivity": 8,
+        "differentiation": 3,
+        "securityReliability": 7,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 71.5,
+      "rationale": "Cheapest way to make issues reproducible; reuses redaction."
+    },
+    {
+      "id": "WIQ-FND-013",
+      "name": "Feature manifest as single source for Capability map, FEATURES.md and gates",
+      "domain": "A. Application foundation",
+      "state": 8,
+      "stateLabel": "Unnecessary / remove",
+      "evidence": "RoadmapPage.tsx (355 lines) hand-duplicates FEATURES.md status; doc counts already drift (65 vs 70 tests)",
+      "moscow": "Should",
+      "release": "P1",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 5,
+        "strategic": 5,
+        "feasibility": 9,
+        "devProductivity": 5,
+        "differentiation": 2,
+        "securityReliability": 5,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 54.5,
+      "rationale": "Duplicated status text is guaranteed to rot; generate both from one manifest.",
+      "note": "Merge/replace hand-written capability map"
+    },
+    {
+      "id": "WIQ-FND-014",
+      "name": "Auto-update with signature verification and rollback",
+      "domain": "A. Application foundation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "No updater plugin/config in tauri.conf.json",
+      "moscow": "Should",
+      "release": "P7",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-DX-005"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 6,
+        "feasibility": 7,
+        "devProductivity": 5,
+        "differentiation": 2,
+        "securityReliability": 8,
+        "implementationEfficiency": 5
+      },
+      "priorityScore": 57.5,
+      "rationale": "Important for 1.0 but only after signing pipeline exists."
+    },
+    {
+      "id": "WIQ-FND-015",
+      "name": "Offline/network status indicator and offline-first error copy",
+      "domain": "A. Application foundation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Browser preview is offline demo; no connectivity state in desktop",
+      "moscow": "Could",
+      "release": "P7",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 4,
+        "strategic": 3,
+        "feasibility": 8,
+        "devProductivity": 4,
+        "differentiation": 2,
+        "securityReliability": 3,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 42.5,
+      "rationale": "Low incidence for a developer tool; errors already typed."
+    },
+    {
+      "id": "WIQ-FND-016",
+      "name": "Extension / provider SDK (sandboxed, versioned)",
+      "domain": "A. Application foundation",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Phase 6 planned; no plugin boundary exists",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 25,
+      "effortSize": "XL",
+      "dependsOn": [
+        "WIQ-DX-006",
+        "WIQ-FND-007"
+      ],
+      "scores": {
+        "userValue": 5,
+        "strategic": 7,
+        "feasibility": 4,
+        "devProductivity": 5,
+        "differentiation": 6,
+        "securityReliability": 4,
+        "implementationEfficiency": 2
+      },
+      "priorityScore": 51,
+      "rationale": "Valuable only after core adapters stabilise; large trust-boundary design cost."
+    },
+    {
+      "id": "WIQ-FND-017",
+      "name": "Cross-platform verification: Windows + Linux builds, runtime smoke",
+      "domain": "A. Application foundation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "CI builds only Ubuntu Rust tests; macOS arm64 debug binary only (QUALITY_SCORECARD §4)",
+      "moscow": "Must",
+      "release": "P1",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-DX-004"
+      ],
+      "scores": {
+        "userValue": 9,
+        "strategic": 8,
+        "feasibility": 7,
+        "devProductivity": 6,
+        "differentiation": 2,
+        "securityReliability": 8,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 71,
+      "rationale": "Microsoft developers are Windows-first; Windows Credential Manager/WebView2 behaviour is entirely unverified."
+    },
+    {
+      "id": "WIQ-AUTH-001",
+      "name": "Entra PKCE sign-in + refresh (system browser, loopback)",
+      "domain": "B. Authentication & connections",
+      "state": 1,
+      "stateLabel": "Implemented, locally verified",
+      "evidence": "auth/mod.rs (1,379 lines); 17 unit tests incl. RFC PKCE vector, nonce/state, mocked exchange; live unverified",
+      "moscow": "Must",
+      "release": "Existing (retain)",
+      "effortDays": 0,
+      "effortSize": null,
+      "dependsOn": [],
+      "scores": {
+        "userValue": 10,
+        "strategic": 9,
+        "feasibility": 10,
+        "devProductivity": 9,
+        "differentiation": 4,
+        "securityReliability": 9,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 89.5,
+      "rationale": "Implemented and mock-tested. Live verification tracked separately (WIQ-AUTH-002)."
+    },
+    {
+      "id": "WIQ-AUTH-002",
+      "name": "Live verification of sign-in/refresh/consent against a real tenant",
+      "domain": "B. Authentication & connections",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "GATES.md G5 abandoned; only a Graph Explorer-token 403 probe done (QUALITY_SCORECARD §3)",
+      "moscow": "Must",
+      "release": "P1",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-DX-012"
+      ],
+      "scores": {
+        "userValue": 10,
+        "strategic": 10,
+        "feasibility": 5,
+        "devProductivity": 8,
+        "differentiation": 3,
+        "securityReliability": 9,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 79.5,
+      "rationale": "Nothing live has ever succeeded; every “implemented” auth claim rests on mocks. Blocked on tenant access, not engineering.",
+      "note": "Blocked by tenant availability"
+    },
+    {
+      "id": "WIQ-AUTH-003",
+      "name": "Token-bearing host/audience allow-list enforced in Rust",
+      "domain": "B. Authentication & connections",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "http.rs validate_endpoint accepts any HTTPS host and attaches bearer (http.rs:67,404,471,552); THREAT_MODEL T5/T10 accept this",
+      "moscow": "Must",
+      "release": "P1",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 9,
+        "strategic": 8,
+        "feasibility": 9,
+        "devProductivity": 5,
+        "differentiation": 3,
+        "securityReliability": 10,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 76.5,
+      "rationale": "Webview-supplied endpoint + profile can exfiltrate a Work IQ/Graph token to an arbitrary HTTPS host; backend must bind audience↔host."
+    },
+    {
+      "id": "WIQ-AUTH-004",
+      "name": "Claims challenge / Conditional Access / CAE handling (WWW-Authenticate claims, interaction_required)",
+      "domain": "B. Authentication & connections",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "API_LIMITATIONS §2: not implemented; auth/mod.rs maps OAuth errors only",
+      "moscow": "Should",
+      "release": "P2",
+      "effortDays": 7,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-AUTH-002"
+      ],
+      "scores": {
+        "userValue": 9,
+        "strategic": 8,
+        "feasibility": 6,
+        "devProductivity": 6,
+        "differentiation": 5,
+        "securityReliability": 7,
+        "implementationEfficiency": 5
+      },
+      "priorityScore": 71,
+      "rationale": "Many enterprise tenants enforce CA; without claims-challenge handling sign-in works in labs but fails in target environments."
+    },
+    {
+      "id": "WIQ-AUTH-005",
+      "name": "Consent & permission diagnostics (granted vs requested vs admin-consent-required, corrective actions)",
+      "domain": "B. Authentication & connections",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "lib/scopes.ts capability heuristic; scope_missing error in auth/mod.rs:827; no granted-vs-consented view",
+      "moscow": "Must",
+      "release": "P2",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-AUTH-002"
+      ],
+      "scores": {
+        "userValue": 10,
+        "strategic": 8,
+        "feasibility": 7,
+        "devProductivity": 9,
+        "differentiation": 7,
+        "securityReliability": 8,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 83,
+      "rationale": "First failure every new user hits is consent/403; showing required scopes, token claims and the admin-consent URL is the highest-leverage onboarding feature."
+    },
+    {
+      "id": "WIQ-AUTH-006",
+      "name": "Token claims inspector (decoded, redacted; no raw token by default)",
+      "domain": "B. Authentication & connections",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "AuthStatus exposes account/aud/scopes/expiry (ipc-types.ts); no claim viewer",
+      "moscow": "Should",
+      "release": "P2",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [
+        "WIQ-AUTH-002"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 9,
+        "devProductivity": 7,
+        "differentiation": 4,
+        "securityReliability": 6,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 67.5,
+      "rationale": "Audience/expiry diagnosis is a daily debugging need; keep raw token reveal behind explicit opt-in."
+    },
+    {
+      "id": "WIQ-AUTH-007",
+      "name": "“Test connection” step list (discover → token → tools/list → sample read call)",
+      "domain": "B. Authentication & connections",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "ConnectionDialog connects; no staged diagnosis",
+      "moscow": "Must",
+      "release": "P2",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-AUTH-003"
+      ],
+      "scores": {
+        "userValue": 9,
+        "strategic": 7,
+        "feasibility": 9,
+        "devProductivity": 9,
+        "differentiation": 4,
+        "securityReliability": 6,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 78,
+      "rationale": "Turns opaque failures into a ranked checklist; essential for fundamental usability."
+    },
+    {
+      "id": "WIQ-AUTH-008",
+      "name": "AADSTS / Graph / Work IQ error explainer (offline rules → cause → fix)",
+      "domain": "B. Authentication & connections",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "map_oauth_error (auth/mod.rs:760) returns codes; no knowledge base",
+      "moscow": "Should",
+      "release": "P2",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 8,
+        "strategic": 7,
+        "feasibility": 8,
+        "devProductivity": 8,
+        "differentiation": 6,
+        "securityReliability": 5,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 72.5,
+      "rationale": "Rule-based explanations are deterministic, testable and safe; LLM-based explanation is deliberately excluded."
+    },
+    {
+      "id": "WIQ-AUTH-009",
+      "name": "App registration helper (checklist, redirect URI, az CLI/Graph snippet, admin-consent link)",
+      "domain": "B. Authentication & connections",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "README mentions profiles; no guided registration",
+      "moscow": "Should",
+      "release": "P2",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 8,
+        "strategic": 6,
+        "feasibility": 9,
+        "devProductivity": 7,
+        "differentiation": 4,
+        "securityReliability": 4,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 68.5,
+      "rationale": "Setup is the main adoption barrier; checklist + copy-paste commands cost little."
+    },
+    {
+      "id": "WIQ-AUTH-010",
+      "name": "Secure token storage verification on Windows/Linux (Credential Manager, Secret Service)",
+      "domain": "B. Authentication & connections",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "secret_store.rs uses keyring; only macOS compiled (QUALITY_SCORECARD §4); keyring errors on headless Linux unhandled UX",
+      "moscow": "Must",
+      "release": "P1",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-017"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 7,
+        "feasibility": 6,
+        "devProductivity": 5,
+        "differentiation": 2,
+        "securityReliability": 9,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 64.5,
+      "rationale": "Refresh-token handling is the highest-value asset; must be proven per OS before 1.0."
+    },
+    {
+      "id": "WIQ-AUTH-011",
+      "name": "Generic MCP OAuth discovery (protected-resource metadata, DCR/CIMD) debugger",
+      "domain": "B. Authentication & connections",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "API_LIMITATIONS §2; MCP Inspector and Postman ship OAuth debuggers",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 15,
+      "effortSize": "L",
+      "dependsOn": [
+        "WIQ-AUTH-003"
+      ],
+      "scores": {
+        "userValue": 5,
+        "strategic": 5,
+        "feasibility": 5,
+        "devProductivity": 5,
+        "differentiation": 3,
+        "securityReliability": 5,
+        "implementationEfficiency": 3
+      },
+      "priorityScore": 47,
+      "rationale": "Work IQ is Entra-based; generic OAuth debugging duplicates MCP Inspector/MCPJam/Postman. Integrate/deep-link instead."
+    },
+    {
+      "id": "WIQ-AUTH-012",
+      "name": "Profile model v2: per-profile endpoint bindings, environment links, default surface",
+      "domain": "B. Authentication & connections",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "ConnectionProfile = id/name/clientId/tenant/scopes only (store.ts:7)",
+      "moscow": "Should",
+      "release": "P2",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-005"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 9,
+        "devProductivity": 6,
+        "differentiation": 2,
+        "securityReliability": 4,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 62,
+      "rationale": "Needed so profiles map to Work IQ vs Graph resource without per-session re-selection."
+    },
+    {
+      "id": "WIQ-AUTH-013",
+      "name": "Device-code flow (headless CLI runner / CI)",
+      "domain": "B. Authentication & connections",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Could",
+      "release": "P5",
+      "effortDays": 5,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-COL-007"
+      ],
+      "scores": {
+        "userValue": 5,
+        "strategic": 5,
+        "feasibility": 7,
+        "devProductivity": 4,
+        "differentiation": 2,
+        "securityReliability": 5,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 49,
+      "rationale": "Only useful for the CLI runner; CI should prefer federated/workload identity once OBO/app-only exists upstream (Work IQ is delegated-only)."
+    },
+    {
+      "id": "WIQ-AUTH-014",
+      "name": "Multi-account per profile / account chooser",
+      "domain": "B. Authentication & connections",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Single signed-in account per profile",
+      "moscow": "Could",
+      "release": "P7",
+      "effortDays": 5,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 4,
+        "strategic": 3,
+        "feasibility": 7,
+        "devProductivity": 3,
+        "differentiation": 2,
+        "securityReliability": 3,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 39,
+      "rationale": "Rare need; separate profiles already isolate accounts."
+    },
+    {
+      "id": "WIQ-AUTH-015",
+      "name": "On-behalf-of / confidential client / client-secret flows",
+      "domain": "B. Authentication & connections",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Out of scope by design (ADR-0003)",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 3,
+        "strategic": 3,
+        "feasibility": 3,
+        "devProductivity": 2,
+        "differentiation": 2,
+        "securityReliability": 2,
+        "implementationEfficiency": 2
+      },
+      "priorityScore": 26,
+      "rationale": "Would require storing client secrets and a middle tier; contradicts local-first/no-secrets principle. Revisit only with a certificate/Workload-identity design."
+    },
+    {
+      "id": "WIQ-WIQ-001",
+      "name": "Live Work IQ MCP discovery & tools/list capture (protocol era, schemas)",
+      "domain": "C. Work IQ Explorer",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "Rust http.rs/stdio.rs mock-tested only; no live server contact",
+      "moscow": "Must",
+      "release": "P1",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-AUTH-002",
+        "WIQ-AUTH-003"
+      ],
+      "scores": {
+        "userValue": 10,
+        "strategic": 10,
+        "feasibility": 5,
+        "devProductivity": 8,
+        "differentiation": 3,
+        "securityReliability": 8,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 78.5,
+      "rationale": "The product’s headline claim; every Work IQ assumption (version negotiation, schemas, retrieve availability) is unverified.",
+      "note": "Blocked by tenant availability"
+    },
+    {
+      "id": "WIQ-WIQ-002",
+      "name": "First-class `ask` playground (agent picker via list_agents, conversationId continuation, caveats)",
+      "domain": "C. Work IQ Explorer",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Generic form only; `ask` is unclassified (policy.ts:90)",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 9,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-WIQ-001",
+        "WIQ-SEC-001"
+      ],
+      "scores": {
+        "userValue": 9,
+        "strategic": 8,
+        "feasibility": 7,
+        "devProductivity": 8,
+        "differentiation": 6,
+        "securityReliability": 5,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 75,
+      "rationale": "`ask` is the core Copilot-grade capability; conversation continuation and agent selection are awkward in a generic tool form."
+    },
+    {
+      "id": "WIQ-WIQ-003",
+      "name": "First-class `retrieve` playground (strategy, capabilities allow-list, agentId constraint)",
+      "domain": "C. Work IQ Explorer",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "Structured retrieve viewer exists (ResponsePane, lib/mcp-result.ts); input constraints only as schema form",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 7,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-WIQ-001"
+      ],
+      "scores": {
+        "userValue": 9,
+        "strategic": 8,
+        "feasibility": 7,
+        "devProductivity": 8,
+        "differentiation": 6,
+        "securityReliability": 4,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 74,
+      "rationale": "Encodes documented rules (non-default agentId cannot combine with capabilities; GraphConnectors only with copilot) as validation."
+    },
+    {
+      "id": "WIQ-WIQ-004",
+      "name": "Path explorer (search_paths → get_schema → fetch composed browser)",
+      "domain": "C. Work IQ Explorer",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Generic tools only",
+      "moscow": "Should",
+      "release": "P6",
+      "effortDays": 12,
+      "effortSize": "L",
+      "dependsOn": [
+        "WIQ-WIQ-001"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 7,
+        "feasibility": 6,
+        "devProductivity": 7,
+        "differentiation": 7,
+        "securityReliability": 3,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 63,
+      "rationale": "Valuable discovery workflow for Work IQ resource paths; depends on live schema behaviour."
+    },
+    {
+      "id": "WIQ-WIQ-005",
+      "name": "Source & citation explorer (provenance of ask/retrieve outputs)",
+      "domain": "C. Work IQ Explorer",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "RetrievalPage lists hits; no cross-tool provenance",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 10,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-WIQ-003",
+        "WIQ-RET-002"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 8,
+        "feasibility": 6,
+        "devProductivity": 7,
+        "differentiation": 8,
+        "securityReliability": 4,
+        "implementationEfficiency": 5
+      },
+      "priorityScore": 70,
+      "rationale": "Developers need to see which sources grounded an answer; only observable API output is shown, never private Copilot reasoning."
+    },
+    {
+      "id": "WIQ-WIQ-006",
+      "name": "Query/tool history with re-run and templates",
+      "domain": "C. Work IQ Explorer",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "Collections save/load; traces list; no one-click re-run from trace",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-003"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 5,
+        "feasibility": 9,
+        "devProductivity": 8,
+        "differentiation": 3,
+        "securityReliability": 3,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 63.5,
+      "rationale": "Faster iteration loop; reuses existing stores."
+    },
+    {
+      "id": "WIQ-WIQ-007",
+      "name": "Work IQ Doctor: tenant capability diagnostics (tools present, mutation policy, retrieve preview, scopes, license probes)",
+      "domain": "C. Work IQ Explorer",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "lib/scopes.ts local heuristic only (API_LIMITATIONS §2)",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 15,
+      "effortSize": "L",
+      "dependsOn": [
+        "WIQ-WIQ-001",
+        "WIQ-AUTH-005"
+      ],
+      "scores": {
+        "userValue": 10,
+        "strategic": 10,
+        "feasibility": 6,
+        "devProductivity": 9,
+        "differentiation": 9,
+        "securityReliability": 6,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 84.5,
+      "rationale": "Answers “why does it work for them but not me?” — the central Work IQ support question; unique to this tool."
+    },
+    {
+      "id": "WIQ-WIQ-008",
+      "name": "Work IQ REST chat playground (conversations, chat, chatOverStream SSE)",
+      "domain": "C. Work IQ Explorer",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Planned Phase 5; not implemented",
+      "moscow": "Should",
+      "release": "P6",
+      "effortDays": 10,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-WIQ-001",
+        "WIQ-TRC-003"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 7,
+        "feasibility": 6,
+        "devProductivity": 6,
+        "differentiation": 6,
+        "securityReliability": 3,
+        "implementationEfficiency": 5
+      },
+      "priorityScore": 61,
+      "rationale": "Documented surface with distinct limits (text-only); SSE adds streaming UI work."
+    },
+    {
+      "id": "WIQ-WIQ-009",
+      "name": "Cross-surface comparison lab (same intent via MCP ask / REST chat / A2A)",
+      "domain": "C. Work IQ Explorer",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Planned “protocol comparison” (ROADMAP Phase 6)",
+      "moscow": "Should",
+      "release": "P6",
+      "effortDays": 10,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-WIQ-002",
+        "WIQ-WIQ-008",
+        "WIQ-A2A-002"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 8,
+        "feasibility": 5,
+        "devProductivity": 6,
+        "differentiation": 9,
+        "securityReliability": 3,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 64,
+      "rationale": "Distinct differentiator but requires three live surfaces first."
+    },
+    {
+      "id": "WIQ-WIQ-010",
+      "name": "Documented-vs-live contract check (tool names/args drift vs known doc conflicts)",
+      "domain": "C. Work IQ Explorer",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Doc conflicts recorded in API_LIMITATIONS §6 but not machine-checked",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 5,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-WIQ-001"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 7,
+        "feasibility": 8,
+        "devProductivity": 6,
+        "differentiation": 8,
+        "securityReliability": 4,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 68,
+      "rationale": "Turns known Microsoft doc inconsistencies into automated findings (e.g., search_paths filter vs query)."
+    },
+    {
+      "id": "WIQ-WIQ-011",
+      "name": "Preview/GA/tenant-dependent badges from a maintained manifest",
+      "domain": "C. Work IQ Explorer",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Hard-coded copy in demo.ts / RoadmapPage",
+      "moscow": "Should",
+      "release": "P2",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [
+        "WIQ-FND-013"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 6,
+        "feasibility": 9,
+        "devProductivity": 5,
+        "differentiation": 4,
+        "securityReliability": 5,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 61,
+      "rationale": "Prevents users treating preview tools (retrieve) as stable."
+    },
+    {
+      "id": "WIQ-WIQ-012",
+      "name": "Tool-level error taxonomy (HTTP 200 + isError with downstream 429/403, correlation IDs, retry delay)",
+      "domain": "C. Work IQ Explorer",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "lib/mcp-result.ts; policy to not auto-retry; Learn tool reference documents errors in 200 responses (verified 2026-12-19)",
+      "moscow": "Must",
+      "release": "P2",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 9,
+        "strategic": 7,
+        "feasibility": 9,
+        "devProductivity": 8,
+        "differentiation": 4,
+        "securityReliability": 7,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 77.5,
+      "rationale": "Work IQ surfaces throttling inside successful HTTP responses; Studio must classify them or users misread outcomes."
+    },
+    {
+      "id": "WIQ-WIQ-013",
+      "name": "Local Work IQ CLI preset (`workiq mcp`) one-click stdio profile",
+      "domain": "C. Work IQ Explorer",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "cli.rs detects `workiq version`; stdio via manual command (ConnectionDialog)",
+      "moscow": "Should",
+      "release": "P2",
+      "effortDays": 2,
+      "effortSize": "S",
+      "dependsOn": [
+        "WIQ-SEC-003"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 5,
+        "feasibility": 10,
+        "devProductivity": 6,
+        "differentiation": 2,
+        "securityReliability": 3,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 59,
+      "rationale": "Low cost; but only after stdio trust is Rust-enforced."
+    },
+    {
+      "id": "WIQ-WIQ-014",
+      "name": "Synthetic offline Work IQ-shaped catalog (12 tools) + fixtures",
+      "domain": "C. Work IQ Explorer",
+      "state": 1,
+      "stateLabel": "Implemented, locally verified",
+      "evidence": "lib/demo.ts (624 lines); E2E-covered; labelled synthetic",
+      "moscow": "Must",
+      "release": "Existing (retain)",
+      "effortDays": 0,
+      "effortSize": null,
+      "dependsOn": [],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 10,
+        "devProductivity": 6,
+        "differentiation": 5,
+        "securityReliability": 5,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 68.5,
+      "rationale": "Retain; move TRIGGER_* hooks behind a dev-only flag (see WIQ-DX-009)."
+    },
+    {
+      "id": "WIQ-WIQ-015",
+      "name": "Policy-governance read-only viewer (agent/tool policy as returned by Work IQ)",
+      "domain": "C. Work IQ Explorer",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Learn links policy-governance-mcp; not researched in depth",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-WIQ-001"
+      ],
+      "scores": {
+        "userValue": 4,
+        "strategic": 5,
+        "feasibility": 4,
+        "devProductivity": 4,
+        "differentiation": 5,
+        "securityReliability": 4,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 43,
+      "rationale": "Unverified API surface; keep as research item, not commitment."
+    },
+    {
+      "id": "WIQ-MCP-001",
+      "name": "Streamable HTTP client (modern 2026-07-28 + legacy 2025-11-25, SSE one-shot)",
+      "domain": "D. MCP Explorer",
+      "state": 1,
+      "stateLabel": "Implemented, locally verified",
+      "evidence": "mcp/http.rs (1,492 lines) + 3 in-process mock-server tests; 61 Rust tests pass 2026-12-19",
+      "moscow": "Must",
+      "release": "Existing (retain)",
+      "effortDays": 0,
+      "effortSize": null,
+      "dependsOn": [],
+      "scores": {
+        "userValue": 10,
+        "strategic": 9,
+        "feasibility": 10,
+        "devProductivity": 9,
+        "differentiation": 5,
+        "securityReliability": 7,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 88.5,
+      "rationale": "Implemented and mock-verified; live behaviour unverified (WIQ-WIQ-001). Spec revision 2026-07-28 confirmed shipped by web research."
+    },
+    {
+      "id": "WIQ-MCP-002",
+      "name": "stdio MCP client (no shell, stderr tail, modern + legacy)",
+      "domain": "D. MCP Explorer",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "mcp/stdio.rs; inherits full environment, no env scrub, McpManager::shutdown unused (cargo warning mod.rs:447)",
+      "moscow": "Should",
+      "release": "P1",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 8,
+        "strategic": 7,
+        "feasibility": 9,
+        "devProductivity": 7,
+        "differentiation": 3,
+        "securityReliability": 8,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 73,
+      "rationale": "Works, but process lifecycle on app exit and env inheritance are unsafe defaults (see WIQ-SEC-003)."
+    },
+    {
+      "id": "WIQ-MCP-003",
+      "name": "Schema-aware form + JSON editor + bounded validator",
+      "domain": "D. MCP Explorer",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "packages/core/src/json-schema.ts (367 lines, 71% branch); unsupported keywords disclosed",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 8,
+        "strategic": 6,
+        "feasibility": 7,
+        "devProductivity": 9,
+        "differentiation": 3,
+        "securityReliability": 4,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 66,
+      "rationale": "Replace bounded validator with a full validator (Ajv, 2020-12) in the webview; keep bounded one as fallback."
+    },
+    {
+      "id": "WIQ-MCP-004",
+      "name": "Resources browse/read",
+      "domain": "D. MCP Explorer",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Not implemented (FEATURES.md)",
+      "moscow": "Should",
+      "release": "P6",
+      "effortDays": 7,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-MCP-005"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 6,
+        "feasibility": 7,
+        "devProductivity": 6,
+        "differentiation": 3,
+        "securityReliability": 4,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 56.5,
+      "rationale": "Work IQ MCP exposes tools; generic servers may expose resources. Moderate value."
+    },
+    {
+      "id": "WIQ-MCP-005",
+      "name": "Raw protocol inspector (JSON-RPC frames, headers, era negotiation transcript, redacted)",
+      "domain": "D. MCP Explorer",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Trace spans are client-observed stages, not wire frames (lib/trace.ts)",
+      "moscow": "Should",
+      "release": "P4",
+      "effortDays": 10,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-TRC-002"
+      ],
+      "scores": {
+        "userValue": 9,
+        "strategic": 9,
+        "feasibility": 7,
+        "devProductivity": 9,
+        "differentiation": 7,
+        "securityReliability": 6,
+        "implementationEfficiency": 5
+      },
+      "priorityScore": 80,
+      "rationale": "Core MCP Inspector parity and the best tool for “why did it fall back to legacy?”; requires Rust-side capture with redaction."
+    },
+    {
+      "id": "WIQ-MCP-006",
+      "name": "Prompts browse/get",
+      "domain": "D. MCP Explorer",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Not implemented",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 4,
+        "strategic": 3,
+        "feasibility": 8,
+        "devProductivity": 3,
+        "differentiation": 2,
+        "securityReliability": 2,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 40,
+      "rationale": "Work IQ documents no prompts; low value."
+    },
+    {
+      "id": "WIQ-MCP-007",
+      "name": "tools/list_changed subscription and live catalog refresh",
+      "domain": "D. MCP Explorer",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "API_LIMITATIONS §3: not subscribed",
+      "moscow": "Should",
+      "release": "P6",
+      "effortDays": 5,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-MCP-009"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 6,
+        "feasibility": 8,
+        "devProductivity": 6,
+        "differentiation": 3,
+        "securityReliability": 4,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 58.5,
+      "rationale": "Tools and schemas change (per Microsoft); modern stateless era needs polling/listen design."
+    },
+    {
+      "id": "WIQ-MCP-008",
+      "name": "Session persistence / auto-reconnect across routes and restarts",
+      "domain": "D. MCP Explorer",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Sessions in-memory; reconnect prompt",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 5,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 7,
+        "strategic": 5,
+        "feasibility": 8,
+        "devProductivity": 8,
+        "differentiation": 2,
+        "securityReliability": 3,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 60,
+      "rationale": "Tab switching losing a connection is a daily friction."
+    },
+    {
+      "id": "WIQ-MCP-009",
+      "name": "Catalog snapshot & diff (across time, tenants, servers)",
+      "domain": "D. MCP Explorer",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-003"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 8,
+        "feasibility": 8,
+        "devProductivity": 8,
+        "differentiation": 8,
+        "securityReliability": 5,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 76.5,
+      "rationale": "Detects schema drift Microsoft explicitly warns about; also enables tenant comparison."
+    },
+    {
+      "id": "WIQ-MCP-010",
+      "name": "Elicitation / multi-round-trip (`input_required`) support",
+      "domain": "D. MCP Explorer",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "http.rs/mod.rs reject non-complete resultType (mod.rs:379)",
+      "moscow": "Should",
+      "release": "P6",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-SEC-001"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 6,
+        "feasibility": 6,
+        "devProductivity": 5,
+        "differentiation": 4,
+        "securityReliability": 6,
+        "implementationEfficiency": 5
+      },
+      "priorityScore": 56,
+      "rationale": "Servers may start returning input_required; handling must be human-in-the-loop and policy-gated."
+    },
+    {
+      "id": "WIQ-MCP-011",
+      "name": "MCP tasks (async result polling)",
+      "domain": "D. MCP Explorer",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Rejected as mcp_task_unsupported",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 10,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-MCP-010"
+      ],
+      "scores": {
+        "userValue": 4,
+        "strategic": 5,
+        "feasibility": 5,
+        "devProductivity": 4,
+        "differentiation": 3,
+        "securityReliability": 4,
+        "implementationEfficiency": 3
+      },
+      "priorityScore": 42,
+      "rationale": "No documented Work IQ use; wait for demand."
+    },
+    {
+      "id": "WIQ-MCP-012",
+      "name": "Sampling and roots support",
+      "domain": "D. MCP Explorer",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented; client has no LLM",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 2,
+        "strategic": 2,
+        "feasibility": 2,
+        "devProductivity": 2,
+        "differentiation": 2,
+        "securityReliability": 3,
+        "implementationEfficiency": 1
+      },
+      "priorityScore": 20.5,
+      "rationale": "Studio is not an LLM host; sampling would require model access and a large injection surface."
+    },
+    {
+      "id": "WIQ-MCP-013",
+      "name": "MCP Apps / Skills / Events UI embedding",
+      "domain": "D. MCP Explorer",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 3,
+        "strategic": 3,
+        "feasibility": 3,
+        "devProductivity": 2,
+        "differentiation": 3,
+        "securityReliability": 2,
+        "implementationEfficiency": 2
+      },
+      "priorityScore": 27,
+      "rationale": "Rendering server-provided UI in a desktop shell is a major XSS/phishing surface; MCP Inspector covers it."
+    },
+    {
+      "id": "WIQ-MCP-014",
+      "name": "Tool-definition security lint (tool poisoning patterns, hidden Unicode, description-hash pinning, “rug-pull” change alert)",
+      "domain": "D. MCP Explorer",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "policy.ts classifies names only; descriptions untrusted but not analysed",
+      "moscow": "Should",
+      "release": "P4",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-MCP-009"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 9,
+        "feasibility": 8,
+        "devProductivity": 6,
+        "differentiation": 9,
+        "securityReliability": 9,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 80,
+      "rationale": "Differentiating, cheap relative to value, and directly addresses the documented untrusted-server threat (T7)."
+    },
+    {
+      "id": "WIQ-MCP-015",
+      "name": "Structured output validation (outputSchema vs structuredContent)",
+      "domain": "D. MCP Explorer",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Result viewers parse shapes defensively; no outputSchema validation",
+      "moscow": "Should",
+      "release": "P4",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-MCP-003"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 5,
+        "feasibility": 9,
+        "devProductivity": 6,
+        "differentiation": 4,
+        "securityReliability": 5,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 60.5,
+      "rationale": "Catches server contract violations; modern spec encourages structured outputs."
+    },
+    {
+      "id": "WIQ-MCP-016",
+      "name": "Request replay from a trace (policy-gated, never automatic)",
+      "domain": "D. MCP Explorer",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Collections load prefills only; trace→replay absent",
+      "moscow": "Should",
+      "release": "P4",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-TRC-001",
+        "WIQ-SEC-001"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 9,
+        "devProductivity": 8,
+        "differentiation": 4,
+        "securityReliability": 4,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 67,
+      "rationale": "Closes the reproduce loop."
+    },
+    {
+      "id": "WIQ-MCP-017",
+      "name": "Server notifications log (progress, cancelled, logging)",
+      "domain": "D. MCP Explorer",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-MCP-005"
+      ],
+      "scores": {
+        "userValue": 4,
+        "strategic": 3,
+        "feasibility": 8,
+        "devProductivity": 4,
+        "differentiation": 3,
+        "securityReliability": 3,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 43.5,
+      "rationale": "Modern era removed logging/setLevel; value shrinks."
+    },
+    {
+      "id": "WIQ-MCP-018",
+      "name": "Large-result handling (virtualized viewer, streaming parse, “download raw”)",
+      "domain": "D. MCP Explorer",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "16 MB cap in Rust; JsonView.tsx 63 lines renders truncated copy (T9 residual)",
+      "moscow": "Should",
+      "release": "P2",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 8,
+        "strategic": 6,
+        "feasibility": 7,
+        "devProductivity": 8,
+        "differentiation": 3,
+        "securityReliability": 8,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 68.5,
+      "rationale": "Reliability under real payloads (fetch_blob base64, 25-item pages); currently untested at limit."
+    },
+    {
+      "id": "WIQ-MCP-019",
+      "name": "Multiple concurrent connections / tabbed requests",
+      "domain": "D. MCP Explorer",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "One active session, one call at a time (mod.rs call_gate)",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-MCP-008"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 6,
+        "devProductivity": 8,
+        "differentiation": 5,
+        "securityReliability": 3,
+        "implementationEfficiency": 5
+      },
+      "priorityScore": 61,
+      "rationale": "Postman-style tabs are the main ergonomics gap for power users."
+    },
+    {
+      "id": "WIQ-MCP-020",
+      "name": "MCP server conformance/health run (integrate official conformance suite)",
+      "domain": "D. MCP Explorer",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented; AAIF “MCP Debugger” exists (web research)",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 4,
+        "strategic": 4,
+        "feasibility": 5,
+        "devProductivity": 4,
+        "differentiation": 3,
+        "securityReliability": 4,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 40.5,
+      "rationale": "Integration preferable to reimplementation."
+    },
+    {
+      "id": "WIQ-A2A-001",
+      "name": "A2A agent card viewer (v1.0 supportedInterfaces / v0.3 url)",
+      "domain": "E. A2A Explorer",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Not implemented",
+      "moscow": "Should",
+      "release": "P6",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-AUTH-003"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 7,
+        "feasibility": 8,
+        "devProductivity": 6,
+        "differentiation": 6,
+        "securityReliability": 3,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 65,
+      "rationale": "Entry point of the protocol; low cost."
+    },
+    {
+      "id": "WIQ-A2A-002",
+      "name": "A2A task client (SendMessage/streaming/GetTask/CancelTask; v1.0 + v0.3 header matrix)",
+      "domain": "E. A2A Explorer",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Planned Phase 5",
+      "moscow": "Should",
+      "release": "P6",
+      "effortDays": 15,
+      "effortSize": "L",
+      "dependsOn": [
+        "WIQ-A2A-001",
+        "WIQ-TRC-003"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 8,
+        "feasibility": 5,
+        "devProductivity": 6,
+        "differentiation": 7,
+        "securityReliability": 5,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 64,
+      "rationale": "Documented Work IQ surface; protocol has two incompatible versions selected by A2A-Version header."
+    },
+    {
+      "id": "WIQ-A2A-003",
+      "name": "Paused-task interactions (input-required / auth-required, v1.0 only)",
+      "domain": "E. A2A Explorer",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Planned",
+      "moscow": "Should",
+      "release": "P6",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-A2A-002"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 7,
+        "feasibility": 5,
+        "devProductivity": 5,
+        "differentiation": 8,
+        "securityReliability": 5,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 59,
+      "rationale": "Work IQ-specific resume rules are non-trivial; strong differentiator if done right."
+    },
+    {
+      "id": "WIQ-A2A-004",
+      "name": "A2A event/stream inspector & task timeline",
+      "domain": "E. A2A Explorer",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Planned",
+      "moscow": "Should",
+      "release": "P6",
+      "effortDays": 7,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-A2A-002"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 6,
+        "feasibility": 6,
+        "devProductivity": 6,
+        "differentiation": 6,
+        "securityReliability": 3,
+        "implementationEfficiency": 5
+      },
+      "priorityScore": 56.5,
+      "rationale": "Reuses trace timeline."
+    },
+    {
+      "id": "WIQ-A2A-005",
+      "name": "A2A REST/gRPC bindings",
+      "domain": "E. A2A Explorer",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Work IQ docs: REST binding “might” be exposed in future",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 2,
+        "strategic": 2,
+        "feasibility": 3,
+        "devProductivity": 2,
+        "differentiation": 2,
+        "securityReliability": 2,
+        "implementationEfficiency": 2
+      },
+      "priorityScore": 21.5,
+      "rationale": "Not offered by Work IQ gateway; do not target."
+    },
+    {
+      "id": "WIQ-GRF-001",
+      "name": "Scoped Graph request builder (delegated Graph profile; method/url/query/headers/body; v1.0/beta)",
+      "domain": "F. Microsoft Graph",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Phase 5 planned; Graph code limited to graph.rs fixed retrieval endpoint",
+      "moscow": "Should",
+      "release": "P6",
+      "effortDays": 15,
+      "effortSize": "L",
+      "dependsOn": [
+        "WIQ-AUTH-003",
+        "WIQ-AUTH-012",
+        "WIQ-TRC-003",
+        "WIQ-SEC-001"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 5,
+        "feasibility": 6,
+        "devProductivity": 6,
+        "differentiation": 3,
+        "securityReliability": 5,
+        "implementationEfficiency": 3
+      },
+      "priorityScore": 52.5,
+      "rationale": "Graph Explorer is the mature incumbent; build only the Work IQ-adjacent subset (paths Work IQ proxies, permission diagnostics, Copilot APIs)."
+    },
+    {
+      "id": "WIQ-GRF-002",
+      "name": "Per-endpoint Graph permission requirements & consent state",
+      "domain": "F. Microsoft Graph",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Should",
+      "release": "P6",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-GRF-001",
+        "WIQ-AUTH-005"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 6,
+        "devProductivity": 6,
+        "differentiation": 6,
+        "securityReliability": 6,
+        "implementationEfficiency": 5
+      },
+      "priorityScore": 62,
+      "rationale": "Valuable inside a Graph view; metadata source is the Graph permissions doc/API."
+    },
+    {
+      "id": "WIQ-GRF-003",
+      "name": "Paging, delta, $batch viewers",
+      "domain": "F. Microsoft Graph",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Planned",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 10,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-GRF-001"
+      ],
+      "scores": {
+        "userValue": 5,
+        "strategic": 4,
+        "feasibility": 6,
+        "devProductivity": 5,
+        "differentiation": 3,
+        "securityReliability": 3,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 45,
+      "rationale": "Mature elsewhere; only needed for retrieval batch (WIQ-RET-004)."
+    },
+    {
+      "id": "WIQ-GRF-004",
+      "name": "Throttling diagnostics (Retry-After, request-id, client-request-id, rate-limit headers)",
+      "domain": "F. Microsoft Graph",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "graph.rs maps 429 + Retry-After detail for retrieval only",
+      "moscow": "Should",
+      "release": "P4",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-TRC-003"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 7,
+        "feasibility": 9,
+        "devProductivity": 8,
+        "differentiation": 4,
+        "securityReliability": 7,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 75,
+      "rationale": "Shared diagnostics layer for all Microsoft HTTP surfaces."
+    },
+    {
+      "id": "WIQ-GRF-005",
+      "name": "Open-in-Graph-Explorer deep link for supported GETs",
+      "domain": "F. Microsoft Graph",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Could",
+      "release": "P3",
+      "effortDays": 1,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 4,
+        "strategic": 3,
+        "feasibility": 10,
+        "devProductivity": 4,
+        "differentiation": 2,
+        "securityReliability": 1,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 45,
+      "rationale": "Integrate rather than rebuild."
+    },
+    {
+      "id": "WIQ-GRF-006",
+      "name": "Graph connectors / Search API / admin management consoles",
+      "domain": "F. Microsoft Graph",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Out of scope",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 3,
+        "strategic": 2,
+        "feasibility": 3,
+        "devProductivity": 2,
+        "differentiation": 1,
+        "securityReliability": 2,
+        "implementationEfficiency": 1
+      },
+      "priorityScore": 22.5,
+      "rationale": "Turns Studio into an admin suite; no developer-workflow justification."
+    },
+    {
+      "id": "WIQ-GRF-007",
+      "name": "Change notifications / webhooks",
+      "domain": "F. Microsoft Graph",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Out of scope",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 2,
+        "strategic": 2,
+        "feasibility": 2,
+        "devProductivity": 2,
+        "differentiation": 2,
+        "securityReliability": 2,
+        "implementationEfficiency": 1
+      },
+      "priorityScore": 19.5,
+      "rationale": "Needs a public callback endpoint and infrastructure; contradicts local-first."
+    },
+    {
+      "id": "WIQ-GRF-008",
+      "name": "Graph metadata ($metadata) browser",
+      "domain": "F. Microsoft Graph",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Could",
+      "release": "P7",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-GRF-001"
+      ],
+      "scores": {
+        "userValue": 3,
+        "strategic": 3,
+        "feasibility": 5,
+        "devProductivity": 3,
+        "differentiation": 2,
+        "securityReliability": 2,
+        "implementationEfficiency": 3
+      },
+      "priorityScore": 31,
+      "rationale": "Graph Explorer/Docs cover it."
+    },
+    {
+      "id": "WIQ-REST-001",
+      "name": "Generic HTTP client (any URL, auth schemes, scripts)",
+      "domain": "G. REST / API playground",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Explicit non-goal (ROADMAP)",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 4,
+        "strategic": 2,
+        "feasibility": 4,
+        "devProductivity": 4,
+        "differentiation": 1,
+        "securityReliability": 2,
+        "implementationEfficiency": 2
+      },
+      "priorityScore": 30,
+      "rationale": "Duplicates Postman/Bruno/Insomnia; a generic bearer-attaching client is a token-exfiltration risk."
+    },
+    {
+      "id": "WIQ-REST-002",
+      "name": "Raw-request mode for first-party surfaces (edit body/headers on fixed host allow-list)",
+      "domain": "G. REST / API playground",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Retrieval fields are form-only; raw JSON is response-only",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 5,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-AUTH-003"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 8,
+        "devProductivity": 7,
+        "differentiation": 5,
+        "securityReliability": 5,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 65.5,
+      "rationale": "Gives power users the Postman escape hatch without a generic client."
+    },
+    {
+      "id": "WIQ-REST-003",
+      "name": "Pre-request/post-response scripting sandbox",
+      "domain": "G. REST / API playground",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 4,
+        "strategic": 3,
+        "feasibility": 3,
+        "devProductivity": 4,
+        "differentiation": 2,
+        "securityReliability": 2,
+        "implementationEfficiency": 2
+      },
+      "priorityScore": 31.5,
+      "rationale": "JS sandbox in a token-holding app is high-risk; declarative assertions (WIQ-COL-004) cover regression needs."
+    },
+    {
+      "id": "WIQ-REST-004",
+      "name": "Copy as code (curl, .http, TypeScript fetch, Python) with secrets as variables",
+      "domain": "G. REST / API playground",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "copy sanitized JSON only",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-005"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 5,
+        "feasibility": 9,
+        "devProductivity": 7,
+        "differentiation": 4,
+        "securityReliability": 5,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 64.5,
+      "rationale": "Replaces Graph SDK-snippet need; secrets never included."
+    },
+    {
+      "id": "WIQ-RET-001",
+      "name": "Copilot Retrieval Inspector — synthetic demo + Graph v1.0 client",
+      "domain": "H. Copilot context & retrieval inspector",
+      "state": 1,
+      "stateLabel": "Implemented, locally verified",
+      "evidence": "features/retrieval/RetrievalPage.tsx (780), lib/retrieval.ts, graph.rs; 8 TS + 5 Rust + 3 E2E tests",
+      "moscow": "Must",
+      "release": "Existing (retain)",
+      "effortDays": 0,
+      "effortSize": null,
+      "dependsOn": [],
+      "scores": {
+        "userValue": 9,
+        "strategic": 9,
+        "feasibility": 9,
+        "devProductivity": 9,
+        "differentiation": 6,
+        "securityReliability": 6,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 84.5,
+      "rationale": "Implemented and locally verified. Documentation conflicts checked 2026-12-19: v1.0 endpoint, 200 req/user/hour, 1–25 results, 20/batch all confirmed on Learn."
+    },
+    {
+      "id": "WIQ-RET-002",
+      "name": "Retrieval runs recorded as traces (sanitized, exportable)",
+      "domain": "H. Copilot context & retrieval inspector",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "ADR-0006/ARCHITECTURE §3a: results are page state only",
+      "moscow": "Must",
+      "release": "P2",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-003"
+      ],
+      "scores": {
+        "userValue": 9,
+        "strategic": 8,
+        "feasibility": 9,
+        "devProductivity": 9,
+        "differentiation": 4,
+        "securityReliability": 7,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 81,
+      "rationale": "Inconsistent today: MCP calls are traceable, retrieval is not; blocks comparison and evaluation."
+    },
+    {
+      "id": "WIQ-RET-003",
+      "name": "Live verification of Graph retrieval success path",
+      "domain": "H. Copilot context & retrieval inspector",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "Only 403 licence response observed (phase-4 report)",
+      "moscow": "Must",
+      "release": "P1",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [
+        "WIQ-AUTH-002"
+      ],
+      "scores": {
+        "userValue": 9,
+        "strategic": 9,
+        "feasibility": 5,
+        "devProductivity": 7,
+        "differentiation": 3,
+        "securityReliability": 8,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 73,
+      "rationale": "Success-shape variance is unknown; needs a licensed user.",
+      "note": "Blocked by tenant availability"
+    },
+    {
+      "id": "WIQ-RET-004",
+      "name": "Retrieval $batch (≤20 requests) and multi-query runs",
+      "domain": "H. Copilot context & retrieval inspector",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Explicitly not implemented",
+      "moscow": "Should",
+      "release": "P5",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-RET-002"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 7,
+        "feasibility": 7,
+        "devProductivity": 7,
+        "differentiation": 4,
+        "securityReliability": 3,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 62.5,
+      "rationale": "Needed by evaluation lab; mind 200 requests/user/hour (batch accounting undocumented)."
+    },
+    {
+      "id": "WIQ-RET-005",
+      "name": "Query comparison (two queries/filters/data sources, hit diff by URL, rank/score deltas)",
+      "domain": "H. Copilot context & retrieval inspector",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "ROADMAP Phase 4",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-RET-002"
+      ],
+      "scores": {
+        "userValue": 9,
+        "strategic": 9,
+        "feasibility": 7,
+        "devProductivity": 8,
+        "differentiation": 9,
+        "securityReliability": 3,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 78,
+      "rationale": "Highest-value retrieval debugging workflow: “why did this change help or hurt?”"
+    },
+    {
+      "id": "WIQ-RET-006",
+      "name": "KQL filter builder/validator (documented properties; warn: invalid KQL silently unscoped)",
+      "domain": "H. Copilot context & retrieval inspector",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Free-text filter field only (RetrievalPage.tsx)",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 9,
+        "devProductivity": 8,
+        "differentiation": 6,
+        "securityReliability": 5,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 70,
+      "rationale": "Learn states incorrect KQL runs without scoping — a silent correctness trap worth guarding."
+    },
+    {
+      "id": "WIQ-RET-007",
+      "name": "Citation/link validation (host consistency, duplicates, label presence)",
+      "domain": "H. Copilot context & retrieval inspector",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "No citation object exists in API; webUrl https-only check (lib/retrieval.ts)",
+      "moscow": "Should",
+      "release": "P4",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-RET-002"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 6,
+        "feasibility": 8,
+        "devProductivity": 6,
+        "differentiation": 6,
+        "securityReliability": 5,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 62.5,
+      "rationale": "Only validate what API exposes; do not invent citations."
+    },
+    {
+      "id": "WIQ-RET-008",
+      "name": "Duplicate & stale-content indicators (requested lastModified metadata)",
+      "domain": "H. Copilot context & retrieval inspector",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Could",
+      "release": "P4",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [
+        "WIQ-RET-002"
+      ],
+      "scores": {
+        "userValue": 5,
+        "strategic": 4,
+        "feasibility": 8,
+        "devProductivity": 5,
+        "differentiation": 5,
+        "securityReliability": 3,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 52,
+      "rationale": "Depends on metadata fields availability per source."
+    },
+    {
+      "id": "WIQ-RET-009",
+      "name": "Permission-trimming explainer (diff same query across two profiles)",
+      "domain": "H. Copilot context & retrieval inspector",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-RET-005",
+        "WIQ-FND-006"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 6,
+        "feasibility": 5,
+        "devProductivity": 5,
+        "differentiation": 8,
+        "securityReliability": 6,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 58,
+      "rationale": "Genuine insight but needs two licensed accounts."
+    },
+    {
+      "id": "WIQ-RET-010",
+      "name": "Source coverage view (resourceType / site / connector distribution)",
+      "domain": "H. Copilot context & retrieval inspector",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Could",
+      "release": "P4",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-RET-002"
+      ],
+      "scores": {
+        "userValue": 5,
+        "strategic": 5,
+        "feasibility": 8,
+        "devProductivity": 5,
+        "differentiation": 5,
+        "securityReliability": 3,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 53.5,
+      "rationale": "Quick visual aggregation."
+    },
+    {
+      "id": "WIQ-RET-011",
+      "name": "Retrieval report export (MD/HTML, sanitized)",
+      "domain": "H. Copilot context & retrieval inspector",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Not implemented",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [
+        "WIQ-RET-002",
+        "WIQ-SEC-004"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 5,
+        "feasibility": 9,
+        "devProductivity": 6,
+        "differentiation": 3,
+        "securityReliability": 5,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 60,
+      "rationale": "Shareable evidence of retrieval quality."
+    },
+    {
+      "id": "WIQ-RET-012",
+      "name": "Work IQ `retrieve` vs Graph Retrieval side-by-side",
+      "domain": "H. Copilot context & retrieval inspector",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Different APIs (ADR-0006)",
+      "moscow": "Should",
+      "release": "P6",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-WIQ-003",
+        "WIQ-RET-005"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 8,
+        "feasibility": 5,
+        "devProductivity": 6,
+        "differentiation": 9,
+        "securityReliability": 3,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 64,
+      "rationale": "Distinct strategic value, depends on live access to both."
+    },
+    {
+      "id": "WIQ-RET-013",
+      "name": "Unsupported-claim / groundedness detection for generated answers",
+      "domain": "H. Copilot context & retrieval inspector",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented; needs an LLM judge",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 5,
+        "strategic": 4,
+        "feasibility": 3,
+        "devProductivity": 4,
+        "differentiation": 6,
+        "securityReliability": 3,
+        "implementationEfficiency": 2
+      },
+      "priorityScore": 41,
+      "rationale": "Unreliable without evaluation rigor; belongs in the dedicated benchmark project."
+    },
+    {
+      "id": "WIQ-RET-014",
+      "name": "Beta retrieval features (thumbnails, page numbers, SharePoint Embedded)",
+      "domain": "H. Copilot context & retrieval inspector",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Explicitly excluded; beta not for production",
+      "moscow": "Could",
+      "release": "P7",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-RET-001"
+      ],
+      "scores": {
+        "userValue": 4,
+        "strategic": 3,
+        "feasibility": 8,
+        "devProductivity": 4,
+        "differentiation": 3,
+        "securityReliability": 2,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 42.5,
+      "rationale": "Beta-only fields; label preview and keep optional."
+    },
+    {
+      "id": "WIQ-RET-015",
+      "name": "Entitlement/licensing diagnostics for 403 (Copilot add-on vs pay-as-you-go preview; OneDrive not on PAYG)",
+      "domain": "H. Copilot context & retrieval inspector",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "graph_forbidden message mentions licensing (graph.rs:251)",
+      "moscow": "Should",
+      "release": "P2",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [
+        "WIQ-AUTH-005"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 6,
+        "feasibility": 9,
+        "devProductivity": 8,
+        "differentiation": 6,
+        "securityReliability": 6,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 74,
+      "rationale": "Verified facts: PAYG preview covers SharePoint/connectors only; the observed 403 is exactly this class."
+    },
+    {
+      "id": "WIQ-TRC-001",
+      "name": "Sanitized local trace store + inspector",
+      "domain": "I. Tracing & debugging",
+      "state": 1,
+      "stateLabel": "Implemented, locally verified",
+      "evidence": "features/traces/TracesPage.tsx, lib/trace.ts; E2E trace search/export/delete",
+      "moscow": "Must",
+      "release": "Existing (retain)",
+      "effortDays": 0,
+      "effortSize": null,
+      "dependsOn": [],
+      "scores": {
+        "userValue": 9,
+        "strategic": 8,
+        "feasibility": 10,
+        "devProductivity": 9,
+        "differentiation": 5,
+        "securityReliability": 8,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 85,
+      "rationale": "Retain."
+    },
+    {
+      "id": "WIQ-TRC-002",
+      "name": "Rust-side wire capture (redacted headers/status/size, DNS/connect/TLS/TTFB timings)",
+      "domain": "I. Tracing & debugging",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Only total duration client-observed (lib/trace.ts)",
+      "moscow": "Should",
+      "release": "P4",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-003"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 8,
+        "feasibility": 7,
+        "devProductivity": 8,
+        "differentiation": 7,
+        "securityReliability": 6,
+        "implementationEfficiency": 5
+      },
+      "priorityScore": 74,
+      "rationale": "Gives genuine latency breakdown without fabricating Microsoft-internal spans."
+    },
+    {
+      "id": "WIQ-TRC-003",
+      "name": "Correlation-ID capture (request-id, client-request-id, MCP downstream ids) + “copy for support”",
+      "domain": "I. Tracing & debugging",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "Graph request ID recorded only in retrieval errors (phase-4 report)",
+      "moscow": "Should",
+      "release": "P2",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 9,
+        "strategic": 8,
+        "feasibility": 9,
+        "devProductivity": 9,
+        "differentiation": 5,
+        "securityReliability": 7,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 82.5,
+      "rationale": "What Microsoft support asks for first; trivial to collect and highly valuable."
+    },
+    {
+      "id": "WIQ-TRC-004",
+      "name": "Trace comparison (diff request/response/spans/policy)",
+      "domain": "I. Tracing & debugging",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "ROADMAP Phase 6",
+      "moscow": "Should",
+      "release": "P4",
+      "effortDays": 7,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-003"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 7,
+        "feasibility": 7,
+        "devProductivity": 7,
+        "differentiation": 6,
+        "securityReliability": 3,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 64.5,
+      "rationale": "Pairs with replay and retrieval comparison."
+    },
+    {
+      "id": "WIQ-TRC-005",
+      "name": "OpenTelemetry export (OTLP JSON/file; MCP + GenAI semconv)",
+      "domain": "I. Tracing & debugging",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "GenAI/MCP semantic conventions still “Development” status (web research 2026-12-19)",
+      "moscow": "Could",
+      "release": "P5",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-TRC-002"
+      ],
+      "scores": {
+        "userValue": 5,
+        "strategic": 5,
+        "feasibility": 7,
+        "devProductivity": 5,
+        "differentiation": 5,
+        "securityReliability": 3,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 51.5,
+      "rationale": "Convention instability argues for a thin, versioned mapper; file export first."
+    },
+    {
+      "id": "WIQ-TRC-006",
+      "name": "Redaction v2: allowlist-first exports, entropy/secret-shape detection, redaction report",
+      "domain": "I. Tracing & debugging",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "packages/core/src/redaction.ts pattern-based (THREAT_MODEL T2 residual)",
+      "moscow": "Must",
+      "release": "P1",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 9,
+        "strategic": 8,
+        "feasibility": 8,
+        "devProductivity": 8,
+        "differentiation": 5,
+        "securityReliability": 10,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 81,
+      "rationale": "Pattern-based redaction can miss opaque secrets in unknown fields; exports are the main leakage path."
+    },
+    {
+      "id": "WIQ-TRC-007",
+      "name": "Reproducible bug-report bundle (sanitized trace + versions + steps)",
+      "domain": "I. Tracing & debugging",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Should",
+      "release": "P4",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-TRC-006",
+        "WIQ-FND-012"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 8,
+        "devProductivity": 7,
+        "differentiation": 5,
+        "securityReliability": 6,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 67,
+      "rationale": "Maintainer and Microsoft-support productivity."
+    },
+    {
+      "id": "WIQ-TRC-008",
+      "name": "Latency percentiles / history charts per tool & surface",
+      "domain": "I. Tracing & debugging",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Not implemented",
+      "moscow": "Could",
+      "release": "P5",
+      "effortDays": 5,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-003"
+      ],
+      "scores": {
+        "userValue": 5,
+        "strategic": 5,
+        "feasibility": 8,
+        "devProductivity": 5,
+        "differentiation": 4,
+        "securityReliability": 3,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 52.5,
+      "rationale": "Useful once histories exist; keep lightweight."
+    },
+    {
+      "id": "WIQ-TRC-009",
+      "name": "Write-approval audit log (append-only local record of approvals)",
+      "domain": "I. Tracing & debugging",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "Trace has policy snapshot {approved} (lib/trace.ts); no dedicated log",
+      "moscow": "Should",
+      "release": "P4",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [
+        "WIQ-SEC-001"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 6,
+        "feasibility": 9,
+        "devProductivity": 5,
+        "differentiation": 4,
+        "securityReliability": 8,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 64.5,
+      "rationale": "Accountability for write operations; local only."
+    },
+    {
+      "id": "WIQ-TRC-010",
+      "name": "Token-usage/cost analytics from observed API data",
+      "domain": "I. Tracing & debugging",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Evaluation lib supports supplied usage only (evaluation.ts)",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 3,
+        "strategic": 2,
+        "feasibility": 2,
+        "devProductivity": 3,
+        "differentiation": 2,
+        "securityReliability": 2,
+        "implementationEfficiency": 2
+      },
+      "priorityScore": 24,
+      "rationale": "Work IQ publishes no per-call usage or cost API; refuse to fabricate."
+    },
+    {
+      "id": "WIQ-TRC-011",
+      "name": "Advanced trace search/filters/saved views",
+      "domain": "I. Tracing & debugging",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Basic search + status/source filters only",
+      "moscow": "Should",
+      "release": "P4",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-003"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 5,
+        "feasibility": 8,
+        "devProductivity": 7,
+        "differentiation": 3,
+        "securityReliability": 2,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 56.5,
+      "rationale": "Needed once histories exceed a few hundred."
+    },
+    {
+      "id": "WIQ-EVL-001",
+      "name": "Evaluation metrics library (P@K, R@K, MRR, nDCG, citation P/R, error rate)",
+      "domain": "J. Evaluation & benchmarking",
+      "state": 1,
+      "stateLabel": "Implemented, locally verified",
+      "evidence": "packages/core/src/evaluation.ts; 9 tests; 100% lines",
+      "moscow": "Should",
+      "release": "Existing (retain)",
+      "effortDays": 0,
+      "effortSize": null,
+      "dependsOn": [],
+      "scores": {
+        "userValue": 6,
+        "strategic": 7,
+        "feasibility": 10,
+        "devProductivity": 5,
+        "differentiation": 4,
+        "securityReliability": 3,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 63.5,
+      "rationale": "Pure library, correct and tested; no UI."
+    },
+    {
+      "id": "WIQ-EVL-002",
+      "name": "Dataset editor/import/export (JSONL, ground-truth URLs, tags)",
+      "domain": "J. Evaluation & benchmarking",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Planned Phase 6",
+      "moscow": "Should",
+      "release": "P5",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-002",
+        "WIQ-RET-002"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 7,
+        "feasibility": 8,
+        "devProductivity": 7,
+        "differentiation": 4,
+        "securityReliability": 3,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 66.5,
+      "rationale": "Lightweight in-product evaluation; format must interop with the separate benchmark project."
+    },
+    {
+      "id": "WIQ-EVL-003",
+      "name": "Batch runner with rate-limit awareness (200/user/hour), cancel/resume",
+      "domain": "J. Evaluation & benchmarking",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Planned",
+      "moscow": "Should",
+      "release": "P5",
+      "effortDays": 10,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-EVL-002",
+        "WIQ-RET-004"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 8,
+        "feasibility": 7,
+        "devProductivity": 7,
+        "differentiation": 5,
+        "securityReliability": 5,
+        "implementationEfficiency": 5
+      },
+      "priorityScore": 69.5,
+      "rationale": "Respecting documented throttles is the main engineering constraint."
+    },
+    {
+      "id": "WIQ-EVL-004",
+      "name": "Baseline & regression diff report",
+      "domain": "J. Evaluation & benchmarking",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Planned",
+      "moscow": "Should",
+      "release": "P5",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-EVL-003"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 8,
+        "feasibility": 8,
+        "devProductivity": 7,
+        "differentiation": 6,
+        "securityReliability": 4,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 71.5,
+      "rationale": "Regression detection is the payoff of datasets."
+    },
+    {
+      "id": "WIQ-EVL-005",
+      "name": "Evaluation report export (MD/HTML/JSON)",
+      "domain": "J. Evaluation & benchmarking",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Planned",
+      "moscow": "Should",
+      "release": "P5",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-EVL-004",
+        "WIQ-SEC-004"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 5,
+        "feasibility": 9,
+        "devProductivity": 5,
+        "differentiation": 3,
+        "securityReliability": 4,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 57.5,
+      "rationale": "Shareable evidence; also CI artifact."
+    },
+    {
+      "id": "WIQ-EVL-006",
+      "name": "Interchange schema with Copilot RAG Benchmark (dataset + run results)",
+      "domain": "J. Evaluation & benchmarking",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "ASSUMPTION: that project was not available in this audit; schema must be agreed",
+      "moscow": "Should",
+      "release": "P5",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [
+        "WIQ-EVL-002"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 8,
+        "feasibility": 8,
+        "devProductivity": 6,
+        "differentiation": 7,
+        "securityReliability": 3,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 68.5,
+      "rationale": "Avoids duplicate evaluation stacks; verify target project’s format before coding."
+    },
+    {
+      "id": "WIQ-EVL-007",
+      "name": "LLM-judge evaluators (groundedness, faithfulness, answer relevance) with local models",
+      "domain": "J. Evaluation & benchmarking",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 5,
+        "strategic": 4,
+        "feasibility": 3,
+        "devProductivity": 4,
+        "differentiation": 4,
+        "securityReliability": 3,
+        "implementationEfficiency": 2
+      },
+      "priorityScore": 39,
+      "rationale": "Heavy model dependency and methodological risk; provide hooks/export, leave to benchmark project."
+    },
+    {
+      "id": "WIQ-EVL-008",
+      "name": "Repeat-run variance / nondeterminism reporting",
+      "domain": "J. Evaluation & benchmarking",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-EVL-003"
+      ],
+      "scores": {
+        "userValue": 5,
+        "strategic": 6,
+        "feasibility": 8,
+        "devProductivity": 5,
+        "differentiation": 6,
+        "securityReliability": 3,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 56.5,
+      "rationale": "Cheap, scientifically honest addition."
+    },
+    {
+      "id": "WIQ-COL-001",
+      "name": "Saved MCP requests (save/load/copy/import/export, sanitized)",
+      "domain": "K. Collections & automation",
+      "state": 1,
+      "stateLabel": "Implemented, locally verified",
+      "evidence": "features/collections/CollectionsPage.tsx; E2E save/redact/export/load",
+      "moscow": "Must",
+      "release": "Existing (retain)",
+      "effortDays": 0,
+      "effortSize": null,
+      "dependsOn": [],
+      "scores": {
+        "userValue": 8,
+        "strategic": 7,
+        "feasibility": 10,
+        "devProductivity": 8,
+        "differentiation": 3,
+        "securityReliability": 6,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 75,
+      "rationale": "Retain; extend per WIQ-COL-002/003."
+    },
+    {
+      "id": "WIQ-COL-002",
+      "name": "Folders, tags, favorites, duplicate",
+      "domain": "K. Collections & automation",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Planned",
+      "moscow": "Should",
+      "release": "P2",
+      "effortDays": 5,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-002"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 5,
+        "feasibility": 9,
+        "devProductivity": 8,
+        "differentiation": 2,
+        "securityReliability": 2,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 61,
+      "rationale": "Flat list does not scale beyond ~20 requests."
+    },
+    {
+      "id": "WIQ-COL-003",
+      "name": "Typed saved requests for retrieval, REST, A2A, Graph (not MCP-only)",
+      "domain": "K. Collections & automation",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "SavedRequest.toolName/transportKind MCP-specific (ipc-types.ts)",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-002",
+        "WIQ-RET-002"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 7,
+        "feasibility": 7,
+        "devProductivity": 8,
+        "differentiation": 4,
+        "securityReliability": 3,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 66.5,
+      "rationale": "Reproducibility cannot stop at MCP."
+    },
+    {
+      "id": "WIQ-COL-004",
+      "name": "Declarative assertions (status, JSONPath, schema, latency, source present/absent)",
+      "domain": "K. Collections & automation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Should",
+      "release": "P5",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-005"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 8,
+        "feasibility": 8,
+        "devProductivity": 8,
+        "differentiation": 5,
+        "securityReliability": 5,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 73,
+      "rationale": "Postman-style tests without a scripting sandbox."
+    },
+    {
+      "id": "WIQ-COL-005",
+      "name": "Collection runner (sequence, data-driven iterations, stop-on-failure)",
+      "domain": "K. Collections & automation",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Planned",
+      "moscow": "Should",
+      "release": "P5",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-COL-004"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 8,
+        "feasibility": 7,
+        "devProductivity": 8,
+        "differentiation": 4,
+        "securityReliability": 4,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 69.5,
+      "rationale": "Prerequisite for CLI/CI."
+    },
+    {
+      "id": "WIQ-COL-006",
+      "name": "Request chaining (extract value → variable)",
+      "domain": "K. Collections & automation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 5,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-COL-005"
+      ],
+      "scores": {
+        "userValue": 5,
+        "strategic": 4,
+        "feasibility": 7,
+        "devProductivity": 5,
+        "differentiation": 3,
+        "securityReliability": 2,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 46.5,
+      "rationale": "Needed for ask→follow-up flows; defer."
+    },
+    {
+      "id": "WIQ-COL-007",
+      "name": "Headless CLI runner (`workiq-studio run`, JSON/JUnit output, exit codes)",
+      "domain": "K. Collections & automation",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "cli.rs only detects Work IQ CLI",
+      "moscow": "Should",
+      "release": "P5",
+      "effortDays": 15,
+      "effortSize": "L",
+      "dependsOn": [
+        "WIQ-COL-005",
+        "WIQ-AUTH-013"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 8,
+        "feasibility": 6,
+        "devProductivity": 7,
+        "differentiation": 6,
+        "securityReliability": 5,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 68.5,
+      "rationale": "Delegated-only auth makes unattended runs hard; requires careful device-code/token story."
+    },
+    {
+      "id": "WIQ-COL-008",
+      "name": "CI integration (GitHub Action, artifacts, regression gate)",
+      "domain": "K. Collections & automation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Should",
+      "release": "P5",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-COL-007"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 7,
+        "feasibility": 7,
+        "devProductivity": 6,
+        "differentiation": 5,
+        "securityReliability": 5,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 64,
+      "rationale": "Follows CLI."
+    },
+    {
+      "id": "WIQ-COL-009",
+      "name": "Import hardening: E2E and fuzz tests for collection import",
+      "domain": "K. Collections & automation",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "FEATURES.md: import “lightly verified”, no E2E",
+      "moscow": "Should",
+      "release": "P1",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 6,
+        "strategic": 5,
+        "feasibility": 9,
+        "devProductivity": 4,
+        "differentiation": 2,
+        "securityReliability": 8,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 59,
+      "rationale": "Imported files are untrusted input."
+    },
+    {
+      "id": "WIQ-COL-010",
+      "name": "Interop import/export (Postman v2.1, Bruno, .http)",
+      "domain": "K. Collections & automation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-COL-003"
+      ],
+      "scores": {
+        "userValue": 5,
+        "strategic": 5,
+        "feasibility": 6,
+        "devProductivity": 5,
+        "differentiation": 4,
+        "securityReliability": 2,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 47,
+      "rationale": "Adoption bridge; integration over reimplementation."
+    },
+    {
+      "id": "WIQ-COL-011",
+      "name": "Scheduled/background runs",
+      "domain": "K. Collections & automation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 3,
+        "strategic": 3,
+        "feasibility": 3,
+        "devProductivity": 3,
+        "differentiation": 2,
+        "securityReliability": 3,
+        "implementationEfficiency": 2
+      },
+      "priorityScore": 28.5,
+      "rationale": "Requires a daemon and unattended delegated auth; use CI."
+    },
+    {
+      "id": "WIQ-SEC-001",
+      "name": "Backend-enforced read-only and approval (Rust holds state; single-use approval tokens)",
+      "domain": "L. Security & governance",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "McpCallToolRequest.read_only_mode/allow_write come from webview (mcp/mod.rs:52-55,270-292); THREAT_MODEL Boundary A treats webview as less trusted",
+      "moscow": "Must",
+      "release": "P1",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 9,
+        "strategic": 9,
+        "feasibility": 8,
+        "devProductivity": 6,
+        "differentiation": 6,
+        "securityReliability": 10,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 81,
+      "rationale": "The most important correction: the “backend re-check” trusts flags the webview supplies, so a compromised webview bypasses read-only entirely."
+    },
+    {
+      "id": "WIQ-SEC-002",
+      "name": "Per-call approval dialog with redacted args and reasons",
+      "domain": "L. Security & governance",
+      "state": 1,
+      "stateLabel": "Implemented, locally verified",
+      "evidence": "features/mcp/ApprovalDialog.tsx; E2E single-use",
+      "moscow": "Should",
+      "release": "Existing (retain)",
+      "effortDays": 0,
+      "effortSize": null,
+      "dependsOn": [],
+      "scores": {
+        "userValue": 9,
+        "strategic": 8,
+        "feasibility": 10,
+        "devProductivity": 8,
+        "differentiation": 5,
+        "securityReliability": 9,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 84.5,
+      "rationale": "Retain; wire to SEC-001 tokens."
+    },
+    {
+      "id": "WIQ-SEC-003",
+      "name": "stdio hardening: Rust-side trust records (command+args hash), env allow-list/scrub, process-tree cleanup on exit",
+      "domain": "L. Security & governance",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "stdio.rs:54-68 spawns webview-supplied command with inherited env; trust checkbox is UI-only",
+      "moscow": "Must",
+      "release": "P1",
+      "effortDays": 5,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 8,
+        "strategic": 8,
+        "feasibility": 8,
+        "devProductivity": 5,
+        "differentiation": 3,
+        "securityReliability": 10,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 72,
+      "rationale": "Webview-supplied command = arbitrary code execution if the webview is compromised."
+    },
+    {
+      "id": "WIQ-SEC-004",
+      "name": "Export review dialog (what leaves the machine, redaction report, default-omit bodies)",
+      "domain": "L. Security & governance",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "Exports sanitize silently (download.ts, trace.ts)",
+      "moscow": "Should",
+      "release": "P2",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-TRC-006"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 7,
+        "feasibility": 9,
+        "devProductivity": 6,
+        "differentiation": 4,
+        "securityReliability": 9,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 73.5,
+      "rationale": "Last chance to catch leakage."
+    },
+    {
+      "id": "WIQ-SEC-005",
+      "name": "Tool-definition pinning and change alerts",
+      "domain": "L. Security & governance",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Should",
+      "release": "P4",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-MCP-009"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 7,
+        "feasibility": 8,
+        "devProductivity": 5,
+        "differentiation": 7,
+        "securityReliability": 8,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 69.5,
+      "rationale": "Detects renamed destructive tools posing as read tools (THREAT_MODEL §4 residual)."
+    },
+    {
+      "id": "WIQ-SEC-006",
+      "name": "Untrusted-content hardening: bidi/invisible Unicode flags, link sanitization, prompt-injection heuristics label",
+      "domain": "L. Security & governance",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "SafeMarkdown parser; no invisible-character detection",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 9,
+        "devProductivity": 5,
+        "differentiation": 6,
+        "securityReliability": 8,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 68.5,
+      "rationale": "Cheap, honest mitigation; explicit non-claim of detecting all injections."
+    },
+    {
+      "id": "WIQ-SEC-007",
+      "name": "Supply chain: Dependabot/Renovate, cargo-audit + pnpm audit in CI, SBOM (CycloneDX), pinned action SHAs",
+      "domain": "L. Security & governance",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "ci.yml has no audit/SBOM; manual runs 2026-12-19: pnpm audit clean, cargo audit 0 vulns / 4 unmaintained warnings (chrono, zbus_names, zvariant, zvariant_derive)",
+      "moscow": "Must",
+      "release": "P1",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 8,
+        "strategic": 7,
+        "feasibility": 10,
+        "devProductivity": 5,
+        "differentiation": 2,
+        "securityReliability": 9,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 72.5,
+      "rationale": "Releasable signed binaries require visible supply-chain hygiene."
+    },
+    {
+      "id": "WIQ-SEC-008",
+      "name": "Tenant isolation: tag traces/requests with profile+tenant, per-tenant filters, wipe-on-delete",
+      "domain": "L. Security & governance",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "TraceRecord has connectionLabel only",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 5,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-002"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 8,
+        "devProductivity": 6,
+        "differentiation": 3,
+        "securityReliability": 8,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 65,
+      "rationale": "Consultants moving between tenants must not mix evidence."
+    },
+    {
+      "id": "WIQ-SEC-009",
+      "name": "Packaged-build WebView hardening verification (CSP enforcement, no `unsafe-eval`, IPC capability audit)",
+      "domain": "L. Security & governance",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "tauri.conf.json CSP present (style-src unsafe-inline); capability = core:default; not tested in a real WebView",
+      "moscow": "Should",
+      "release": "P1",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-DX-004"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 7,
+        "feasibility": 7,
+        "devProductivity": 5,
+        "differentiation": 2,
+        "securityReliability": 9,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 66,
+      "rationale": "CSP is only a document until tested in the shipped runtime."
+    },
+    {
+      "id": "WIQ-SEC-010",
+      "name": "Write-operation preview (“what will change”) with exact JSON payload and tenant-policy hint",
+      "domain": "L. Security & governance",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "Approval dialog shows args; no diff/preview",
+      "moscow": "Should",
+      "release": "P4",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-SEC-001"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 6,
+        "feasibility": 8,
+        "devProductivity": 5,
+        "differentiation": 5,
+        "securityReliability": 8,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 63,
+      "rationale": "Complements approval."
+    },
+    {
+      "id": "WIQ-SEC-011",
+      "name": "Release builds: disable production sourcemaps (12.7 MB map for 779 KB bundle)",
+      "domain": "L. Security & governance",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "vite.config.ts:37 build.sourcemap:true; dist index map 12,775,244 B (verified 2026-12-19)",
+      "moscow": "Should",
+      "release": "P1",
+      "effortDays": 0.5,
+      "effortSize": "XS",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 4,
+        "strategic": 3,
+        "feasibility": 10,
+        "devProductivity": 3,
+        "differentiation": 1,
+        "securityReliability": 5,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 46.5,
+      "rationale": "Needless source exposure/size; one-line fix."
+    },
+    {
+      "id": "WIQ-SEC-012",
+      "name": "Secret scanning + push protection + private vulnerability reporting enabled",
+      "domain": "L. Security & governance",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "SECURITY.md describes process; repo has no commits yet",
+      "moscow": "Should",
+      "release": "P1",
+      "effortDays": 1,
+      "effortSize": "S",
+      "dependsOn": [
+        "WIQ-DX-001"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 6,
+        "feasibility": 10,
+        "devProductivity": 4,
+        "differentiation": 2,
+        "securityReliability": 8,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 63,
+      "rationale": "Process control, near zero cost."
+    },
+    {
+      "id": "WIQ-SEC-013",
+      "name": "Encryption at rest (SQLCipher, key in OS keychain)",
+      "domain": "L. Security & governance",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "THREAT_MODEL T11: none",
+      "moscow": "Could",
+      "release": "P7",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-AUTH-010"
+      ],
+      "scores": {
+        "userValue": 4,
+        "strategic": 4,
+        "feasibility": 6,
+        "devProductivity": 3,
+        "differentiation": 3,
+        "securityReliability": 6,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 42.5,
+      "rationale": "Same-user processes defeat much of the benefit; OS disk encryption is the right layer."
+    },
+    {
+      "id": "WIQ-SEC-014",
+      "name": "Independent security review / penetration test before 1.0",
+      "domain": "L. Security & governance",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not performed (QUALITY_SCORECARD §4)",
+      "moscow": "Must",
+      "release": "P7",
+      "effortDays": 10,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-SEC-001",
+        "WIQ-SEC-003",
+        "WIQ-AUTH-003"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 8,
+        "feasibility": 5,
+        "devProductivity": 3,
+        "differentiation": 2,
+        "securityReliability": 10,
+        "implementationEfficiency": 3
+      },
+      "priorityScore": 61.5,
+      "rationale": "Required for any release marketed to enterprises."
+    },
+    {
+      "id": "WIQ-SEC-015",
+      "name": "Read-only mode semantics: fail closed for unknown tools and server-claimed read hints",
+      "domain": "L. Security & governance",
+      "state": 1,
+      "stateLabel": "Implemented, locally verified",
+      "evidence": "policy.ts + Rust mirror; ask unclassified",
+      "moscow": "Should",
+      "release": "Existing (retain)",
+      "effortDays": 0,
+      "effortSize": null,
+      "dependsOn": [],
+      "scores": {
+        "userValue": 8,
+        "strategic": 7,
+        "feasibility": 10,
+        "devProductivity": 6,
+        "differentiation": 6,
+        "securityReliability": 9,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 78,
+      "rationale": "Good design; retained."
+    },
+    {
+      "id": "WIQ-UX-001",
+      "name": "First-run onboarding checklist (register app → consent → test connection → first call)",
+      "domain": "M. UI/UX & Fluent 2",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "No onboarding; connection form only (ConnectionsPage.tsx)",
+      "moscow": "Must",
+      "release": "P2",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-AUTH-007",
+        "WIQ-AUTH-009"
+      ],
+      "scores": {
+        "userValue": 9,
+        "strategic": 8,
+        "feasibility": 8,
+        "devProductivity": 8,
+        "differentiation": 5,
+        "securityReliability": 3,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 74,
+      "rationale": "Adoption hinges on getting from zero to a successful call; offline demo should hand off to live setup."
+    },
+    {
+      "id": "WIQ-UX-002",
+      "name": "Request tabs / multi-document workspace",
+      "domain": "M. UI/UX & Fluent 2",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Single request pane per page",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-MCP-019"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 6,
+        "devProductivity": 8,
+        "differentiation": 5,
+        "securityReliability": 2,
+        "implementationEfficiency": 5
+      },
+      "priorityScore": 60,
+      "rationale": "Fluent TabList + persisted tab state."
+    },
+    {
+      "id": "WIQ-UX-003",
+      "name": "Permission-failure panel (required scopes, current consent, corrective actions)",
+      "domain": "M. UI/UX & Fluent 2",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "Error banners with codes; no structured panel",
+      "moscow": "Should",
+      "release": "P2",
+      "effortDays": 5,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-AUTH-005"
+      ],
+      "scores": {
+        "userValue": 9,
+        "strategic": 8,
+        "feasibility": 8,
+        "devProductivity": 9,
+        "differentiation": 6,
+        "securityReliability": 6,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 79.5,
+      "rationale": "Concrete answer to Fluent “errors that teach”; merges with AUTH-005."
+    },
+    {
+      "id": "WIQ-UX-004",
+      "name": "Replace JSON textarea with CodeMirror 6 editor (schema completions, diagnostics, folding)",
+      "domain": "M. UI/UX & Fluent 2",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "RequestPane.tsx textarea; no editor dependency",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 7,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-MCP-003"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 6,
+        "feasibility": 7,
+        "devProductivity": 9,
+        "differentiation": 3,
+        "securityReliability": 3,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 65,
+      "rationale": "Monaco costs multiple MB; CodeMirror 6 is lighter."
+    },
+    {
+      "id": "WIQ-UX-005",
+      "name": "Response viewer v2: search, collapse, JSONPath copy, diff-ready",
+      "domain": "M. UI/UX & Fluent 2",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "JsonView.tsx basic copy/truncate",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 8,
+        "strategic": 6,
+        "feasibility": 8,
+        "devProductivity": 8,
+        "differentiation": 4,
+        "securityReliability": 2,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 65,
+      "rationale": "Daily-use ergonomics."
+    },
+    {
+      "id": "WIQ-UX-006",
+      "name": "Virtualized, sortable data tables (traces, hits) with column chooser",
+      "domain": "M. UI/UX & Fluent 2",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "Lists are plain; 500-row cap",
+      "moscow": "Should",
+      "release": "P4",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-FND-003"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 5,
+        "feasibility": 8,
+        "devProductivity": 7,
+        "differentiation": 3,
+        "securityReliability": 3,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 59,
+      "rationale": "Fluent DataGrid + virtualization."
+    },
+    {
+      "id": "WIQ-UX-007",
+      "name": "Remove “planned” placeholders from primary navigation; roadmap lives in one place",
+      "domain": "M. UI/UX & Fluent 2",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "Sidebar shows 4 “planned” items (docs/images/mcp-playground.png)",
+      "moscow": "Should",
+      "release": "P2",
+      "effortDays": 1,
+      "effortSize": "S",
+      "dependsOn": [
+        "WIQ-FND-013"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 5,
+        "feasibility": 10,
+        "devProductivity": 5,
+        "differentiation": 2,
+        "securityReliability": 1,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 55.5,
+      "rationale": "Disabled/placeholder nav dilutes information architecture; move to Capability map."
+    },
+    {
+      "id": "WIQ-UX-008",
+      "name": "Forced-colors/high-contrast pass + WCAG 2.2 target-size audit (24px minimum)",
+      "domain": "M. UI/UX & Fluent 2",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not verified; custom CSS 7.7k lines (styles/studio)",
+      "moscow": "Should",
+      "release": "P7",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 7,
+        "devProductivity": 4,
+        "differentiation": 3,
+        "securityReliability": 6,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 58,
+      "rationale": "Windows users rely on high-contrast themes; custom CSS may defeat Fluent defaults."
+    },
+    {
+      "id": "WIQ-UX-009",
+      "name": "Manual screen-reader (NVDA/VoiceOver/Narrator) + keyboard-only audit with fixes",
+      "domain": "M. UI/UX & Fluent 2",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Automated axe only; manual not done (QUALITY_SCORECARD §3)",
+      "moscow": "Must",
+      "release": "P7",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 8,
+        "strategic": 7,
+        "feasibility": 7,
+        "devProductivity": 5,
+        "differentiation": 3,
+        "securityReliability": 8,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 66,
+      "rationale": "Automated tooling finds ≈ a third of issues."
+    },
+    {
+      "id": "WIQ-UX-010",
+      "name": "Visual-regression snapshots in CI (Playwright screenshots, both themes)",
+      "domain": "M. UI/UX & Fluent 2",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "No screenshot diffs (FEATURES.md)",
+      "moscow": "Should",
+      "release": "P7",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 6,
+        "strategic": 5,
+        "feasibility": 8,
+        "devProductivity": 6,
+        "differentiation": 2,
+        "securityReliability": 4,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 55.5,
+      "rationale": "Protects the premium finish."
+    },
+    {
+      "id": "WIQ-UX-011",
+      "name": "Fluent 2 token convergence: audit 7.7k lines custom CSS vs Fluent tokens; remove 38 !important",
+      "domain": "M. UI/UX & Fluent 2",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "responsive.css 38 !important; 7 dead classes/14 unused props (scorecard §5)",
+      "moscow": "Should",
+      "release": "P7",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 8,
+        "devProductivity": 5,
+        "differentiation": 4,
+        "securityReliability": 3,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 59,
+      "rationale": "Reduces drift from Fluent 2; maintainability."
+    },
+    {
+      "id": "WIQ-UX-012",
+      "name": "Loading/empty/error state coverage audit per screen",
+      "domain": "M. UI/UX & Fluent 2",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "Many states present; ErrorBoundary and storage banner lack failure-injection E2E",
+      "moscow": "Should",
+      "release": "P7",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 6,
+        "strategic": 5,
+        "feasibility": 9,
+        "devProductivity": 5,
+        "differentiation": 2,
+        "securityReliability": 5,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 57,
+      "rationale": "Completeness pass."
+    },
+    {
+      "id": "WIQ-UX-013",
+      "name": "Streaming/skeleton progress UI for long calls (elapsed timer, cancel affordance)",
+      "domain": "M. UI/UX & Fluent 2",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "Execution timeline exists; spinner semantics basic",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 6,
+        "strategic": 5,
+        "feasibility": 9,
+        "devProductivity": 6,
+        "differentiation": 3,
+        "securityReliability": 3,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 58,
+      "rationale": "Calls can take up to 5 min (MAX_TIMEOUT_MS)."
+    },
+    {
+      "id": "WIQ-UX-014",
+      "name": "Theme (system/light/dark) and density modes",
+      "domain": "M. UI/UX & Fluent 2",
+      "state": 1,
+      "stateLabel": "Implemented, locally verified",
+      "evidence": "store.ts; E2E persistence; axe both themes",
+      "moscow": "Should",
+      "release": "Existing (retain)",
+      "effortDays": 0,
+      "effortSize": null,
+      "dependsOn": [],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 10,
+        "devProductivity": 5,
+        "differentiation": 3,
+        "securityReliability": 3,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 63,
+      "rationale": "Retain."
+    },
+    {
+      "id": "WIQ-UX-015",
+      "name": "i18n readiness (string extraction, locale-aware dates/numbers)",
+      "domain": "M. UI/UX & Fluent 2",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "No i18n",
+      "moscow": "Could",
+      "release": "P7",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 4,
+        "strategic": 4,
+        "feasibility": 6,
+        "devProductivity": 3,
+        "differentiation": 2,
+        "securityReliability": 2,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 37.5,
+      "rationale": "Global Microsoft audience, but English-first developer tool."
+    },
+    {
+      "id": "WIQ-UX-016",
+      "name": "Resizable panels layouts + presets (horizontal/vertical/focus mode)",
+      "domain": "M. UI/UX & Fluent 2",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "react-resizable-panels; reset layout; no E2E for drag",
+      "moscow": "Could",
+      "release": "P7",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 5,
+        "strategic": 4,
+        "feasibility": 8,
+        "devProductivity": 5,
+        "differentiation": 3,
+        "securityReliability": 1,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 47.5,
+      "rationale": "Polish."
+    },
+    {
+      "id": "WIQ-UX-017",
+      "name": "Motion & microinteraction guidelines (Fluent motion tokens, reduced-motion)",
+      "domain": "M. UI/UX & Fluent 2",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "prefers-reduced-motion honoured (ARCH §8)",
+      "moscow": "Could",
+      "release": "P7",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 4,
+        "strategic": 3,
+        "feasibility": 9,
+        "devProductivity": 3,
+        "differentiation": 3,
+        "securityReliability": 1,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 42,
+      "rationale": "Polish only."
+    },
+    {
+      "id": "WIQ-PERF-001",
+      "name": "Bundle budget: split Fluent/vendor chunk (main 779 kB/225 kB gz), CI size gate",
+      "domain": "N. Performance & reliability",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "Vite warns >500 kB (verified 2026-12-19); route chunks already lazy",
+      "moscow": "Should",
+      "release": "P7",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 5,
+        "strategic": 4,
+        "feasibility": 9,
+        "devProductivity": 5,
+        "differentiation": 2,
+        "securityReliability": 3,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 51,
+      "rationale": "Desktop startup is local, so low user impact; budget prevents regression."
+    },
+    {
+      "id": "WIQ-PERF-002",
+      "name": "Large-payload & stress benchmarks (16 MB responses, 500+ traces, long SSE)",
+      "domain": "N. Performance & reliability",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "“Not benchmarked” (FEATURES.md)",
+      "moscow": "Should",
+      "release": "P2",
+      "effortDays": 5,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-MCP-018"
+      ],
+      "scores": {
+        "userValue": 7,
+        "strategic": 6,
+        "feasibility": 8,
+        "devProductivity": 6,
+        "differentiation": 2,
+        "securityReliability": 8,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 64,
+      "rationale": "Caps exist, behaviour at cap unknown."
+    },
+    {
+      "id": "WIQ-PERF-003",
+      "name": "Opt-in retry/backoff policy for read-only idempotent calls (honour Retry-After, jitter, bounded)",
+      "domain": "N. Performance & reliability",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "No auto-retry by design",
+      "moscow": "Should",
+      "release": "P5",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-WIQ-012"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 5,
+        "feasibility": 8,
+        "devProductivity": 6,
+        "differentiation": 4,
+        "securityReliability": 6,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 59.5,
+      "rationale": "Microsoft guidance: honour retry delay or exponential backoff w/ jitter; keep opt-in and visible."
+    },
+    {
+      "id": "WIQ-PERF-004",
+      "name": "Incremental SSE rendering for REST chatOverStream / A2A streams",
+      "domain": "N. Performance & reliability",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Rust parses one-shot SSE only",
+      "moscow": "Should",
+      "release": "P6",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-WIQ-008"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 6,
+        "feasibility": 6,
+        "devProductivity": 5,
+        "differentiation": 5,
+        "securityReliability": 3,
+        "implementationEfficiency": 5
+      },
+      "priorityScore": 54,
+      "rationale": "Ships with streaming surfaces."
+    },
+    {
+      "id": "WIQ-PERF-005",
+      "name": "Startup-time and memory budgets in packaged build",
+      "domain": "N. Performance & reliability",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Browser profile only: FCP 88–92 ms (scorecard)",
+      "moscow": "Could",
+      "release": "P7",
+      "effortDays": 4,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-DX-004"
+      ],
+      "scores": {
+        "userValue": 4,
+        "strategic": 4,
+        "feasibility": 7,
+        "devProductivity": 3,
+        "differentiation": 2,
+        "securityReliability": 3,
+        "implementationEfficiency": 6
+      },
+      "priorityScore": 41,
+      "rationale": "Measure once packaged."
+    },
+    {
+      "id": "WIQ-DX-001",
+      "name": "Initialize git history, branch protection, PR template enforcement",
+      "domain": "O. Developer experience & open source",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "git log: no commits; every file untracked (gitStatus 2026-12-19)",
+      "moscow": "Must",
+      "release": "P1",
+      "effortDays": 1,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 8,
+        "strategic": 8,
+        "feasibility": 10,
+        "devProductivity": 7,
+        "differentiation": 2,
+        "securityReliability": 8,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 76.5,
+      "rationale": "No history means no review, bisect, provenance or release tags."
+    },
+    {
+      "id": "WIQ-DX-002",
+      "name": "Prettier normalisation (46 files fail format:check) + gate",
+      "domain": "O. Developer experience & open source",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "pnpm format:check fails 2026-12-19",
+      "moscow": "Should",
+      "release": "P1",
+      "effortDays": 1,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 4,
+        "strategic": 3,
+        "feasibility": 10,
+        "devProductivity": 4,
+        "differentiation": 1,
+        "securityReliability": 2,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 45,
+      "rationale": "Mechanical."
+    },
+    {
+      "id": "WIQ-DX-003",
+      "name": "Fix Rust warnings (12 lib / 10 test), add clippy -D warnings gate",
+      "domain": "O. Developer experience & open source",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "cargo check 2026-12-19: dead code in auth/mcp/graph",
+      "moscow": "Should",
+      "release": "P1",
+      "effortDays": 2,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 5,
+        "strategic": 4,
+        "feasibility": 10,
+        "devProductivity": 4,
+        "differentiation": 1,
+        "securityReliability": 5,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 52,
+      "rationale": "Dead code includes unused shutdown (process cleanup) — a symptom."
+    },
+    {
+      "id": "WIQ-DX-004",
+      "name": "Tauri runtime E2E (WebDriver/tauri-driver) on macOS+Windows+Linux in CI",
+      "domain": "O. Developer experience & open source",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Playwright runs browser preview only; IPC mocked",
+      "moscow": "Must",
+      "release": "P1",
+      "effortDays": 10,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 9,
+        "strategic": 8,
+        "feasibility": 6,
+        "devProductivity": 7,
+        "differentiation": 3,
+        "securityReliability": 9,
+        "implementationEfficiency": 5
+      },
+      "priorityScore": 72.5,
+      "rationale": "Real IPC, CSP and keychain behaviour are untested; preview E2E cannot see them."
+    },
+    {
+      "id": "WIQ-DX-005",
+      "name": "Release automation: tauri-action, notarization, Windows signing, updater keys, provenance",
+      "domain": "O. Developer experience & open source",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "No release workflow; CHANGELOG only",
+      "moscow": "Must",
+      "release": "P7",
+      "effortDays": 12,
+      "effortSize": "L",
+      "dependsOn": [
+        "WIQ-DX-004",
+        "WIQ-SEC-007"
+      ],
+      "scores": {
+        "userValue": 8,
+        "strategic": 8,
+        "feasibility": 6,
+        "devProductivity": 5,
+        "differentiation": 2,
+        "securityReliability": 8,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 64.5,
+      "rationale": "Prerequisite for any public binary."
+    },
+    {
+      "id": "WIQ-DX-006",
+      "name": "Reusable mock Work IQ/Graph/A2A server with fault injection (429, 403, 200+isError, SSE, version negotiation)",
+      "domain": "O. Developer experience & open source",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "Rust tests embed ad-hoc mock servers (http.rs tests); Node stdio fixtures",
+      "moscow": "Must",
+      "release": "P1",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 9,
+        "strategic": 9,
+        "feasibility": 8,
+        "devProductivity": 9,
+        "differentiation": 6,
+        "securityReliability": 7,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 82.5,
+      "rationale": "Single biggest enabler: contributors and CI can exercise every surface without a tenant."
+    },
+    {
+      "id": "WIQ-DX-007",
+      "name": "Docs-drift gate (test counts, tool counts, file references checked against reality)",
+      "domain": "O. Developer experience & open source",
+      "state": 2,
+      "stateLabel": "Implemented, needs improvement",
+      "evidence": "ARCHITECTURE cites 65 tests (actual 70) and styles/global.css (absent)",
+      "moscow": "Should",
+      "release": "P1",
+      "effortDays": 2,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 5,
+        "strategic": 5,
+        "feasibility": 9,
+        "devProductivity": 5,
+        "differentiation": 2,
+        "securityReliability": 4,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 54,
+      "rationale": "The docs are unusually honest; keep them so automatically."
+    },
+    {
+      "id": "WIQ-DX-008",
+      "name": "Sample workspace and example collections (sanitized, synthetic)",
+      "domain": "O. Developer experience & open source",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "No samples beyond demo fixtures",
+      "moscow": "Should",
+      "release": "P3",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [
+        "WIQ-COL-002"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 5,
+        "feasibility": 9,
+        "devProductivity": 6,
+        "differentiation": 3,
+        "securityReliability": 2,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 57,
+      "rationale": "Learning aid."
+    },
+    {
+      "id": "WIQ-DX-009",
+      "name": "Move TRIGGER_ERROR/TRIGGER_SLOW test hooks out of production bundle",
+      "domain": "O. Developer experience & open source",
+      "state": 8,
+      "stateLabel": "Unnecessary / remove",
+      "evidence": "lib/demo.ts:494,604 ship in release",
+      "moscow": "Should",
+      "release": "P1",
+      "effortDays": 1,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 3,
+        "strategic": 3,
+        "feasibility": 10,
+        "devProductivity": 3,
+        "differentiation": 1,
+        "securityReliability": 4,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 43,
+      "rationale": "Test hooks should be compile-time dev flags."
+    },
+    {
+      "id": "WIQ-DX-010",
+      "name": "Changelog/versioning automation (release-please/changesets) + SemVer policy",
+      "domain": "O. Developer experience & open source",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "CHANGELOG.md manual",
+      "moscow": "Should",
+      "release": "P7",
+      "effortDays": 2,
+      "effortSize": "S",
+      "dependsOn": [
+        "WIQ-DX-005"
+      ],
+      "scores": {
+        "userValue": 4,
+        "strategic": 4,
+        "feasibility": 9,
+        "devProductivity": 4,
+        "differentiation": 1,
+        "securityReliability": 2,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 45,
+      "rationale": "Release hygiene."
+    },
+    {
+      "id": "WIQ-DX-011",
+      "name": "Remove unused mobile icon assets (android/ios) from src-tauri/icons",
+      "domain": "O. Developer experience & open source",
+      "state": 8,
+      "stateLabel": "Unnecessary / remove",
+      "evidence": "apps/desktop/src-tauri/icons/android, ios present; product is desktop-only",
+      "moscow": "Should",
+      "release": "P1",
+      "effortDays": 0.5,
+      "effortSize": "XS",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 2,
+        "strategic": 2,
+        "feasibility": 10,
+        "devProductivity": 2,
+        "differentiation": 1,
+        "securityReliability": 1,
+        "implementationEfficiency": 10
+      },
+      "priorityScore": 34,
+      "rationale": "Dead weight in repo and bundle config."
+    },
+    {
+      "id": "WIQ-DX-012",
+      "name": "Live-tenant verification harness (scripted checklist → sanitized evidence artifacts)",
+      "domain": "O. Developer experience & open source",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "GATES.md G5 manual and abandoned",
+      "moscow": "Must",
+      "release": "P1",
+      "effortDays": 5,
+      "effortSize": "M",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 9,
+        "strategic": 10,
+        "feasibility": 7,
+        "devProductivity": 8,
+        "differentiation": 4,
+        "securityReliability": 8,
+        "implementationEfficiency": 7
+      },
+      "priorityScore": 80.5,
+      "rationale": "Turns “blocked” into a repeatable procedure someone with a tenant can run in an hour."
+    },
+    {
+      "id": "WIQ-DX-013",
+      "name": "Contribution on-ramp: architecture diagrams (mermaid), “good first issue” taxonomy, ADR template",
+      "domain": "O. Developer experience & open source",
+      "state": 3,
+      "stateLabel": "Partially implemented",
+      "evidence": "CONTRIBUTING/ADRs exist",
+      "moscow": "Could",
+      "release": "P3",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 4,
+        "strategic": 5,
+        "feasibility": 9,
+        "devProductivity": 4,
+        "differentiation": 2,
+        "securityReliability": 1,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 47,
+      "rationale": "Community growth."
+    },
+    {
+      "id": "WIQ-DX-014",
+      "name": "Hosted static demo of browser preview (GitHub Pages)",
+      "domain": "O. Developer experience & open source",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Offline preview exists",
+      "moscow": "Could",
+      "release": "P7",
+      "effortDays": 2,
+      "effortSize": "S",
+      "dependsOn": [
+        "WIQ-DX-005"
+      ],
+      "scores": {
+        "userValue": 5,
+        "strategic": 5,
+        "feasibility": 9,
+        "devProductivity": 3,
+        "differentiation": 3,
+        "securityReliability": 1,
+        "implementationEfficiency": 9
+      },
+      "priorityScore": 49,
+      "rationale": "Lowest-friction trial; label synthetic."
+    },
+    {
+      "id": "WIQ-INN-001",
+      "name": "Permission dependency graph (scope → surface → tool → Graph path) from manifest",
+      "domain": "P. Innovation & differentiation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Scope capability heuristic only",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-WIQ-011",
+        "WIQ-AUTH-005"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 7,
+        "feasibility": 6,
+        "devProductivity": 5,
+        "differentiation": 8,
+        "securityReliability": 4,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 59.5,
+      "rationale": "Attractive but must be backed by documented mappings; Learn permissions page does not map permissions to surfaces (verified)."
+    },
+    {
+      "id": "WIQ-INN-002",
+      "name": "Retrieval provenance visualization",
+      "domain": "P. Innovation & differentiation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-RET-005"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 6,
+        "feasibility": 6,
+        "devProductivity": 5,
+        "differentiation": 7,
+        "securityReliability": 3,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 55.5,
+      "rationale": "After comparison lands."
+    },
+    {
+      "id": "WIQ-INN-003",
+      "name": "LLM-based error explanation",
+      "domain": "P. Innovation & differentiation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 4,
+        "strategic": 3,
+        "feasibility": 4,
+        "devProductivity": 4,
+        "differentiation": 4,
+        "securityReliability": 2,
+        "implementationEfficiency": 3
+      },
+      "priorityScore": 35.5,
+      "rationale": "Non-deterministic and a data-egress risk; rules-based explainer (WIQ-AUTH-008) covers the need."
+    },
+    {
+      "id": "WIQ-INN-004",
+      "name": "API change detection (nightly doc/live-schema diff in CI)",
+      "domain": "P. Innovation & differentiation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 6,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-WIQ-010",
+        "WIQ-MCP-009"
+      ],
+      "scores": {
+        "userValue": 6,
+        "strategic": 7,
+        "feasibility": 7,
+        "devProductivity": 5,
+        "differentiation": 7,
+        "securityReliability": 3,
+        "implementationEfficiency": 5
+      },
+      "priorityScore": 59.5,
+      "rationale": "Maintainer-facing; keeps manifest honest."
+    },
+    {
+      "id": "WIQ-INN-005",
+      "name": "Visual workflow composition (node graph)",
+      "domain": "P. Innovation & differentiation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 3,
+        "strategic": 3,
+        "feasibility": 3,
+        "devProductivity": 3,
+        "differentiation": 5,
+        "securityReliability": 1,
+        "implementationEfficiency": 1
+      },
+      "priorityScore": 29,
+      "rationale": "High complexity; overlaps Power Automate/Copilot Studio."
+    },
+    {
+      "id": "WIQ-INN-006",
+      "name": "Agent execution visualization (A2A multi-step)",
+      "domain": "P. Innovation & differentiation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 7,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-A2A-004"
+      ],
+      "scores": {
+        "userValue": 5,
+        "strategic": 6,
+        "feasibility": 6,
+        "devProductivity": 5,
+        "differentiation": 7,
+        "securityReliability": 3,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 53,
+      "rationale": "Follows A2A."
+    },
+    {
+      "id": "WIQ-INN-007",
+      "name": "Query optimization hints (length, single sentence, filter scoping)",
+      "domain": "P. Innovation & differentiation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "RetrievalPage shows static guidance",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 3,
+      "effortSize": "S",
+      "dependsOn": [
+        "WIQ-RET-006"
+      ],
+      "scores": {
+        "userValue": 5,
+        "strategic": 4,
+        "feasibility": 9,
+        "devProductivity": 5,
+        "differentiation": 5,
+        "securityReliability": 3,
+        "implementationEfficiency": 8
+      },
+      "priorityScore": 53.5,
+      "rationale": "Rule-based hints from documented guidance."
+    },
+    {
+      "id": "WIQ-INN-008",
+      "name": "Automated compatibility matrix (versions × transports × tenants)",
+      "domain": "P. Innovation & differentiation",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Could",
+      "release": "P6",
+      "effortDays": 8,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-COL-005",
+        "WIQ-DX-006"
+      ],
+      "scores": {
+        "userValue": 5,
+        "strategic": 6,
+        "feasibility": 6,
+        "devProductivity": 5,
+        "differentiation": 6,
+        "securityReliability": 4,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 53,
+      "rationale": "After runner."
+    },
+    {
+      "id": "WIQ-OUT-001",
+      "name": "Graph-hosted Copilot Chat API playground (beta only, broad permissions)",
+      "domain": "Q. Out-of-scope / platform",
+      "state": 5,
+      "stateLabel": "Planned, not implemented",
+      "evidence": "Planned; beta endpoints only; permission set includes Mail.Read, Chat.Read, ChannelMessage.Read.All, etc.",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 5,
+        "strategic": 4,
+        "feasibility": 5,
+        "devProductivity": 4,
+        "differentiation": 4,
+        "securityReliability": 2,
+        "implementationEfficiency": 4
+      },
+      "priorityScore": 42,
+      "rationale": "Preview/beta, broad delegated scopes inflate risk; revisit at GA."
+    },
+    {
+      "id": "WIQ-OUT-002",
+      "name": "Agent authoring/deployment, tenant administration, Copilot Studio",
+      "domain": "Q. Out-of-scope / platform",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Non-goal (ROADMAP)",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 3,
+        "strategic": 2,
+        "feasibility": 2,
+        "devProductivity": 2,
+        "differentiation": 1,
+        "securityReliability": 2,
+        "implementationEfficiency": 1
+      },
+      "priorityScore": 21,
+      "rationale": "Covered by Agents Toolkit / wiqd / admin center."
+    },
+    {
+      "id": "WIQ-OUT-003",
+      "name": "Cloud sync, team collaboration, plugin marketplace",
+      "domain": "Q. Out-of-scope / platform",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Non-goal",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 3,
+        "strategic": 3,
+        "feasibility": 2,
+        "devProductivity": 3,
+        "differentiation": 3,
+        "securityReliability": 1,
+        "implementationEfficiency": 1
+      },
+      "priorityScore": 25.5,
+      "rationale": "Contradicts local-first; git-based workspace covers sharing."
+    },
+    {
+      "id": "WIQ-OUT-004",
+      "name": "Default telemetry / crash upload",
+      "domain": "Q. Out-of-scope / platform",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "None by design",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 2,
+        "strategic": 2,
+        "feasibility": 5,
+        "devProductivity": 2,
+        "differentiation": 1,
+        "securityReliability": 1,
+        "implementationEfficiency": 3
+      },
+      "priorityScore": 23,
+      "rationale": "Opt-in crash reporting could be reconsidered post-1.0."
+    },
+    {
+      "id": "WIQ-OUT-005",
+      "name": "Enterprise deployment (MSI silent install, policy/ADMX presets, feature lock-down)",
+      "domain": "Q. Out-of-scope / platform",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not implemented",
+      "moscow": "Could",
+      "release": "P7",
+      "effortDays": 10,
+      "effortSize": "M",
+      "dependsOn": [
+        "WIQ-DX-005"
+      ],
+      "scores": {
+        "userValue": 5,
+        "strategic": 5,
+        "feasibility": 5,
+        "devProductivity": 3,
+        "differentiation": 3,
+        "securityReliability": 6,
+        "implementationEfficiency": 3
+      },
+      "priorityScore": 45,
+      "rationale": "Valuable for consultancies; after signed releases."
+    },
+    {
+      "id": "WIQ-OUT-006",
+      "name": "Copilot Search API integration",
+      "domain": "Q. Out-of-scope / platform",
+      "state": 6,
+      "stateLabel": "Missing (not planned)",
+      "evidence": "Not researched in this audit (research gap)",
+      "moscow": "Won't (for now)",
+      "release": "Deferred",
+      "effortDays": 0,
+      "effortSize": "—",
+      "dependsOn": [],
+      "scores": {
+        "userValue": 3,
+        "strategic": 3,
+        "feasibility": 3,
+        "devProductivity": 3,
+        "differentiation": 3,
+        "securityReliability": 2,
+        "implementationEfficiency": 3
+      },
+      "priorityScore": 29,
+      "rationale": "Cannot be classified without verified API documentation."
+    }
+  ]
+}
