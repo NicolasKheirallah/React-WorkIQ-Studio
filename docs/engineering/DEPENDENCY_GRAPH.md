@@ -290,7 +290,7 @@ These can start immediately and in parallel:
 | WIQ-DX-001 | Initialize git history, branch protection, PR template enforcement | P1 | Must |
 | WIQ-DX-002 | Prettier normalisation (46 files fail format:check) + gate | P1 | Should |
 | WIQ-DX-003 | Fix Rust warnings (12 lib / 10 test), add clippy -D warnings gate | P1 | Should |
-| WIQ-DX-004 | Tauri runtime E2E (WebDriver/tauri-driver) on macOS+Windows+Linux in CI | P1 | Must |
+| WIQ-DX-004 | Tauri runtime E2E (tauri-driver on Windows and Linux; macOS needs another harness) in CI | P1 | Must |
 | WIQ-DX-006 | Reusable mock Work IQ/Graph/A2A server with fault injection (429, 403, 200+isError, SSE, version negotiation) | P1 | Must |
 | WIQ-DX-007 | Docs-drift gate (test counts, tool counts, file references checked against reality) | P1 | Should |
 | WIQ-DX-009 | Move TRIGGER_ERROR/TRIGGER_SLOW test hooks out of production bundle | P1 | Should |

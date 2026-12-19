@@ -352,7 +352,7 @@ Columns: **State** = classification above; **MoSCoW** and **Phase** per [MOSCOW_
 | WIQ-DX-001 | Initialize git history, branch protection, PR template enforcement | 6 · Missing (not planned) | git log: no commits; every file untracked (gitStatus 2026-12-19) | Must | P1 |
 | WIQ-DX-002 | Prettier normalisation (46 files fail format:check) + gate | 2 · Implemented | pnpm format:check fails 2026-12-19 | Should | P1 |
 | WIQ-DX-003 | Fix Rust warnings (12 lib / 10 test), add clippy -D warnings gate | 2 · Implemented | cargo check 2026-12-19: dead code in auth/mcp/graph | Should | P1 |
-| WIQ-DX-004 | Tauri runtime E2E (WebDriver/tauri-driver) on macOS+Windows+Linux in CI | 6 · Missing (not planned) | Playwright runs browser preview only; IPC mocked | Must | P1 |
+| WIQ-DX-004 | Tauri runtime E2E (tauri-driver on Windows and Linux; macOS needs another harness) in CI | 6 · Missing (not planned) | Playwright runs browser preview only; IPC mocked | Must | P1 |
 | WIQ-DX-005 | Release automation: tauri-action, notarization, Windows signing, updater keys, provenance | 6 · Missing (not planned) | No release workflow; CHANGELOG only | Must | P7 |
 | WIQ-DX-006 | Reusable mock Work IQ/Graph/A2A server with fault injection (429, 403, 200+isError, SSE, version negotiation) | 3 · Partially implemented | Rust tests embed ad-hoc mock servers (http.rs tests); Node stdio fixtures | Must | P1 |
 | WIQ-DX-007 | Docs-drift gate (test counts, tool counts, file references checked against reality) | 2 · Implemented | ARCHITECTURE cites 65 tests (actual 70) and styles/global.css (absent) | Should | P1 |

@@ -1,5 +1,13 @@
 # Development guide
 
+## Mock MCP server
+
+```bash
+node tests/mock-server/mcp-http.mjs
+```
+
+Connect Studio to the printed URL with no connection profile. Tools inject throttling, refusal, `isError`, SSE and slow replies; `--legacy` and `--unsupported-version` exercise version negotiation.
+
 ## Prerequisites
 
 - Node.js **≥22** (tested on 22.23.2) and the pnpm version in `packageManager` (**12.29.0**). `corepack enable` or install pnpm globally.
@@ -26,7 +34,7 @@ The browser preview cannot use real HTTP/stdio MCP or Entra sign-in. That is int
 |---|---|
 | `pnpm typecheck` | `tsc -p tsconfig.json --noEmit` (strict; covers app, core, tests, configs) |
 | `pnpm lint` | ESLint 10 flat config (TypeScript, React hooks correctness rules, refresh warnings) |
-| `pnpm test` | Vitest unit tests (50 core + 7 connection-scope helpers + 8 Retrieval Inspector helpers = 65 tests) |
+| `pnpm test` | Vitest unit tests (core and desktop helpers) |
 | `pnpm test:coverage` | Core coverage (scoped thresholds; see `vitest.config.ts`) |
 | `pnpm exec playwright install chromium` | Once per machine/Playwright version: browser for E2E |
 | `pnpm test:e2e` / `pnpm exec playwright test` | Builds via configured webServer and runs the 19 Chromium tests; uses port 4173 by default. Gate/unset-CI behaviour: `gate-e2e` sets `CI=1` and an ephemeral `WORKIQ_E2E_PORT` (fresh build + server, cannot accidentally reuse a stale preview; `--bypass-lock` still allows a manual preview to stay open on 4173). Direct `playwright test` with `CI` unset reuses an existing server on 4173, so stop any stale preview first or the suite may test an older build. |
@@ -46,7 +54,7 @@ apps/desktop/                 React app (Vite), Tauri shell (src-tauri)
   src/components/             Chrome (sidebar/topbar/palette/toasts), timeline, JSON view, dialogs, error boundary
   src/features/               mcp, retrieval, traces, collections, connections, settings, roadmap
   src/lib/                    demo catalog, retrieval helpers/fixtures, IPC wrappers/types, storage, scopes, trace, result extraction, format
-  src/styles/global.css       Custom token layer + app CSS (layered under Fluent v9)
+  src/styles/studio/          Studio token layer + app CSS (layered under Fluent v9)
   src-tauri/src/              Rust: auth, mcp, storage, cli, lib commands
   src-tauri/tests/fixtures/   Node stdio MCP fixture servers (modern/legacy/crash)
   src-tauri/src/graph.rs      Fixed Graph v1.0 Copilot Retrieval client (validation, bounded HTTP, error mapping)

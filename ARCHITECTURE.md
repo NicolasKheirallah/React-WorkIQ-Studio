@@ -37,9 +37,10 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 | Webview network | CSP restricts to self/IPC; outbound HTTP/stdio is done by Rust. Browser preview does not make live connections. |
 | Rust ↔ Entra | System browser + PKCE S256 + state/nonce; fixed authority host; loopback `127.0.0.1`; redirect `http://localhost:{port}`; no client secret. |
 | Rust ↔ OS | Refresh token stored in OS credential store via `keyring`. Access token only in memory. SQLite under app data dir with 0600 (Unix). |
-| Rust ↔ MCP server | Bearer token attached per request from Rust auth; TLS validation via rustls; redirects disabled; endpoint must be HTTPS or loopback HTTP; response size caps and timeout. Server output is untrusted data. |
+| Rust ↔ MCP server | A profile's bearer token is attached only for the API it was issued for (`workiq.svc.cloud.microsoft` or `graph.microsoft.com`, HTTPS 443); other servers are reached without one. TLS validation via rustls; redirects disabled; endpoint must be HTTPS or loopback HTTP; response size caps and timeout. Server output is untrusted data. |
 | Rust ↔ Microsoft Graph Retrieval | Only the fixed `https://graph.microsoft.com/v1.0/copilot/retrieval` endpoint; a Graph-resource token that covers every required scope is attached in Rust. Redirects disabled, 30 s timeout, 16 MB success cap, 64 KB error-body cap, no automatic retry. The bearer token never enters IPC, results or errors. Graph output is untrusted data. |
-| Rust ↔ stdio child | Spawn directly without a shell, only after explicit per-session user trust; stdout reserved for JSON-RPC, stderr tail bounded. |
+| Rust ↔ stdio child | Spawn directly without a shell, only after a native dialog shows the exact command and arguments; allow-listed environment; the process group is stopped on disconnect and exit; stdout reserved for JSON-RPC, stderr tail bounded. |
+| Webview ↔ Rust authority | Rust holds read-only state (on at every launch). Leaving it, each write-like or unclassified call, and each new local command are confirmed in native dialogs the webview cannot open or answer ([ADR-0007](docs/adr/0007-rust-authority.md)). |
 | App ↔ local data | Traces/saved requests/export sanitized; email redaction opt-in; response-body persistence opt-out; no default telemetry. See [THREAT_MODEL.md](docs/THREAT_MODEL.md). |
 
 ## 3. Runtime data flow: an MCP tool call
@@ -49,8 +50,8 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 3. As the user edits the form or raw JSON, the UI parses JSON and runs the bounded schema validator. Unvalidated schema keywords are disclosed; the server remains the final authority. Invalid arguments disable execution.
 4. Execution:
    - `runReadOrApprove`: re-parse/validate, evaluate policy with read-only setting; read tools may run; write-like/unclassified opens the approval dialog with redacted arguments when read-only is off; blocked in read-only.
-   - On approval, `performCall(approved)` validates again, records client-observed validate/policy spans, then calls demo `invokeDemoTool` (local, 180 ms; `TRIGGER_SLOW` 1.5 s; `TRIGGER_ERROR` synthetic 429) or `desktop.mcpCallTool` (requestId, readOnlyMode, allowWrite, timeout).
-5. Backend rechecks policy/session, performs MCP call and returns the result object; errors are structured with typed `code`, message, optional details/retryable.
+   - On approval, `performCall(approved)` validates again, records client-observed validate/policy spans, then calls demo `invokeDemoTool` (local, 180 ms; `TRIGGER_SLOW` 1.5 s; `TRIGGER_ERROR` synthetic 429) or `desktop.mcpCallTool` (requestId, name, arguments, timeout; no approval flags).
+5. Backend applies its own read-only state, asks for native confirmation of a write-like call, performs the MCP call and returns the result object; errors are structured with typed `code`, message, optional details/retryable.
 6. UI redacts result for display and trace, measures duration, builds a `TraceRecord` with requested/effective policy snapshot, response status (`success`, `tool_error`, `error`, `cancelled`), result (unless response persistence off), error and spans, adds it to the library store (persisted locally), then updates the response pane and timeline.
 7. Cancellation: UI sets cancelling, aborts demo timeout, calls `mcp_cancel_call` for a real session, or the backend cancels its token. It records a cancelled outcome; a write-like call may have an ambiguous remote outcome and is never auto-retried.
 
@@ -67,7 +68,7 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 
 | Area | Files |
 |---|---|
-| Shell / routing | `apps/desktop/src/App.tsx`, `app/routes.ts`, `components/Chrome.tsx`, `components/ErrorBoundary.tsx`, `styles/global.css`, `theme.ts` |
+| Shell / routing | `apps/desktop/src/App.tsx`, `app/routes.ts`, `components/Chrome.tsx`, `components/ErrorBoundary.tsx`, `styles/studio/index.css`, `theme.ts` |
 | UI state | `app/store.ts` (Zustand persist: profiles, settings, layouts, toasts), `app/library-store.ts` (traces/saved requests, storage errors) |
 | IPC types/wrappers | `lib/ipc-types.ts`, `lib/ipc.ts` (`desktop.*` wrappers), `lib/storage.ts` (SQLite or browser localStorage) |
 | Policy/redaction/schema/eval | `packages/core/src/{policy,redaction,json-schema,evaluation}.ts` + tests |
@@ -100,9 +101,9 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 |---|---|
 | `traces` | `TraceRecord`: id, timestamp, correlationId, protocol, operation, toolName, provider, connectionLabel, synthetic, request{arguments,endpoint?,command?}, policy?, response{ok,status,durationMs,result?,error?,toolError?,omitted?}, spans[{id,name,startMs,durationMs,status,kind,detail?}] |
 | `saved_requests` | `SavedRequest`: id, name, createdAt, toolName, transportKind (demo/http/stdio), endpoint?, command?, args?, arguments, notes? |
-| Preferences | Zustand `workiq-studio.app.v1` persisted: profiles, settings (theme, readOnlyMode, persistResponseBodies, redactEmails, layouts, layoutEpoch, lastMcpTransport), toasts (not persisted semantics). |
+| Preferences | Zustand `workiq-studio.app.v1` persisted: profiles, settings (theme, readOnlyMode as a mirror of the Rust state, persistResponseBodies, redactEmails, traceRetention, layouts, layoutEpoch, lastMcpTransport), toasts (not persisted semantics). |
 
-Desktop documents are stored in SQLite via `documents_put/list/get/delete/clear`; browser preview uses `localStorage` `workiq-studio.documents.<collection>`. Rust validates collection/id names and 4 MB doc cap; Python-like path characters are rejected. Storage failures surface as a banner; writes that fail disk but are in memory say so. Max 500 traces in memory; no formal retention/rotation beyond delete/clear. No database migration framework yet.
+Desktop documents are stored in SQLite via `documents_put/list/get/delete/clear/prune`; browser preview uses `localStorage` `workiq-studio.documents.<collection>`. Rust validates collection/id names and 4 MB doc cap; Python-like path characters are rejected. Storage failures surface as a banner; writes that fail disk but are in memory say so. The UI loads the newest 500 traces; retention is off by default and can cap stored traces. The schema is versioned (`PRAGMA user_version`) with a backup before each upgrade, and unreadable rows are quarantined.
 
 ## 8. Frontend design and accessibility
 
@@ -115,8 +116,8 @@ Desktop documents are stored in SQLite via `documents_put/list/get/delete/clear`
 
 | Lane | Command | What it proves |
 |---|---|---|
-| Fast | `pnpm gate:fast` / `node scripts/gate-fast.mjs` | typecheck, ESLint, 65 Vitest unit tests (core + scope helpers + retrieval helpers), production Vite build |
-| Rust | `pnpm gate:rust` | cargo check all targets + 61 unit/fixture/HTTP-mock tests |
+| Fast | `pnpm gate:fast` / `node scripts/gate-fast.mjs` | typecheck, ESLint, Vitest unit tests, production Vite build |
+| Rust | `pnpm gate:rust` | clippy with warnings as errors + unit, fixture and mock-server tests |
 | E2E | `pnpm gate:e2e` | builds, runs Chromium Playwright suite (19 tests) incl. axe scans against preview |
 | Docs | `pnpm exec node scripts/gate-docs.mjs` (or `node scripts/gate-docs.mjs`) | mandatory docs exist and have no placeholders |
 | All runnable | `pnpm gate:all` | all of the above sequentially |

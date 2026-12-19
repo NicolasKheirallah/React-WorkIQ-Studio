@@ -75,7 +75,7 @@ Entry criteria: needed for a core developer workflow, security/correctness, reli
 | WIQ-UX-001 | First-run onboarding checklist (register app → consent → test connection → first call) | 6 | 74 | M (6d) | P2 | WIQ-AUTH-007, WIQ-AUTH-009 | Adoption hinges on getting from zero to a successful call; offline demo should hand off to live setup. |
 | WIQ-RET-003 | Live verification of Graph retrieval success path | 3 | 73 | S (3d) | P1 | WIQ-AUTH-002 | Success-shape variance is unknown; needs a licensed user. _Blocked by tenant availability._ |
 | WIQ-SEC-007 | Supply chain: Dependabot/Renovate, cargo-audit + pnpm audit in CI, SBOM (CycloneDX), pinned action SHAs | 6 | 73 | S (3d) | P1 | — | Releasable signed binaries require visible supply-chain hygiene. |
-| WIQ-DX-004 | Tauri runtime E2E (WebDriver/tauri-driver) on macOS+Windows+Linux in CI | 6 | 73 | M (10d) | P1 | — | Real IPC, CSP and keychain behaviour are untested; preview E2E cannot see them. |
+| WIQ-DX-004 | Tauri runtime E2E (tauri-driver on Windows and Linux; macOS needs another harness) in CI | 6 | 73 | M (10d) | P1 | — | Real IPC, CSP and keychain behaviour are untested; preview E2E cannot see them. |
 | WIQ-SEC-003 | stdio hardening: Rust-side trust records (command+args hash), env allow-list/scrub, process-tree cleanup on exit | 2 | 72 | M (5d) | P1 | — | Webview-supplied command = arbitrary code execution if the webview is compromised. |
 | WIQ-FND-017 | Cross-platform verification: Windows + Linux builds, runtime smoke | 6 | 71 | M (6d) | P1 | WIQ-DX-004 | Microsoft developers are Windows-first; Windows Credential Manager/WebView2 behaviour is entirely unverified. |
 | WIQ-FND-002 | Local schema versioning + migrations for SQLite | 6 | 68 | S (3d) | P1 | — | Every later feature (envs, folders, eval datasets) changes stored shapes; without migrations upgrades corrupt or strand user data. |
@@ -315,7 +315,7 @@ Ranked by priority score among planned/missing (state 5/6) and not Won't.
 | 16 | WIQ-COL-004 | Declarative assertions (status, JSONPath, schema, latency, source present/absent) | 73 | Should | M | Postman-style tests without a scripting sandbox. |
 | 17 | WIQ-AUTH-008 | AADSTS / Graph / Work IQ error explainer (offline rules → cause → fix) | 73 | Should | M | Rule-based explanations are deterministic, testable and safe; LLM-based explanation is deliberately excluded. |
 | 18 | WIQ-SEC-007 | Supply chain: Dependabot/Renovate, cargo-audit + pnpm audit in CI, SBOM (CycloneDX), pinned action SHAs | 73 | Must | S | Releasable signed binaries require visible supply-chain hygiene. |
-| 19 | WIQ-DX-004 | Tauri runtime E2E (WebDriver/tauri-driver) on macOS+Windows+Linux in CI | 73 | Must | M | Real IPC, CSP and keychain behaviour are untested; preview E2E cannot see them. |
+| 19 | WIQ-DX-004 | Tauri runtime E2E (tauri-driver on Windows and Linux; macOS needs another harness) in CI | 73 | Must | M | Real IPC, CSP and keychain behaviour are untested; preview E2E cannot see them. |
 | 20 | WIQ-FND-012 | Sanitized “Copy diagnostics” (versions, platform, scopes-not-tokens, last errors) | 72 | Should | S | Cheapest way to make issues reproducible; reuses redaction. |
 
 ## 8. Top 10 UX improvements
@@ -346,7 +346,7 @@ Implementation guidance for each is in [DESIGN_IMPROVEMENTS](../design/DESIGN_IM
 | 5 | WIQ-FND-002 | Local schema versioning + migrations for SQLite | 68 | Must | S | P1 |
 | 6 | WIQ-FND-003 | Trace/document retention, pagination and bounded hydration | 66 | Must | M | P1 |
 | 7 | WIQ-TRC-006 | Redaction v2: allowlist-first exports, entropy/secret-shape detection, redaction report | 81 | Must | M | P1 |
-| 8 | WIQ-DX-004 | Tauri runtime E2E (WebDriver/tauri-driver) on macOS+Windows+Linux in CI | 73 | Must | M | P1 |
+| 8 | WIQ-DX-004 | Tauri runtime E2E (tauri-driver on Windows and Linux; macOS needs another harness) in CI | 73 | Must | M | P1 |
 | 9 | WIQ-AUTH-002 | Live verification of sign-in/refresh/consent against a real tenant | 80 | Must | M | P1 |
 | 10 | WIQ-SEC-007 | Supply chain: Dependabot/Renovate, cargo-audit + pnpm audit in CI, SBOM (CycloneDX), pinned action SHAs | 73 | Must | S | P1 |
 

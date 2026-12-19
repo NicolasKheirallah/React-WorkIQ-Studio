@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Phase 1, trust and truth — 2026-12-19
+- **Security:** read-only mode and write approval are decided in Rust with native confirmation dialogs; local commands are confirmed, get an allow-listed environment and are stopped with their children; a profile's token is sent only to the API it was issued for. Redaction recognises more secret formats and exports report how many values were masked.
+- **Changed:** read-only is on at every launch. Third-party and loopback MCP servers no longer receive a profile token. Local servers no longer inherit the whole environment.
+- **Added:** database migrations with backup, quarantine of unreadable records, optional trace retention, copy diagnostics, a mock MCP server with fault injection, dependency audits and an SBOM in CI.
+- **Removed:** release sourcemaps, demo test hooks from release builds, mobile icons.
+- Details and what remains: [Phase 1 report](docs/reports/phase-1-trust-and-truth.md).
+
 ### Added — 2026-12-19
 - **Copilot Retrieval Inspector** (`#/retrieval`, sidebar, command palette): offline synthetic demo by default; desktop path to Microsoft Graph v1.0 `POST /copilot/retrieval` via Tauri command `copilot_retrieval_run`; query/data source (SharePoint, OneDrive for Business, externalItem)/max results/resource metadata/KQL filter/connector ID fields; defensive hit rendering (extracts, cosine similarity or absent score, object-shaped sensitivity label displayName, requested metadata, webUrl open); shape warnings; Raw JSON and Copy JSON. Results stay in page state and are not written to Trace Inspector.
 - **Rust Graph client** (`src/graph.rs`): fixed endpoint, all-required Graph scope check (`access_token_requiring_all`), local validation bounds, connector configuration shape, 30 s timeout, 16 MB success/64 KB error caps, no redirects/retries, typed 401/403/429/5xx mapping, token never returned. Mock-tested; a later live probe returned a 403 licensing response (see below).

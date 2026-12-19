@@ -33,7 +33,7 @@ This project does **not** currently operate a bug bounty or paid disclosure prog
 
 ## Out of scope / known tradeoffs
 
-- A user who explicitly disables read-only mode and approves a harmful call. The local guard is a UX safeguard, not an authorization service; OAuth scopes and tenant policy remain authoritative.
+- A user who turns read-only off and confirms a harmful call in the native dialog. The local guard is a safeguard, not an authorization service; OAuth scopes and tenant policy remain authoritative.
 - Pattern-based redaction missing an opaque secret in an unexpectedly named custom field — known limitation; report a concrete bypass shape and we can add a rule/test.
 - Same-user local processes reading the SQLite database or same-origin scripts accessing browser-preview localStorage (no at-rest encryption in alpha).
 - The trusted stdio child process doing anything the operating system lets it do; only launch commands you trust.

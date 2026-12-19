@@ -24,6 +24,7 @@ The central gap is that the **threat model's own trust boundary is not implement
 - **Evidence:** `McpCallToolRequest { read_only_mode, allow_write, … }` (`apps/desktop/src-tauri/src/mcp/mod.rs:46-58`); handler consults the request values (`:269-292`). Policy classifier mirrors `packages/core/src/policy.ts` in `mcp/policy.rs`.
 - **Impact:** Read-only mode and write approval are advisory. A script that can `invoke('mcp_call_tool', { read_only_mode: false, allow_write: true, … })` can run mutating Work IQ tools (e.g. `WorkIQ.Act`-class tools where granted).
 - **Fix:** [WIQ-SEC-001](../product/FEATURE_INVENTORY.md) — Rust holds read-only state; write calls require a single-use approval token bound to hash(tool, arguments, connection, session) minted by a Rust-rendered approval; unknown tools fail closed ([WIQ-SEC-015](../product/FEATURE_INVENTORY.md)).
+- **Status 2026-12-19:** fixed, with native confirmation dialogs instead of approval tokens ([ADR-0007](../adr/0007-rust-authority.md)).
 - **Verify:** Rust tests for replay, argument mutation after approval, expiry, and "boolean field rejected"; E2E that attempts the old call shape.
 
 ### SR-02 — Bearer token sent to any HTTPS host (Critical)
@@ -31,6 +32,7 @@ The central gap is that the **threat model's own trust boundary is not implement
 - **Evidence:** `HttpTransport` adds `Authorization: Bearer …` to the configured endpoint (`mcp/http.rs:67,404,471,552`); `validate_endpoint` accepts any `https://` host or loopback (`:768-797`). The endpoint is webview-supplied.
 - **Impact:** A Work IQ-audience token can be sent to an attacker-controlled server by a compromised webview, or by a user who pastes a malicious MCP URL (token passthrough anti-pattern; the MCP security guidance forbids it).
 - **Fix:** [WIQ-AUTH-003](../product/FEATURE_INVENTORY.md) — per-resource host allow-list (`workiq.svc.cloud.microsoft`, `graph.microsoft.com`), user-confirmed additions stored in Rust, token audience must match the resource, never attach a token minted for resource A to host B; third-party MCP servers get their own OAuth (WIQ-AUTH-011) or no token.
+- **Status 2026-12-19:** fixed with a hard per-resource host allow-list; no user-confirmed additions.
 - **Verify:** table tests (look-alike domains, userinfo `@`, punycode, trailing dot, ports, redirects off), audience-mismatch test.
 
 ### SR-03 — stdio transport executes webview-supplied commands with inherited environment; weak lifecycle (High)
@@ -38,6 +40,7 @@ The central gap is that the **threat model's own trust boundary is not implement
 - **Evidence:** `StdioTransport::connect` (`stdio.rs:54-68`) spawns command/args/env from the request; trust confirmation is a UI checkbox only; no `shutdown` caller (`mcp/mod.rs:447`, compiler warning) — cleanup relies on `kill_on_drop`.
 - **Impact:** A compromised webview gains local code execution under the user's account; inherited environment may expose unrelated secrets (cloud CLI tokens) to a third-party MCP server; orphaned processes after crashes.
 - **Fix:** [WIQ-SEC-003](../product/FEATURE_INVENTORY.md) — Rust-stored trust record keyed by hash(command, args, cwd); environment allow-list with scrubbed default; process-group/tree termination on exit and window close; explicit "run `workiq`" preset path.
+- **Status 2026-12-19:** fixed; consent is per command and arguments for one app run, not a stored record. Windows process-tree cleanup unverified.
 - **Verify:** process-leak test, environment-scrub test, untrusted-command rejection test (Rust side).
 
 ### SR-04 — `id_token` signature not verified (Medium)

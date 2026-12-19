@@ -108,7 +108,7 @@ Each finding uses the ten-point record required by the brief.
 1. **Current.** Playwright drives the Vite preview with a faked (demo) IPC layer for all 19 tests; Rust tests are unit/mock; no WebDriver/`tauri-driver`; the UI has a single component test; coverage thresholds only on `packages/core`.
 2. **Problem.** The real IPC, CSP enforcement, keychain, window behaviour and installer behaviour are untested.
 3. **Consequences.** Security fixes (AW-01) and cross-platform claims cannot be verified.
-4. **Solution.** `tauri-driver` E2E against the mock server on macOS/Windows/Linux CI (WIQ-DX-004); component/hook tests; per-package coverage thresholds.
+4. **Solution.** `tauri-driver` E2E against the mock server on Windows and Linux CI (WIQ-DX-004; `tauri-driver` has no macOS support); component/hook tests; per-package coverage thresholds.
 5. **Alternatives.** Playwright with the Electron-style remote debugging is not supported for WebView2/WKWebView uniformly; manual smoke only (insufficient).
 6. **Trade-offs.** CI time and flakiness; mitigate with a small smoke suite.
 7. **Migration.** Additive job.

@@ -56,7 +56,7 @@ Must-Have items fall only in P1 (16), P2 (6) and P7 (3); P3–P6 are Should/Coul
 | WIQ-DX-001 | Initialize git history, branch protection, PR template enforcement | Must | S (1d) | — |
 | WIQ-RET-003 | Live verification of Graph retrieval success path | Must | S (3d) | WIQ-AUTH-002 |
 | WIQ-SEC-007 | Supply chain: Dependabot/Renovate, cargo-audit + pnpm audit in CI, SBOM (CycloneDX), pinned action SHAs | Must | S (3d) | — |
-| WIQ-DX-004 | Tauri runtime E2E (WebDriver/tauri-driver) on macOS+Windows+Linux in CI | Must | M (10d) | — |
+| WIQ-DX-004 | Tauri runtime E2E (tauri-driver on Windows and Linux; macOS needs another harness) in CI | Must | M (10d) | — |
 | WIQ-SEC-003 | stdio hardening: Rust-side trust records (command+args hash), env allow-list/scrub, process-tree cleanup on exit | Must | M (5d) | — |
 | WIQ-FND-017 | Cross-platform verification: Windows + Linux builds, runtime smoke | Must | M (6d) | WIQ-DX-004 |
 | WIQ-FND-002 | Local schema versioning + migrations for SQLite | Must | S (3d) | — |

@@ -12,9 +12,9 @@ Last verified: 2026-12-19. **Legend:** ✅ available in this working tree and co
 | Schema-aware top-level form + JSON editor | ✅ | Core `describeFormFields`/`buildDefaultArguments`; select/text/boolean/number/JSON textarea; optional include toggles; per-field JSON blur validation. |
 | Bounded JSON Schema validation (types, required, enum, min/max, additionalProperties:false, etc.) | ✅ | 12 core tests; unsupported keywords disclosed, server authoritative. Not full JSON Schema. |
 | Raw JSON argument editor with live syntax errors | ✅ | E2E invalid JSON/missing required disable run and form tab. |
-| Read-only mode default on (header, Settings) | ✅ | Persisted setting; UI block + Rust backend gates. Not OAuth-level. |
+| Read-only mode default on (header, Settings) | ✅ | Held in Rust, on at every launch; turning it off asks in a native dialog (desktop). Not OAuth-level. |
 | Conservative tool policy from names/descriptions/annotations | ✅ | 22 core + 3 Rust tests. read / write / unclassified; annotations tighten only; `ask` unclassified. |
-| Per-call approval dialog for write-like/unclassified | ✅ | Shows tool, reasons, redacted args; read-only must be off; approval not persisted; E2E single-use check. |
+| Per-call approval dialog for write-like/unclassified | ✅ | In-app review, then a native confirmation for live connections; not persisted; native dialog not yet exercised by an automated runtime test. |
 | No automatic retry of tool calls | ✅ | UI/backend; E2E tool error leaves one trace; warnings after cancel/timeout. |
 | Cancel in-flight call | ✅ | Demo AbortController + E2E; real HTTP/stdio cancel paths coded; legacy notifications tested in mock. Ambiguous write outcomes warned. |
 | Client-observed execution timeline (Gantt) | ✅ | Latest trace; 3 spans demo; no fabricated Microsoft-internal stages; detailed in Trace Inspector. |

@@ -4310,7 +4310,7 @@
     },
     {
       "id": "WIQ-DX-004",
-      "name": "Tauri runtime E2E (WebDriver/tauri-driver) on macOS+Windows+Linux in CI",
+      "name": "Tauri runtime E2E (tauri-driver on Windows and Linux; macOS needs another harness) in CI",
       "domain": "O. Developer experience & open source",
       "state": 6,
       "stateLabel": "Missing (not planned)",
