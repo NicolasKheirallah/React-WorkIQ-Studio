@@ -70,8 +70,6 @@ export interface McpCallToolRequest {
   requestId: string;
   name: string;
   arguments: Record<string, unknown>;
-  readOnlyMode: boolean;
-  allowWrite: boolean;
   timeoutMs?: number;
 }
 

@@ -1,5 +1,6 @@
 mod auth;
 mod cli;
+mod consent;
 mod error;
 mod graph;
 mod mcp;
@@ -7,6 +8,7 @@ mod storage;
 
 use auth::{AuthRequest, AuthService, AuthStatus};
 use cli::{detect_workiq_cli, CliDetection};
+use consent::{Authority, Consent, Prompt};
 use error::{storage_error, ApiError};
 use graph::{run_copilot_retrieval, CopilotRetrievalRequest, CopilotRetrievalResult};
 use mcp::{
@@ -15,13 +17,35 @@ use mcp::{
 };
 use serde::Serialize;
 use std::sync::Arc;
+use std::time::Duration;
 use storage::{DocumentStore, StoredDocument};
-use tauri::State;
+use tauri::{AppHandle, Manager, RunEvent, State};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+
+/// Native dialogs. The webview is granted no dialog capability, so it cannot open or answer them.
+struct NativeConsent(AppHandle);
+
+impl Consent for NativeConsent {
+    async fn ask(&self, prompt: Prompt) -> bool {
+        let (answer, answered) = tokio::sync::oneshot::channel();
+        self.0
+            .dialog()
+            .message(prompt.message)
+            .title(prompt.title)
+            .kind(MessageDialogKind::Warning)
+            .buttons(MessageDialogButtons::OkCancelCustom(prompt.confirm.into(), "Cancel".into()))
+            .show(move |confirmed| {
+                let _ = answer.send(confirmed);
+            });
+        answered.await.unwrap_or(false)
+    }
+}
 
 struct AppState {
     auth: Arc<AuthService>,
     mcp: Arc<McpManager>,
     storage: Arc<DocumentStore>,
+    authority: Authority<NativeConsent>,
 }
 
 #[derive(Serialize)]
@@ -157,7 +181,7 @@ async fn mcp_stdio_connect(
     state: State<'_, AppState>,
     request: McpStdioConnectRequest,
 ) -> Result<McpConnectResult, ApiError> {
-    state.mcp.stdio_connect(request).await
+    state.mcp.stdio_connect(request, &state.authority).await
 }
 
 #[tauri::command]
@@ -165,7 +189,17 @@ async fn mcp_call_tool(
     state: State<'_, AppState>,
     request: McpCallToolRequest,
 ) -> Result<McpCallToolResult, ApiError> {
-    state.mcp.call_tool(request).await
+    state.mcp.call_tool(request, &state.authority).await
+}
+
+#[tauri::command]
+fn policy_get_read_only(state: State<'_, AppState>) -> bool {
+    state.authority.read_only()
+}
+
+#[tauri::command]
+async fn policy_set_read_only(state: State<'_, AppState>, enabled: bool) -> Result<bool, ApiError> {
+    state.authority.set_read_only(enabled).await
 }
 
 #[tauri::command]
@@ -189,8 +223,8 @@ fn map_storage_error(error: storage::StorageError) -> ApiError {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            use tauri::Manager;
             let data_dir = app
                 .path()
                 .app_data_dir()
@@ -208,6 +242,7 @@ pub fn run() {
                 auth: Arc::new(AuthService::new()),
                 mcp: Arc::new(McpManager::new()),
                 storage: Arc::new(storage),
+                authority: Authority::new(NativeConsent(app.handle().clone())),
             });
             Ok(())
         })
@@ -230,7 +265,18 @@ pub fn run() {
             mcp_cancel_call,
             mcp_disconnect,
             copilot_retrieval_run,
+            policy_get_read_only,
+            policy_set_read_only,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Work IQ Studio");
+        .build(tauri::generate_context!())
+        .expect("error while running Work IQ Studio")
+        .run(|app, event| {
+            if let RunEvent::Exit = event {
+                // Stops local MCP servers. Bounded so an unresponsive remote cannot delay quitting.
+                let mcp = app.state::<AppState>().mcp.clone();
+                let _ = tauri::async_runtime::block_on(async {
+                    tokio::time::timeout(Duration::from_secs(6), mcp.shutdown()).await
+                });
+            }
+        });
 }

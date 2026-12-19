@@ -5,6 +5,7 @@ pub mod stdio;
 pub mod tool_headers;
 
 use crate::auth::{AuthRequest, AuthService};
+use crate::consent::{Authority, Consent};
 use crate::error::ApiError;
 use crate::mcp::http::HttpTransport;
 use crate::mcp::policy::{classify_tool, ToolAccess};
@@ -49,20 +50,12 @@ pub struct McpCallToolRequest {
     pub name: String,
     #[serde(default = "empty_object")]
     pub arguments: Value,
-    #[serde(default = "default_read_only")]
-    pub read_only_mode: bool,
-    #[serde(default)]
-    pub allow_write: bool,
     #[serde(default)]
     pub timeout_ms: Option<u64>,
 }
 
 fn empty_object() -> Value {
     serde_json::json!({})
-}
-
-fn default_read_only() -> bool {
-    true
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -122,6 +115,8 @@ struct Session {
     tools: HashMap<String, McpTool>,
     warnings: Vec<String>,
     connected_at: String,
+    /// The endpoint or command line shown when a write call asks for confirmation.
+    label: String,
     call_gate: AsyncMutex<()>,
     active: Mutex<Option<ActiveCall>>,
 }
@@ -187,6 +182,7 @@ impl McpManager {
             tools,
             warnings: connected.warnings.clone(),
             connected_at: Self::now(),
+            label: request.endpoint.clone(),
             call_gate: AsyncMutex::new(()),
             active: Mutex::new(None),
         };
@@ -205,7 +201,13 @@ impl McpManager {
         })
     }
 
-    pub async fn stdio_connect(&self, request: McpStdioConnectRequest) -> Result<McpConnectResult, ApiError> {
+    pub async fn stdio_connect<C: Consent>(
+        &self,
+        request: McpStdioConnectRequest,
+        authority: &Authority<C>,
+    ) -> Result<McpConnectResult, ApiError> {
+        stdio::validate_command(&request.command, &request.args)?;
+        authority.approve_launch(&request.command, &request.args).await?;
         let (transport, connected) = stdio::StdioTransport::connect(&request.command, &request.args).await?;
         let tools: HashMap<String, McpTool> = connected
             .tools
@@ -223,6 +225,11 @@ impl McpManager {
             tools,
             warnings: connected.warnings.clone(),
             connected_at: Self::now(),
+            label: std::iter::once(&request.command)
+                .chain(&request.args)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(" "),
             call_gate: AsyncMutex::new(()),
             active: Mutex::new(None),
         };
@@ -255,7 +262,11 @@ impl McpManager {
             })
     }
 
-    pub async fn call_tool(&self, request: McpCallToolRequest) -> Result<McpCallToolResult, ApiError> {
+    pub async fn call_tool<C: Consent>(
+        &self,
+        request: McpCallToolRequest,
+        authority: &Authority<C>,
+    ) -> Result<McpCallToolResult, ApiError> {
         validate_call_request(&request)?;
         let session = self.session(&request.session_id)?;
         let tool = session.tools.get(&request.name).cloned().ok_or_else(|| {
@@ -265,31 +276,6 @@ impl McpManager {
             )
         })?;
         let access = classify_tool(&tool.name, tool.annotations.as_ref());
-
-        if access.requires_approval() {
-            if request.read_only_mode {
-                return Err(ApiError::new(
-                    "read_only_violation",
-                    format!(
-                        "Read-only mode is on. `{}` is classified as {}. Turn read-only mode off and explicitly approve this single invocation.",
-                        tool.name,
-                        access_label(access)
-                    ),
-                )
-                .details(serde_json::json!({ "tool": tool.name, "access": access_label(access) })));
-            }
-            if !request.allow_write {
-                return Err(ApiError::new(
-                    "write_approval_required",
-                    format!(
-                        "`{}` is classified as {}. Explicit per-call approval is required before Work IQ Studio will invoke it.",
-                        tool.name,
-                        access_label(access)
-                    ),
-                )
-                .details(serde_json::json!({ "tool": tool.name, "access": access_label(access) })));
-            }
-        }
 
         let _gate = session.call_gate.try_lock().map_err(|_| {
             ApiError::new(
@@ -320,6 +306,13 @@ impl McpManager {
         let _guard = ActiveCallGuard {
             session: session.clone(),
         };
+
+        if access.requires_approval() {
+            tokio::select! {
+                _ = cancel.cancelled() => return Err(ApiError::new("cancelled", "The tool call was cancelled.")),
+                approved = authority.approve_call(&tool.name, access_label(access), &session.label, &request.arguments) => approved?,
+            }
+        }
 
         let timeout_ms = request
             .timeout_ms
@@ -524,8 +517,6 @@ mod tests {
             request_id: "call-1".into(),
             name: "retrieve".into(),
             arguments: json!({"query": "hello"}),
-            read_only_mode: true,
-            allow_write: false,
             timeout_ms: None,
         };
         assert!(validate_call_request(&valid).is_ok());
@@ -556,11 +547,15 @@ mod tests {
             .expect("runtime");
         runtime.block_on(async {
             let manager = McpManager::new();
+            // Launching asks for consent; the call below is a read and never prompts.
+            let consent = crate::consent::test_support::FakeConsent::default();
+            consent.set_answer(true);
+            let authority = Authority::new(consent);
             let connected = manager
                 .stdio_connect(McpStdioConnectRequest {
                     command: "node".into(),
                     args: vec![fixture],
-                })
+                }, &authority)
                 .await
                 .expect("connect");
             assert_eq!(connected.transport, "stdio");
@@ -573,10 +568,8 @@ mod tests {
                     request_id: "req-1".into(),
                     name: "read_echo".into(),
                     arguments: json!({"text": "hello from manager"}),
-                    read_only_mode: true,
-                    allow_write: false,
                     timeout_ms: Some(10_000),
-                })
+                }, &authority)
                 .await
                 .expect("call");
             assert_eq!(response.result["content"][0]["text"], "echo: hello from manager");
@@ -584,6 +577,100 @@ mod tests {
             assert!(!manager.cancel_call(&connected.session_id, "req-1").unwrap());
             assert!(manager.disconnect(&connected.session_id).await.unwrap());
             assert!(!manager.disconnect(&connected.session_id).await.unwrap());
+        });
+    }
+}
+
+#[cfg(test)]
+mod authority_tests {
+    use super::*;
+    use crate::consent::test_support::FakeConsent;
+    use serde_json::json;
+
+    fn connect_request() -> McpStdioConnectRequest {
+        McpStdioConnectRequest {
+            command: "node".into(),
+            args: vec![format!("{}/tests/fixtures/mcp_stdio_tree.mjs", env!("CARGO_MANIFEST_DIR"))],
+        }
+    }
+
+    fn runtime() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("tokio runtime")
+    }
+
+    /// The payload a compromised webview would send, with the old approval flags set.
+    fn forged_call(session_id: &str, request_id: &str, tool: &str) -> McpCallToolRequest {
+        serde_json::from_value(json!({
+            "sessionId": session_id,
+            "requestId": request_id,
+            "name": tool,
+            "arguments": {},
+            "readOnlyMode": false,
+            "allowWrite": true,
+        }))
+        .expect("unknown fields are ignored")
+    }
+
+    #[test]
+    fn a_write_call_cannot_be_authorised_by_the_request() {
+        runtime().block_on(async {
+            let consent = FakeConsent::default();
+            let authority = Authority::new(consent.clone());
+            let manager = McpManager::new();
+
+            let refused = manager.stdio_connect(connect_request(), &authority).await.unwrap_err();
+            assert_eq!(refused.code, "stdio_launch_declined");
+
+            consent.set_answer(true);
+            let session = manager.stdio_connect(connect_request(), &authority).await.expect("connect");
+            let id = session.session_id.as_str();
+
+            manager.call_tool(forged_call(id, "r1", "get_item"), &authority).await.expect("read call");
+
+            let blocked = manager.call_tool(forged_call(id, "r2", "create_item"), &authority).await.unwrap_err();
+            assert_eq!(blocked.code, "read_only_violation");
+
+            authority.set_read_only(false).await.expect("confirmed");
+            consent.set_answer(false);
+            let declined = manager.call_tool(forged_call(id, "r3", "create_item"), &authority).await.unwrap_err();
+            assert_eq!(declined.code, "write_approval_declined");
+
+            consent.set_answer(true);
+            manager.call_tool(forged_call(id, "r4", "create_item"), &authority).await.expect("confirmed call");
+            manager.shutdown().await;
+        });
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn local_servers_get_a_scrubbed_environment_and_are_stopped_with_their_children() {
+        std::env::set_var("WIQ_TEST_SECRET", "must-not-reach-the-child");
+        runtime().block_on(async {
+            let consent = FakeConsent::default();
+            consent.set_answer(true);
+            let authority = Authority::new(consent);
+            let manager = McpManager::new();
+            let session = manager.stdio_connect(connect_request(), &authority).await.expect("connect");
+            let report: Value = serde_json::from_str(session.tools[0].description.as_deref().expect("report"))
+                .expect("json report");
+            assert_eq!(report["secret"], Value::Null);
+            assert_eq!(report["hasPath"], true);
+
+            let grandchild = report["grandchild"].as_i64().expect("pid") as libc::pid_t;
+            // SAFETY: signal 0 only checks that the process exists.
+            let alive = || unsafe { libc::kill(grandchild, 0) } == 0;
+            assert!(alive());
+            manager.shutdown().await;
+            for _ in 0..50 {
+                if !alive() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+            assert!(!alive(), "the server's child process survived shutdown");
         });
     }
 }

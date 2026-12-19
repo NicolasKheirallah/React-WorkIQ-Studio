@@ -12,6 +12,7 @@ import {
   ShieldCheckmark20Regular,
   Folder20Regular,
 } from '@fluentui/react-icons';
+import { requestReadOnly } from '@/lib/read-only';
 import { useAppStore } from '@/app/store';
 import { useLibraryStore } from '@/app/library-store';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -229,7 +230,7 @@ export function SettingsPage() {
             </div>
             <Switch
               checked={settings.readOnlyMode}
-              onChange={(_, data) => updateSettings({ readOnlyMode: data.checked })}
+              onChange={(_, data) => void requestReadOnly(data.checked)}
               label={settings.readOnlyMode ? 'On' : 'Off'}
               aria-label="Default read-only execution mode"
             />

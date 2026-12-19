@@ -352,6 +352,8 @@ export function McpPlayground() {
     let errorMessage: string | undefined;
     let responseStatus: McpOutcome['status'] = 'success';
     let cancelled = false;
+    // The backend asks for its own confirmation, so a click in this UI alone is not an approval.
+    let refused = false;
 
     try {
       if (activeConnection.kind === 'demo') {
@@ -372,8 +374,6 @@ export function McpPlayground() {
           requestId,
           name: activeTool.name,
           arguments: argsForRequest,
-          readOnlyMode: settingsNow.readOnlyMode,
-          allowWrite: approved,
           timeoutMs: 60_000,
         });
         rawResult = response.result;
@@ -391,6 +391,7 @@ export function McpPlayground() {
       } else {
         responseStatus = 'error';
         errorMessage = apiError.message;
+        refused = apiError.code === 'write_approval_declined' || apiError.code === 'read_only_violation';
       }
     }
 
@@ -442,7 +443,11 @@ export function McpPlayground() {
         activeConnection.kind === 'stdio'
           ? [activeConnection.command ?? '', ...(activeConnection.args ?? [])].join(' ').trim()
           : undefined,
-      policy: { access: policyProfile.access, readOnlyMode: settingsNow.readOnlyMode, approved },
+      policy: {
+        access: policyProfile.access,
+        readOnlyMode: settingsNow.readOnlyMode,
+        approved: approved && !refused,
+      },
       responseStatus,
       durationMs,
       result: rawResult,
@@ -777,6 +782,7 @@ export function McpPlayground() {
         onOpenChange={setApprovalOpen}
         tool={selectedTool}
         args={parsedState.args}
+        live={connection !== null && connection.kind !== 'demo'}
         onApprove={() => {
           setApprovalOpen(false);
           void performCall(true);

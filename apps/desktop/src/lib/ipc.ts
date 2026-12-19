@@ -80,6 +80,8 @@ export const desktop = {
     call<McpConnectResult>('mcp_http_connect', { request }),
   mcpStdioConnect: (request: McpStdioConnectRequest) =>
     call<McpConnectResult>('mcp_stdio_connect', { request }),
+  policyGetReadOnly: () => call<boolean>('policy_get_read_only'),
+  policySetReadOnly: (enabled: boolean) => call<boolean>('policy_set_read_only', { enabled }),
   mcpCallTool: (request: McpCallToolRequest) => call<McpCallToolResult>('mcp_call_tool', { request }),
   mcpCancelCall: (sessionId: string, requestId: string) =>
     call<boolean>('mcp_cancel_call', { sessionId, requestId }),

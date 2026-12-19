@@ -18,12 +18,15 @@ export function ApprovalDialog({
   onOpenChange,
   tool,
   args,
+  live,
   onApprove,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   tool: ToolWithPolicy | null;
   args: Record<string, unknown> | null;
+  /** A real server: the desktop app then asks once more in a system dialog. */
+  live: boolean;
   onApprove: () => void;
 }) {
   useDialogFocusReturn(open);
@@ -80,6 +83,7 @@ export function ApprovalDialog({
               <span>
                 Read-only mode must already be off. Approval applies to this one call only; Work IQ
                 Studio never silently retries a write-like operation.
+                {live ? ' A system dialog will ask you to confirm before anything is sent.' : ''}
               </span>
             </div>
           </DialogContent>

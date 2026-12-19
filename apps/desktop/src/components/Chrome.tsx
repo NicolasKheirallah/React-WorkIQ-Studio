@@ -33,6 +33,7 @@ import {
   Warning20Regular,
   WindowDevTools20Regular,
 } from '@fluentui/react-icons';
+import { requestReadOnly } from '@/lib/read-only';
 import { useAppStore, type ToastTone } from '@/app/store';
 import { navigate, ROUTE_META, routeHref, useRoute, type RouteId } from '@/app/routes';
 import { openExternalUrl } from '@/lib/ipc';
@@ -257,7 +258,6 @@ export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
   const theme = useAppStore((state) => state.settings.theme);
   const readOnlyMode = useAppStore((state) => state.settings.readOnlyMode);
   const setTheme = useAppStore((state) => state.setTheme);
-  const setReadOnlyMode = useAppStore((state) => state.setReadOnlyMode);
   const addToast = useAppStore((state) => state.addToast);
   const isDesktop = typeof window !== 'undefined' && typeof window.__TAURI_INTERNALS__ === 'object' && window.__TAURI_INTERNALS__ !== null;
 
@@ -283,10 +283,11 @@ export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
         <div className="readonly-control">
           <Switch
             checked={readOnlyMode}
-            onChange={(_, data) => {
-              setReadOnlyMode(data.checked);
+            onChange={async (_, data) => {
+              const effective = await requestReadOnly(data.checked);
+              if (effective !== data.checked) return;
               addToast(
-                data.checked
+                effective
                   ? { tone: 'success', title: 'Read-only mode on', body: 'Write-like and unclassified tools are blocked.' }
                   : {
                       tone: 'warning',
@@ -444,11 +445,10 @@ export function CommandPalette({
         label: `${readOnlyMode ? 'Turn read-only mode off' : 'Turn read-only mode on'}`,
         group: 'Actions',
         hint: readOnlyMode ? 'Write calls will still require per-call approval' : 'Blocks write-like tools',
-        run: () => {
-          const current = useAppStore.getState();
-          const next = !current.settings.readOnlyMode;
-          current.setReadOnlyMode(next);
-          current.addToast({
+        run: async () => {
+          const next = !useAppStore.getState().settings.readOnlyMode;
+          if ((await requestReadOnly(next)) !== next) return;
+          useAppStore.getState().addToast({
             tone: next ? 'success' : 'warning',
             title: next ? 'Read-only mode on' : 'Read-only mode off',
             body: next

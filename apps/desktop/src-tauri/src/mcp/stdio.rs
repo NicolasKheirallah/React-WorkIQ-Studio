@@ -41,6 +41,51 @@ struct ProcessIo {
     child: Mutex<Option<Child>>,
 }
 
+/// Covers failed handshakes and app teardown, where `disconnect` never runs.
+impl Drop for ProcessIo {
+    fn drop(&mut self) {
+        if let Some(child) = self.child.get_mut() {
+            kill_tree(child.id());
+        }
+    }
+}
+
+/// Variables a local MCP server may inherit. Everything else, including cloud credentials and API
+/// keys in the parent environment, is withheld.
+fn is_inherited_env(name: &str) -> bool {
+    const ALLOWED: &[&str] = &[
+        "PATH", "HOME", "USER", "LOGNAME", "SHELL", "LANG", "TERM", "TMPDIR", "TEMP", "TMP",
+        "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",
+        "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "SSL_CERT_FILE", "SSL_CERT_DIR", "NODE_EXTRA_CA_CERTS",
+        "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "APPDATA", "LOCALAPPDATA",
+        "USERPROFILE", "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMDATA",
+    ];
+    let upper = name.to_ascii_uppercase();
+    upper.starts_with("LC_") || ALLOWED.contains(&upper.as_str())
+}
+
+/// Best effort. On Unix the pid is also the process-group id.
+fn kill_tree(pid: Option<u32>) {
+    let Some(pid) = pid else {
+        return;
+    };
+    #[cfg(unix)]
+    if let Ok(group) = libc::pid_t::try_from(pid) {
+        // SAFETY: killpg takes two integers and touches no memory; a missing group returns ESRCH.
+        unsafe {
+            libc::killpg(group, libc::SIGKILL);
+        }
+    }
+    #[cfg(windows)]
+    {
+        let _ = std::process::Command::new("taskkill")
+            .args(["/T", "/F", "/PID", &pid.to_string()])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+}
+
 pub struct StdioTransport {
     command: String,
     args: Vec<String>,
@@ -53,8 +98,15 @@ pub struct StdioTransport {
 impl StdioTransport {
     pub async fn connect(command: &str, args: &[String]) -> Result<(Self, TransportConnect), ApiError> {
         validate_command(command, args)?;
-        let mut process = Command::new(command)
+        let mut builder = Command::new(command);
+        builder
             .args(args)
+            .env_clear()
+            .envs(std::env::vars_os().filter(|(key, _)| key.to_str().is_some_and(is_inherited_env)));
+        // Its own process group, so disconnect can also stop anything the server starts (npx → node).
+        #[cfg(unix)]
+        builder.process_group(0);
+        let mut process = builder
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -371,9 +423,12 @@ impl StdioTransport {
         }
         let child = self.io.child.lock().await.take();
         if let Some(mut child) = child {
-            if let Ok(Ok(_)) = tokio::time::timeout(Duration::from_secs(2), child.wait()).await {
+            let pid = child.id();
+            if tokio::time::timeout(Duration::from_secs(2), child.wait()).await.is_ok() {
+                kill_tree(pid);
                 return;
             }
+            kill_tree(pid);
             let _ = child.start_kill();
             let _ = tokio::time::timeout(Duration::from_secs(2), child.wait()).await;
         }
@@ -476,7 +531,7 @@ fn tail_excerpt(value: &str) -> String {
     }
 }
 
-fn validate_command(command: &str, args: &[String]) -> Result<(), ApiError> {
+pub(crate) fn validate_command(command: &str, args: &[String]) -> Result<(), ApiError> {
     let command = command.trim();
     if command.is_empty() {
         return Err(ApiError::new("invalid_stdio_command", "A local MCP command is required."));

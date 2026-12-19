@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type MouseEvent } from 'react';
 import { FluentProvider } from '@fluentui/react-components';
+import { syncReadOnlyFromBackend } from '@/lib/read-only';
 import { useAppStore } from '@/app/store';
 import { useLibraryStore } from '@/app/library-store';
 import { ROUTE_META, useRoute } from '@/app/routes';
@@ -72,6 +73,7 @@ export default function App() {
 
   useEffect(() => {
     void useLibraryStore.getState().hydrate();
+    void syncReadOnlyFromBackend();
   }, []);
 
   useEffect(() => {
