@@ -33,6 +33,23 @@ Last verified: 2026-12-20. **Legend:** ✅ available in this working tree and co
 | Modal "Connection…" dialog with three modes | ✅ | Demo, HTTP, stdio; browser disables real modes; endpoint/trust validation; E2E. |
 | Work IQ endpoint default + required Work IQ profile scopes | ✅ | UI validation; profile selection; no auto token displayed. |
 
+## Work IQ Explorer (Work IQ MCP ask / retrieve / discovery)
+
+The Explorer is a first-class route at `#/workiq` (sidebar + command palette). It uses the same MCP connection dialog, sessions and core policy as the Playground. It is **not** the direct Microsoft Graph Copilot Retrieval Inspector (see next section).
+
+| Feature | Status | Evidence / limits |
+|---|---|---|
+| Dedicated route, sidebar link, command palette entry and capability-map entry | ✅ | `#/workiq`; no longer a planned destination. Capability map now marks Work IQ Explorer partial; status-filter E2E counts were updated. |
+| Offline synthetic demo and live MCP connection | ◐ | Demo is the default labelled `SYNTHETIC DEMO — NOT MICROSOFT 365` catalog (ask, retrieve, search_paths, get_schema). Live path reuses `ConnectionDialog` → `mcp_http_connect` → session `mcp_call_tool`; no new Tauri command. Mocked-IPC Playwright covers remote MCP connect, ask, follow-up, retrieve. No live tenant call. |
+| Ask workflow, JSON answer parsing, plain-text fallback | ✅ | `ask` arguments question, optional IANA time zone, conversationId. `extractAskAnswer` handles the documented JSON text block; plain text does not invent a conversationId. SafeMarkdown renders the untrusted answer (`lib/mcp-result.ts`, `lib/workiq.ts`). |
+| Read-only / per-call approval gate for ask | ✅ | `ask` is unclassified (review-required) under core policy even if a server hint claims read-only. Read-only on → inline error + no call/trace. Read-only off → `ApprovalDialog`; only `Approve once and run` sends via `mcp_call_tool`. Live dialog mentions the backend's system confirmation. Trace policy snapshots record approved=true. |
+| Conversation handling and saved history | ✅ | Follow-ups include the server-returned `conversationId`; different connection modes never share an ID. Starting new or failing conversations is explicit. Each try (success or failure) appends a turn and is saved immediately to `workiq_conversations` (localStorage preview / SQLite desktop), surviving reload; history lists turn count/mode/time, supports open and confirm-delete. Unreadable records rejected by shape check. No server sync. |
+| Strategy / capability presets and argument validation | ✅ | Grounding/Copilot strategies; all six capability names; five presets (All sources, Documents, Meetings, Mail & Teams, Connectors · Copilot) and custom combinations; optional agentId; local 4,000-char query guard; agentId + non-empty capabilities rejected per tool docs; missing `retrieve` tool disables run. Query/strategy/capabilities in trace. |
+| Source / citation explorer | ✅ | Structured `application/vnd.ms-workiq.retrieval` results become numbered source cards with title, URL open button, safe Markdown extract, metadata, sensitivity label, source and modified date; relevance score is shown only if returned (relative score, not probability). Copy citation writes `title — URL`; empty/malformed shape states explained; Raw retrieve result is collapsible. No fabricated citations. |
+| Paths and schemas | ✅ | `search_paths` filter → path catalog with server-reported operations; `get_schema` with path + operationType + format (jsonschema/typescript). The selector only offers `fetch`/`create`/`update` (the declared enum); function/action-only paths disable schema and explain. JSON is pretty-printed, text shown verbatim, copy schema. Demo/mock coverage only. |
+| Trace recording and safety | ✅ | Every Explorer invocation records a sanitized `TraceRecord` (toolName, policy snapshot, provider, synthetic flag, arguments, result/error, client-observed transport span). Read-only policy still applies to retrieve/search/get_schema. Untrusted Markdown is rendered through `SafeMarkdown`; no HTML injection. No automatic retries. |
+| Live tenant verification | ⛔ | No authenticated tenant/MCP server was exercised. Only mocked IPC and synthetic fixtures are automated. |
+
 ## Connection profiles, auth, CLI
 
 | Feature | Status | Evidence / limits |
@@ -114,8 +131,8 @@ The Inspector is a separate API surface from Work IQ MCP `retrieve`: Graph audie
 | Command palette (navigation, new connection, toggle read-only, Use theme: Follow system/Light/Dark, reset layouts, docs links) | ✅ | Keyboard E2E; arrow navigation; focus management via Fluent Dialog. `design.spec` regression guard: single-column layout (search row, results, footer), combobox semantics (`aria-expanded`, `aria-controls`), filtering and Enter navigation. |
 | Skip link, error boundary, storage-error banner | ✅ | Implemented; error boundary/storage banner have no failure-injection E2E. |
 | Resizable panes, timeline collapse, responsive sidebar/topbar | ✅ | CSS breakpoints; 375 px E2E checks MCP panes stack catalog → request → response → timeline and all routes have no document/scroller horizontal overflow; axe at 375 px. No screenshot-diff visual regression tests. |
-| Capability map with status badges, anchors, phase list and status filter | ✅ | E2E planned link focus + PLANNED; filter counts (All 15, Planned 6) and opening a card; axe with filters. Dossier `shipped/gaps` text for Retrieval Inspector reflects the partial/unverified status. |
-| Axe scans of principal pages/dialogs | ✅ | 17 contexts (including Retrieval Inspector empty + synthetic results, MCP at 375px and Capability map with filters), zero violations in final E2E; Fluent tabster dummy sentinels excluded. |
+| Capability map with status badges, anchors, phase list and status filter | ✅ | E2E planned link focus + PLANNED; filter counts (All 15, Planned 5) and opening a card; axe with filters. Dossier `shipped/gaps` text for Work IQ Explorer and Retrieval Inspector reflects partial/unverified status. |
+| Axe scans of principal pages/dialogs | ✅ | Contexts include Retrieval Inspector empty + synthetic results, MCP at 375px, Capability map with filters, and Work IQ Explorer ask answer, retrieve form/sources and discovery/schema. Zero violations in final E2E; Fluent tabster dummy sentinels excluded. |
 | Manual screen-reader, 200% zoom interaction, target size, cross-browser | ○ | Not verified. Automated 375 px reflow and axe pass only; the 720 px zoom-200 screenshot is a visual audit artifact, not an E2E gate. Target sizes may not meet WCAG 2.2 on every icon button. |
 | Workspace/CLI/Git integration etc. | ○ | Not planned for 0.1. |
 
@@ -131,9 +148,8 @@ The Inspector is a separate API surface from Work IQ MCP `retrieve`: Graph audie
 
 ## Planned / not delivered (explicit)
 
-- **Work IQ Explorer** UI; first-class ask/retrieve conversation; schema/path discovery UI beyond live MCP tools; citation/source explorer.
 - **Graph Explorer** (delegated Graph requests, paging, delta, batch, throttling diagnostics, snippets, permissions UI).
-- **Copilot Chat API** playground (Graph beta/preview), **Graph Explorer**, Work IQ Explorer.
+- **Copilot Chat API** playground (Graph beta/preview).
 - **A2A Playground** (agent card, v1/v0.3 methods, task state/subscription/paused interaction) and **Work IQ REST Playground** (conversations, chat, streaming).
 - **Evaluation Laboratory UI / batch runner / reports**, trace comparison, protocol comparison.
 - **Production hardening:** signing/notarization, packaged installers, SBOM/audit, migrations, cross-platform verification, performance/code splitting, screen-reader audit.

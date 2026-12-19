@@ -28,7 +28,14 @@ export default defineConfig({
     reducedMotion: 'reduce',
     viewport: { width: 1440, height: 900 },
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // Project-level `use` overrides the top-level viewport, so repeat 1440×900 here. The UI's
+  // default expanded/rail breakpoint and the design layout assertions assume this size.
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+    },
+  ],
   webServer: {
     // `--bypass-lock` lets the gate run its own fresh preview on an ephemeral port even if a
     // manual `pnpm preview` is open; strictPort still guarantees the intended URL.

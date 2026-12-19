@@ -40,7 +40,7 @@ export async function selectTool(page: Page, name: string): Promise<void> {
 
 export async function readLocalDocuments<T>(
   page: Page,
-  collection: 'traces' | 'saved_requests',
+  collection: string,
 ): Promise<Record<string, { document: T; createdAt: number; updatedAt: number }>> {
   const result = await page.evaluate((collectionName) => {
     const raw = window.localStorage.getItem(`workiq-studio.documents.${collectionName}`);

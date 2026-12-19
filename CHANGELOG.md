@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Work IQ Explorer: guarded ask, retrieval presets, discovery and local conversations — 2026-12-20
+- **New route:** `#/workiq` replaces the planned Work IQ Explorer placeholder in the sidebar and command palette. The page reuses the MCP connection dialog/session and core policy; demo is automatically labelled, live MCP is wired through the existing Rust boundary. Capability map now marks the Explorer partial with explicit gaps.
+- **Ask:** documented JSON-string answer parsing with plain-text fallback; optional IANA time zone; server `conversationId` follow-ups only when returned; `New conversation`; unreadable answers and server/tool errors shown without fabricated replies. `ask` stays unclassified: read-only blocks it, read-only off opens one-call approval (live adds the system-confirmation note), and every execution records a sanitized trace.
+- **Saved conversations:** each ask appends a turn (including execution errors) and auto-saves to the local `workiq_conversations` collection (SQLite desktop / localStorage preview). History lists title, turn count, mode and relative time; open reloads the transcript after refresh; delete asks for confirmation and clears the active transcript. Different connection modes never share a conversation ID.
+- **Retrieve:** grounding/copilot strategies, six capability names, five presets plus custom combinations, optional agentId, 4,000-character local query guard, and the documented agentId-plus-capabilities rejection. Results are numbered source cards with safe Markdown extracts, metadata, only-returned relevance scores (relative, not probability), safe external open, Copy citation, malformed-shape/empty states and collapsible raw result.
+- **Discovery:** `search_paths` filter → path catalog; operation select limited to the `get_schema` enum fetch/create/update that the path reports; JSON Schema/TypeScript format request; pretty-printed JSON or verbatim text; copy schema; no guessed schema for action/function-only paths.
+- **Not verified:** no live tenant Work IQ MCP ask/retrieve/discovery call was made. Browser demo + mocked Tauri IPC (remote MCP connect, approved ask, conversationId follow-up, live retrieve) are the only automated evidence. A2A/REST, live verification harness and Copilot Chat remain future work.
+
 ### Phase 3, first slice: retrieval and Work IQ checks — 2026-12-20
 - **KQL filter:** warns before sending about unclosed quotes and brackets, missing values, lowercase operators and undocumented properties, and can add a term for you. A warning, not a full parser.
 - **Untrusted content:** tool results and retrieval hits are flagged for hidden or reordering characters, look-alike links and instruction-like wording. Content is shown unchanged.

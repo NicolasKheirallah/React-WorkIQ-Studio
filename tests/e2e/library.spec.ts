@@ -79,12 +79,12 @@ test('theme choice persists, command palette navigates, and planned links focus 
   // Planned destinations live in the full sidebar (>=1440px); the icon rail points to the capability map instead.
   await page.setViewportSize({ width: 1500, height: 900 });
   await page.locator('.nav-planned summary').click();
-  await page.getByRole('button', { name: /Work IQ Explorer/ }).click();
+  await page.getByRole('button', { name: /Graph Explorer/ }).click();
   await expect(page.getByRole('heading', { name: 'Capability map', level: 1 })).toBeVisible();
-  await expect(page).toHaveURL(/#\/roadmap\?focus=workiq-explorer$/);
-  await expect(page.locator('#workiq-explorer')).toHaveClass(/capability-card--focused/);
-  await expect(page.locator('#workiq-explorer')).toContainText('PLANNED');
-  await expect(page.locator('#workiq-explorer')).toContainText('What exists');
+  await expect(page).toHaveURL(/#\/roadmap\?focus=graph-explorer$/);
+  await expect(page.locator('#graph-explorer')).toHaveClass(/capability-card--focused/);
+  await expect(page.locator('#graph-explorer')).toContainText('PLANNED');
+  await expect(page.locator('#graph-explorer')).toContainText('What exists');
 });
 
 test('connection profile form validates, warns about broad scopes, saves and deletes', async ({

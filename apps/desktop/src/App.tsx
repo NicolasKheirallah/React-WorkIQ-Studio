@@ -17,6 +17,11 @@ const RetrievalPage = lazy(() =>
     default: module.RetrievalPage,
   })),
 );
+const WorkIQExplorer = lazy(() =>
+  import('@/features/workiq/WorkIQExplorer').then((module) => ({
+    default: module.WorkIQExplorer,
+  })),
+);
 const TracesPage = lazy(() =>
   import('@/features/traces/TracesPage').then((module) => ({ default: module.TracesPage })),
 );
@@ -41,6 +46,8 @@ function pageFor(route: ReturnType<typeof useRoute>['route']) {
   switch (route) {
     case 'mcp':
       return <McpPlayground />;
+    case 'workiq':
+      return <WorkIQExplorer />;
     case 'retrieval':
       return <RetrievalPage />;
     case 'traces':

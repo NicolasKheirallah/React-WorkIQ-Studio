@@ -98,14 +98,14 @@ const CAPABILITIES: Capability[] = [
   {
     id: 'workiq-explorer',
     title: 'Work IQ Explorer',
-    phase: 'Phase 4',
-    status: 'planned',
+    phase: 'Phase 4 · added 2026-12-20',
+    status: 'partial',
     icon: <BrainCircuit20Regular />,
     summary:
       'A protocol-aware Work IQ workbench for ask, retrieve, schema/path discovery, resource fetching, agents and citation inspection.',
     shipped:
-      'Research and provider contracts are documented. This alpha can call Work IQ-shaped MCP tools through the MCP Playground, including retrieve and ask, when a real Work IQ connection is made.',
-    gaps: 'No dedicated Work IQ Explorer UI, no first-class ask conversation workspace, no A2A client, no schema browser beyond raw tool arguments. Live tenant behaviour is unverified.',
+      'Dedicated #/workiq Explorer reusing the MCP connection and read-only/approval rail. Ask tab parses the documented JSON answer, keeps server conversationId follow-ups, gates ask through read-only and one-time approval, and auto-saves transcripts to the local conversation collection. Retrieve tab adds strategy/capability presets, optional allow-list and agent-ID validation, source/citation explorer and raw result. Paths & schemas tab runs search_paths then get_schema (fetch/create/update) and renders returned JSON/TypeScript. Every call records a sanitized trace. Browser demo + mocked-IPC tested.',
+    gaps: 'No live tenant verification. Ask follow-up continuity depends on the server returning conversationId; no A2A or resource-fetch workflow here yet. get_schema declares only fetch/create/update, so action/function schemas are not offered. Saved history is local only (no sync). Live tenant behaviour is unverified.',
   },
   {
     id: 'graph-explorer',
@@ -255,7 +255,7 @@ const PHASES = [
     id: '4',
     title: 'Phase 4 — Work IQ intelligence workflows',
     status:
-      'Retrieval Inspector depth added (compare, beta evidence, reports, traces; live unverified); Work IQ Explorer and Chat planned',
+      'Work IQ Explorer and Retrieval Inspector depth added (live unverified); Copilot Chat planned',
     tone: 'partial',
   },
   {

@@ -100,8 +100,7 @@ const NAV_GROUPS: NavGroup[] = [
         id: 'workiq-explorer',
         label: 'Work IQ Explorer',
         icon: <BrainCircuit20Regular />,
-        focus: 'workiq-explorer',
-        planned: true,
+        route: 'workiq',
       },
       {
         id: 'graph-explorer',
@@ -513,6 +512,7 @@ export function CommandPalette({
     });
     return [
       go('mcp', 'Open MCP Playground', 'Inspect tools and call them'),
+      go('workiq', 'Open Work IQ Explorer', 'Ask, retrieve and discover Work IQ paths'),
       go(
         'retrieval',
         'Open Retrieval Inspector',
