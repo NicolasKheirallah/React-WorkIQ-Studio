@@ -1,4 +1,4 @@
-use crate::auth::{AuthRequest, AuthService};
+use crate::auth::{ensure_token_destination, AuthRequest, AuthService};
 use crate::error::ApiError;
 use crate::mcp::protocol::{
     extract_tools_page, inspect_reply, legacy_initialize_request, legacy_request, modern_request,
@@ -65,6 +65,10 @@ impl HttpTransport {
         auth_service: Arc<AuthService>,
     ) -> Result<(Self, TransportConnect), ApiError> {
         let endpoint = validate_endpoint(endpoint)?;
+        // Redirects are disabled below, so checking the configured endpoint covers every request.
+        if let Some(auth) = &auth {
+            ensure_token_destination(auth, &endpoint)?;
+        }
         let client = reqwest::Client::builder()
             .user_agent(format!("WorkIQStudio/{}", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(15))

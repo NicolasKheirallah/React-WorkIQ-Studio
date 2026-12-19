@@ -669,21 +669,21 @@ fn normalize_request(request: &AuthRequest) -> Result<NormalizedAuth, ApiError> 
 /// more than one resource in a single token request fails (for example AADSTS28000), and
 /// Studio's profile/token cache is built around one resource per profile. Keep that
 /// invariant in the backend even if a caller bypasses the UI validation.
-fn validate_scope_resources(scopes: &[String]) -> Result<(), ApiError> {
-    let mut resource: Option<&'static str> = None;
+fn validate_scope_resources(scopes: &[String]) -> Result<TokenResource, ApiError> {
+    let mut resource: Option<TokenResource> = None;
     for scope in scopes {
         if matches!(scope.as_str(), "openid" | "profile" | "offline_access") {
             continue;
         }
         let current = if scope.starts_with("api://workiq.svc.cloud.microsoft/") {
-            "workiq"
+            TokenResource::WorkIq
         } else if scope.starts_with("https://") || scope.starts_with("api://") || scope.contains('/') {
             return Err(ApiError::new(
                 "invalid_auth_request",
                 "Only Microsoft Graph or Work IQ delegated scopes are supported for a connection profile.",
             ));
         } else {
-            "graph"
+            TokenResource::Graph
         };
         if let Some(existing) = resource {
             if existing != current {
@@ -696,13 +696,50 @@ fn validate_scope_resources(scopes: &[String]) -> Result<(), ApiError> {
             resource = Some(current);
         }
     }
-    if resource.is_none() {
-        return Err(ApiError::new(
+    resource.ok_or_else(|| {
+        ApiError::new(
             "invalid_auth_request",
             "Select at least one Microsoft Graph or Work IQ delegated scope for this profile.",
-        ));
+        )
+    })
+}
+
+/// The API a profile's access token is issued for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TokenResource {
+    WorkIq,
+    Graph,
+}
+
+impl TokenResource {
+    fn host(self) -> &'static str {
+        match self {
+            TokenResource::WorkIq => "workiq.svc.cloud.microsoft",
+            TokenResource::Graph => "graph.microsoft.com",
+        }
     }
-    Ok(())
+}
+
+/// Refuses to let a profile's token travel anywhere but the API it was issued for. There is no
+/// override: another server would have to forward the token, which MCP forbids.
+pub fn ensure_token_destination(request: &AuthRequest, destination: &str) -> Result<(), ApiError> {
+    let expected = validate_scope_resources(&normalize_request(request)?.scopes)?.host();
+    let parsed = url::Url::parse(destination)
+        .map_err(|_| ApiError::new("invalid_endpoint", "MCP endpoint must be a valid URL."))?;
+    let allowed = parsed.scheme() == "https"
+        && parsed.host_str() == Some(expected)
+        && parsed.port_or_known_default() == Some(443)
+        && parsed.username().is_empty()
+        && parsed.password().is_none();
+    if allowed {
+        return Ok(());
+    }
+    let host = parsed.host_str().unwrap_or("this address");
+    Err(ApiError::new(
+        "token_host_not_allowed",
+        format!("This profile's sign-in token is only sent to https://{expected}, not to {host}. Choose no connection profile to reach that server without a token."),
+    )
+    .details(serde_json::json!({ "expectedHost": expected, "host": host })))
 }
 
 fn validate_profile_id(profile_id: &str) -> Result<(), ApiError> {
@@ -1375,5 +1412,32 @@ mod tests {
         assert!(validate_profile_id("profile_1").is_ok());
         assert!(validate_profile_id("profile/1").is_err());
         assert!(validate_profile_id("").is_err());
+    }
+
+    #[test]
+    fn tokens_only_go_to_the_api_they_were_issued_for() {
+        let workiq = request();
+        let graph = AuthRequest {
+            scopes: vec!["Files.Read.All".into(), "offline_access".into()],
+            ..request()
+        };
+        assert!(ensure_token_destination(&workiq, "https://workiq.svc.cloud.microsoft/mcp").is_ok());
+        assert!(ensure_token_destination(&workiq, "https://WorkIQ.svc.cloud.microsoft:443/a2a/").is_ok());
+        assert!(ensure_token_destination(&graph, "https://graph.microsoft.com/v1.0/copilot/retrieval").is_ok());
+        for destination in [
+            "https://graph.microsoft.com/v1.0/me",
+            "https://workiq.svc.cloud.microsoft.evil.test/mcp",
+            "https://evil.test/workiq.svc.cloud.microsoft",
+            "https://workiq.svc.cloud.microsoft@evil.test/mcp",
+            "https://sub.workiq.svc.cloud.microsoft/mcp",
+            "https://workiq.svc.cloud.microsoft./mcp",
+            "https://workiq.svc.cloud.microsoft:8443/mcp",
+            "http://workiq.svc.cloud.microsoft/mcp",
+            "https://w\u{043E}rkiq.svc.cloud.microsoft/mcp",
+            "http://localhost:3000/mcp",
+        ] {
+            let error = ensure_token_destination(&workiq, destination).expect_err(destination);
+            assert_eq!(error.code, "token_host_not_allowed", "{destination}");
+        }
     }
 }
