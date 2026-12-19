@@ -1,7 +1,15 @@
 import { create } from 'zustand';
 import type { SavedRequest } from '@/lib/ipc-types';
 import type { TraceRecord } from '@/lib/trace';
-import { clearDocuments, deleteDocument, listDocuments, putDocument } from '@/lib/storage';
+import { useAppStore } from './store';
+import {
+  clearDocuments,
+  countQuarantined,
+  deleteDocument,
+  listDocuments,
+  pruneDocuments,
+  putDocument,
+} from '@/lib/storage';
 
 const TRACES = 'traces';
 const SAVED_REQUESTS = 'saved_requests';
@@ -16,6 +24,8 @@ interface LibraryState {
   addTrace: (trace: TraceRecord) => Promise<void>;
   deleteTrace: (traceId: string) => Promise<void>;
   clearTraces: () => Promise<void>;
+  /** Permanently deletes stored traces beyond the newest `keep`. */
+  pruneTraces: (keep: number) => Promise<void>;
   saveRequest: (request: SavedRequest) => Promise<void>;
   deleteRequest: (requestId: string) => Promise<void>;
   clearSavedRequests: () => Promise<void>;
@@ -35,7 +45,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     hydratePromise = (async () => {
       try {
         const [traceDocuments, requestDocuments] = await Promise.all([
-          listDocuments<TraceRecord>(TRACES),
+          listDocuments<TraceRecord>(TRACES, MAX_TRACES_IN_MEMORY),
           listDocuments<SavedRequest>(SAVED_REQUESTS),
         ]);
         const traces = traceDocuments
@@ -46,7 +56,12 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
           .map((entry) => entry.document)
           .filter(isSavedRequest)
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-        set({ traces, savedRequests, hydrated: true, storageError: null });
+        const unreadable = await countQuarantined();
+        const storageError =
+          unreadable > 0
+            ? `${unreadable} stored record${unreadable === 1 ? ' was' : 's were'} unreadable and set aside. Everything else loaded. Clearing that history deletes them.`
+            : null;
+        set({ traces, savedRequests, hydrated: true, storageError });
       } catch (error) {
         set({
           hydrated: true,
@@ -64,6 +79,8 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     }));
     try {
       await putDocument(TRACES, trace.id, trace);
+      const keep = useAppStore.getState().settings.traceRetention;
+      if (keep > 0) await pruneDocuments(TRACES, keep);
     } catch (error) {
       set({ storageError: `Trace was kept in memory but could not be saved locally: ${messageOf(error)}` });
     }
@@ -82,6 +99,14 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       await clearDocuments(TRACES);
     } catch (error) {
       set({ storageError: `Could not clear stored traces: ${messageOf(error)}` });
+    }
+  },
+  pruneTraces: async (keep) => {
+    set((state) => ({ traces: state.traces.slice(0, keep) }));
+    try {
+      await pruneDocuments(TRACES, keep);
+    } catch (error) {
+      set({ storageError: `Could not remove older traces: ${messageOf(error)}` });
     }
   },
   saveRequest: async (request) => {

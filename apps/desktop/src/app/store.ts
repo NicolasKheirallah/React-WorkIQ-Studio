@@ -31,6 +31,8 @@ export interface AppSettings {
   readOnlyMode: boolean;
   persistResponseBodies: boolean;
   redactEmails: boolean;
+  /** Newest traces to keep; 0 keeps everything. */
+  traceRetention: number;
   layouts: Record<string, Record<string, number>>;
   layoutEpoch: number;
   lastMcpTransport: McpTransportConfig;
@@ -51,6 +53,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   readOnlyMode: true,
   persistResponseBodies: true,
   redactEmails: false,
+  traceRetention: 0,
   layouts: {},
   layoutEpoch: 0,
   lastMcpTransport: { kind: 'demo', label: 'Offline demo' },

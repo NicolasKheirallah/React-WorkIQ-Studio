@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Button, Switch } from '@fluentui/react-components';
+import { Button, Select, Switch } from '@fluentui/react-components';
 import {
   ArrowClockwise20Regular,
   Checkmark16Filled,
@@ -45,6 +45,8 @@ export function SettingsPage() {
   const clearTraces = useLibraryStore((state) => state.clearTraces);
   const clearSavedRequests = useLibraryStore((state) => state.clearSavedRequests);
   const [clearTracesOpen, setClearTracesOpen] = useState(false);
+  const pruneTraces = useLibraryStore((state) => state.pruneTraces);
+  const [pendingRetention, setPendingRetention] = useState<number | null>(null);
   const [clearRequestsOpen, setClearRequestsOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<SettingsSectionId>('appearance');
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -291,6 +293,25 @@ export function SettingsPage() {
           </p>
           <div className="settings-row">
             <div>
+              <strong>Trace retention</strong>
+              <p>Older traces are permanently deleted once the limit is passed. Saved requests are never removed.</p>
+            </div>
+            <Select
+              aria-label="Trace retention"
+              value={String(settings.traceRetention)}
+              onChange={(_, data) => {
+                const keep = Number(data.value);
+                if (keep === 0) updateSettings({ traceRetention: 0 });
+                else setPendingRetention(keep);
+              }}
+            >
+              <option value="0">Keep all</option>
+              <option value="500">Newest 500</option>
+              <option value="2000">Newest 2,000</option>
+            </Select>
+          </div>
+          <div className="settings-row">
+            <div>
               <strong>Local trace history</strong>
               <p>Remove all stored traces. The sanitized export is a separate file and is not affected.</p>
             </div>
@@ -356,6 +377,23 @@ export function SettingsPage() {
         </div>
       </div>
 
+      <ConfirmDialog
+        open={pendingRetention !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingRetention(null);
+        }}
+        title={`Keep only the newest ${pendingRetention?.toLocaleString('en-US') ?? ''} traces?`}
+        description="Older traces are permanently deleted now, and again whenever the limit is passed. This cannot be undone."
+        confirmLabel="Delete older traces"
+        destructive
+        onConfirm={async () => {
+          const keep = pendingRetention;
+          setPendingRetention(null);
+          if (keep === null) return;
+          updateSettings({ traceRetention: keep });
+          await pruneTraces(keep);
+        }}
+      />
       <ConfirmDialog
         open={clearTracesOpen}
         onOpenChange={setClearTracesOpen}

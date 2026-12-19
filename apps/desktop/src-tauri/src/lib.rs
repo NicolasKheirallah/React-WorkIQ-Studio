@@ -136,6 +136,16 @@ fn documents_list(
 }
 
 #[tauri::command]
+fn documents_prune(state: State<'_, AppState>, collection: String, keep: u32) -> Result<usize, ApiError> {
+    state.storage.prune(&collection, keep).map_err(map_storage_error)
+}
+
+#[tauri::command]
+fn documents_quarantined(state: State<'_, AppState>) -> Result<usize, ApiError> {
+    state.storage.quarantined_count().map_err(map_storage_error)
+}
+
+#[tauri::command]
 fn documents_get(
     state: State<'_, AppState>,
     collection: String,
@@ -259,6 +269,8 @@ pub fn run() {
             documents_get,
             documents_delete,
             documents_clear,
+            documents_prune,
+            documents_quarantined,
             mcp_http_connect,
             mcp_stdio_connect,
             mcp_call_tool,

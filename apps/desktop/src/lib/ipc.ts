@@ -75,6 +75,8 @@ export const desktop = {
     call<StoredDocument<T> | null>('documents_get', { collection, id }),
   documentsDelete: (collection: string, id: string) => call<boolean>('documents_delete', { collection, id }),
   documentsClear: (collection: string) => call<number>('documents_clear', { collection }),
+  documentsPrune: (collection: string, keep: number) => call<number>('documents_prune', { collection, keep }),
+  documentsQuarantined: () => call<number>('documents_quarantined'),
 
   mcpHttpConnect: (request: McpHttpConnectRequest) =>
     call<McpConnectResult>('mcp_http_connect', { request }),
