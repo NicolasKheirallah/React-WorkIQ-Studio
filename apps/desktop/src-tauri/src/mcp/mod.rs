@@ -651,3 +651,105 @@ mod authority_tests {
         });
     }
 }
+
+/// The app's HTTP client against the reusable mock server in `tests/mock-server`.
+#[cfg(test)]
+mod mock_server_tests {
+    use super::*;
+    use crate::consent::test_support::FakeConsent;
+    use serde_json::json;
+    use std::io::{BufRead, BufReader};
+    use std::process::{Child, Command, Stdio};
+
+    struct Mock(Child, String);
+
+    impl Drop for Mock {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    fn start(flags: &[&str]) -> Mock {
+        let script = format!("{}/../../../tests/mock-server/mcp-http.mjs", env!("CARGO_MANIFEST_DIR"));
+        let mut child = Command::new("node")
+            .arg(script)
+            .args(["--port", "0"])
+            .args(flags)
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("start mock server");
+        let mut line = String::new();
+        BufReader::new(child.stdout.take().expect("stdout"))
+            .read_line(&mut line)
+            .expect("read address");
+        let url = line.trim().strip_prefix("listening ").expect("address line").to_string();
+        Mock(child, url)
+    }
+
+    async fn connect(manager: &McpManager, mock: &Mock) -> Result<McpConnectResult, ApiError> {
+        let request = McpHttpConnectRequest {
+            endpoint: mock.1.clone(),
+            auth: None,
+            required_scopes: Vec::new(),
+        };
+        manager.http_connect(request, Arc::new(AuthService::new())).await
+    }
+
+    fn call(session_id: &str, name: &str) -> McpCallToolRequest {
+        McpCallToolRequest {
+            session_id: session_id.into(),
+            request_id: format!("req-{name}"),
+            name: name.into(),
+            arguments: json!({ "text": "hi" }),
+            timeout_ms: Some(1_000),
+        }
+    }
+
+    fn runtime() -> tokio::runtime::Runtime {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("tokio runtime")
+    }
+
+    #[test]
+    fn each_injected_fault_reaches_the_caller_as_a_distinct_outcome() {
+        let mock = start(&[]);
+        runtime().block_on(async {
+            let manager = McpManager::new();
+            let authority = Authority::new(FakeConsent::default());
+            let session = connect(&manager, &mock).await.expect("connect");
+            assert_eq!(session.era, "modern");
+            let id = session.session_id.as_str();
+
+            for name in ["get_echo", "get_stream"] {
+                let ok = manager.call_tool(call(id, name), &authority).await.expect(name);
+                assert_eq!(ok.result["content"][0]["text"], "echo: hi", "{name}");
+            }
+            let failed = manager.call_tool(call(id, "get_failed"), &authority).await.expect("isError");
+            assert!(failed.is_error);
+            for (name, code) in [
+                ("get_throttled", "rate_limited"),
+                ("get_forbidden", "mcp_forbidden"),
+                ("get_slow", "mcp_call_timeout"),
+                ("create_item", "read_only_violation"),
+            ] {
+                let error = manager.call_tool(call(id, name), &authority).await.expect_err(name);
+                assert_eq!(error.code, code, "{name}");
+            }
+        });
+    }
+
+    #[test]
+    fn version_negotiation_falls_back_or_refuses() {
+        let legacy = start(&["--legacy"]);
+        let unsupported = start(&["--unsupported-version"]);
+        runtime().block_on(async {
+            let manager = McpManager::new();
+            assert_eq!(connect(&manager, &legacy).await.expect("legacy").era, "legacy");
+            let error = connect(&manager, &unsupported).await.expect_err("unsupported");
+            assert_eq!(error.code, "unsupported_protocol_version");
+        });
+    }
+}
