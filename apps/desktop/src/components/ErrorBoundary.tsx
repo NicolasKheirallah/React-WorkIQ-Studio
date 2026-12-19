@@ -40,14 +40,18 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="eyebrow">WORKSPACE ERROR</div>
           <h1>This screen hit an unexpected error</h1>
           <p>
-            The rest of the app is still intact. Your local traces, collections and profiles have not been deleted. Try
-            rendering this screen again, or reload the window if the error repeats.
+            The rest of the app is still intact. Your local traces, collections and profiles have
+            not been deleted. Try rendering this screen again, or reload the window if the error
+            repeats.
           </p>
           <pre className="error-boundary__detail" tabIndex={0}>
             {redactText(this.state.message)}
           </pre>
           <div className="error-boundary__actions">
-            <Button appearance="primary" onClick={() => this.setState({ hasError: false, message: '' })}>
+            <Button
+              appearance="primary"
+              onClick={() => this.setState({ hasError: false, message: '' })}
+            >
               Try again
             </Button>
             <Button appearance="secondary" onClick={() => window.location.reload()}>

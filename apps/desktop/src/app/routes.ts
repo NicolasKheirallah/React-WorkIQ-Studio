@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react';
 
-export const ROUTE_IDS = ['mcp', 'retrieval', 'traces', 'collections', 'connections', 'settings', 'roadmap'] as const;
+export const ROUTE_IDS = [
+  'mcp',
+  'retrieval',
+  'traces',
+  'collections',
+  'connections',
+  'settings',
+  'roadmap',
+] as const;
 export type RouteId = (typeof ROUTE_IDS)[number];
 
 export const ROUTE_META: Record<RouteId, { label: string; eyebrow: string }> = {

@@ -75,14 +75,19 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   },
   addTrace: async (trace) => {
     set((state) => ({
-      traces: [trace, ...state.traces.filter((item) => item.id !== trace.id)].slice(0, MAX_TRACES_IN_MEMORY),
+      traces: [trace, ...state.traces.filter((item) => item.id !== trace.id)].slice(
+        0,
+        MAX_TRACES_IN_MEMORY,
+      ),
     }));
     try {
       await putDocument(TRACES, trace.id, trace);
       const keep = useAppStore.getState().settings.traceRetention;
       if (keep > 0) await pruneDocuments(TRACES, keep);
     } catch (error) {
-      set({ storageError: `Trace was kept in memory but could not be saved locally: ${messageOf(error)}` });
+      set({
+        storageError: `Trace was kept in memory but could not be saved locally: ${messageOf(error)}`,
+      });
     }
   },
   deleteTrace: async (traceId) => {
@@ -111,18 +116,23 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   },
   saveRequest: async (request) => {
     set((state) => ({
-      savedRequests: [request, ...state.savedRequests.filter((item) => item.id !== request.id)].sort((a, b) =>
-        b.createdAt.localeCompare(a.createdAt),
-      ),
+      savedRequests: [
+        request,
+        ...state.savedRequests.filter((item) => item.id !== request.id),
+      ].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     }));
     try {
       await putDocument(SAVED_REQUESTS, request.id, request);
     } catch (error) {
-      set({ storageError: `The request was kept in memory but could not be saved locally: ${messageOf(error)}` });
+      set({
+        storageError: `The request was kept in memory but could not be saved locally: ${messageOf(error)}`,
+      });
     }
   },
   deleteRequest: async (requestId) => {
-    set((state) => ({ savedRequests: state.savedRequests.filter((request) => request.id !== requestId) }));
+    set((state) => ({
+      savedRequests: state.savedRequests.filter((request) => request.id !== requestId),
+    }));
     try {
       await deleteDocument(SAVED_REQUESTS, requestId);
     } catch (error) {

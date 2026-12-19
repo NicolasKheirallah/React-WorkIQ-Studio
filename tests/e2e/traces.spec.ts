@@ -2,7 +2,9 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { openPlayground } from './helpers';
 
-test('trace search, sanitized export, and delete work from the Trace Inspector', async ({ page }) => {
+test('trace search, sanitized export, and delete work from the Trace Inspector', async ({
+  page,
+}) => {
   await openPlayground(page);
   await page.getByRole('button', { name: 'Run tool', exact: true }).click();
   await expect(page.locator('.source-card')).toHaveCount(3);

@@ -19,7 +19,8 @@ rl.on('line', (line) => {
   const { id, method } = message;
   if (method === 'server/discover') {
     process.stdout.write(
-      JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } }) + '\n',
+      JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } }) +
+        '\n',
     );
     return;
   }
@@ -35,7 +36,13 @@ rl.on('line', (line) => {
   if (method === 'notifications/initialized') return;
   if (method === 'tools/list') {
     if (!initialized) {
-      process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32002, message: 'Not initialized' } }) + '\n');
+      process.stdout.write(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id,
+          error: { code: -32002, message: 'Not initialized' },
+        }) + '\n',
+      );
       return;
     }
     reply(id, {
@@ -54,6 +61,9 @@ rl.on('line', (line) => {
     return;
   }
   if (id !== undefined) {
-    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } }) + '\n');
+    process.stdout.write(
+      JSON.stringify({ jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } }) +
+        '\n',
+    );
   }
 });

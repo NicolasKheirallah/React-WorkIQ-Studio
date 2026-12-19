@@ -2,6 +2,8 @@
 
 _Audit date: 2026-12-19 · Method: review of the eight screenshots in [docs/images](../images), the React source for each route, `docs/UX_SPEC.md`, `docs/DESIGN_SYSTEM.md`, and the 17 automated axe scans. **Limits:** no moderated user testing, no assistive-technology session, no packaged-build visual check on Windows/Linux, and screenshots at a single viewport (≈1440×900). Findings about interaction are from source reading and may differ in live use; items marked **(confirm)** need a hands-on check._
 
+_Historical note: the screenshots in [docs/images](../images) were refreshed after later theme, layout and trust changes. The findings below describe the earlier audited build and are retained as a dated audit, not as a description of the current UI._
+
 Companions: [FLUENT_2_REVIEW](./FLUENT_2_REVIEW.md) (system-level compliance), [SCREEN_BY_SCREEN_REVIEW](./SCREEN_BY_SCREEN_REVIEW.md) (per-screen criteria), [DESIGN_IMPROVEMENTS](./DESIGN_IMPROVEMENTS.md) (what to build).
 
 ## 1. Overall assessment

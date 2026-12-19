@@ -2,6 +2,8 @@
 
 _Review date: 2026-12-19 · Sources: screenshots in [docs/images](../images) (MCP Playground, Retrieval Inspector, Trace Inspector, Connections, connection profile form and Graph scopes, Settings, Capability map), route source in `apps/desktop/src/features/*`, and automated axe scans. Items tagged **(confirm)** were inferred from source and need a live check. Method limits are listed in [UX_AUDIT](./UX_AUDIT.md). Design items (D-nn) are specified in [DESIGN_IMPROVEMENTS](./DESIGN_IMPROVEMENTS.md)._
 
+_Historical note: the screenshots in [docs/images](../images) were refreshed after later theme, layout and trust changes. This review describes the earlier audited build; check the current source and [QUALITY_SCORECARD](../QUALITY_SCORECARD.md) for the present state._
+
 Common criteria for every acceptance list below: keyboard-operable; visible focus; light, dark and forced-colors; loading/empty/error states; axe clean; no raw error objects or tokens displayed.
 
 ---

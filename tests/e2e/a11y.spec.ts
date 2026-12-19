@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { expectNoAxeViolations, openPlayground, selectTool } from './helpers';
 
-test('principal pages, both themes, and dialogs have no detectable axe violations', async ({ page }) => {
+test('principal pages, both themes, and dialogs have no detectable axe violations', async ({
+  page,
+}) => {
   await openPlayground(page);
   await expectNoAxeViolations(page, 'MCP Playground (empty response)');
 
@@ -22,11 +24,16 @@ test('principal pages, both themes, and dialogs have no detectable axe violation
   await expect(page.locator('.approval-surface')).toBeVisible();
   await page.waitForTimeout(250);
   await expectNoAxeViolations(page, 'approval dialog');
-  await page.locator('.approval-surface').getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page
+    .locator('.approval-surface')
+    .getByRole('button', { name: 'Cancel', exact: true })
+    .click();
   await expect(page.locator('.approval-surface')).toBeHidden();
 
   await page.goto('/#/retrieval');
-  await expect(page.getByRole('heading', { name: 'Copilot Retrieval Inspector', level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Copilot Retrieval Inspector', level: 1 }),
+  ).toBeVisible();
   await expectNoAxeViolations(page, 'Retrieval Inspector (empty, dark)');
   await page.getByRole('button', { name: 'Run synthetic retrieval', exact: true }).click();
   await expect(page.locator('.retrieval-hit')).toHaveCount(3);
@@ -47,7 +54,10 @@ test('principal pages, both themes, and dialogs have no detectable axe violation
   await page.getByRole('button', { name: 'New connection', exact: true }).click();
   await expect(page.locator('.connection-form')).toBeVisible();
   await expectNoAxeViolations(page, 'connection profile form');
-  await page.locator('.connection-form').getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page
+    .locator('.connection-form')
+    .getByRole('button', { name: 'Cancel', exact: true })
+    .click();
 
   await page.goto('/#/settings');
   await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();

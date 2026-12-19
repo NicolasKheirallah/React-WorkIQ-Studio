@@ -18,7 +18,11 @@ export async function requestReadOnly(enabled: boolean): Promise<boolean> {
     setReadOnlyMode(effective);
     return effective;
   } catch (caught) {
-    addToast({ tone: 'warning', title: 'Read-only mode was not changed', body: toApiError(caught).message });
+    addToast({
+      tone: 'warning',
+      title: 'Read-only mode was not changed',
+      body: toApiError(caught).message,
+    });
     return useAppStore.getState().settings.readOnlyMode;
   }
 }

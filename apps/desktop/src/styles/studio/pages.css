@@ -1543,30 +1543,30 @@
 
 /* Miniature previews of the studio light and dark themes (values from theme.ts). */
 .theme-swatch--dark {
-  border-color: #3b4345;
-  background: #1a2022;
+  border-color: #666666;
+  background: #141414;
 }
 
 .theme-swatch--dark span {
-  background: #48b7bd;
+  background: #479ef5;
 }
 
 .theme-swatch--light {
-  border-color: #ced2d3;
+  border-color: #d1d1d1;
   background: #ffffff;
 }
 
 .theme-swatch--light span {
-  background: #076b6f;
+  background: #0f6cbd;
 }
 
 .theme-swatch--system {
   border-color: var(--border);
-  background: linear-gradient(90deg, #ffffff 0 50%, #1a2022 50% 100%);
+  background: linear-gradient(90deg, #ffffff 0 50%, #141414 50% 100%);
 }
 
 .theme-swatch--system span {
-  background: linear-gradient(90deg, #076b6f 0 50%, #48b7bd 50% 100%);
+  background: linear-gradient(90deg, #0f6cbd 0 50%, #479ef5 50% 100%);
 }
 
 .settings-row {

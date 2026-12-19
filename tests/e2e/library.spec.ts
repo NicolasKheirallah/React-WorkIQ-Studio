@@ -3,7 +3,9 @@ import { expect, test } from '@playwright/test';
 import type { SavedRequest } from '../../apps/desktop/src/lib/ipc-types';
 import { openPlayground, readLocalDocuments } from './helpers';
 
-test('save redacts credentials, collections export is sanitized, and load prefills without running', async ({ page }) => {
+test('save redacts credentials, collections export is sanitized, and load prefills without running', async ({
+  page,
+}) => {
   await openPlayground(page);
   const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signatureValue123';
   await page.locator('#argument-query').fill(`Launch plan status — Authorization: Bearer ${jwt}`);
@@ -32,7 +34,9 @@ test('save redacts credentials, collections export is sanitized, and load prefil
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export sanitized JSON', exact: true }).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toMatch(/^workiq-studio-collections-\d{4}-\d{2}-\d{2}\.json$/);
+  expect(download.suggestedFilename()).toMatch(
+    /^workiq-studio-collections-\d{4}-\d{2}-\d{2}\.json$/,
+  );
   const path = await download.path();
   expect(path).not.toBeNull();
   const exportedText = await readFile(path!, 'utf8');
@@ -45,12 +49,17 @@ test('save redacts credentials, collections export is sanitized, and load prefil
   await page.getByRole('button', { name: 'Load in Playground', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'MCP Playground', level: 1 })).toBeVisible();
   await expect(page).toHaveURL(/#\/mcp\?focus=request%3Arequest_/);
-  await expect(page.locator('.tool-row[data-tool="retrieve"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.tool-row[data-tool="retrieve"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expect(page.locator('#argument-query')).toHaveValue(String(saved.arguments.query));
   await expect(page.locator('.source-card')).toHaveCount(0);
 });
 
-test('theme choice persists, command palette navigates, and planned links focus the capability map', async ({ page }) => {
+test('theme choice persists, command palette navigates, and planned links focus the capability map', async ({
+  page,
+}) => {
   await page.goto('/#/settings');
   await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
   await page.getByRole('radio', { name: /Light/ }).click();
@@ -78,7 +87,9 @@ test('theme choice persists, command palette navigates, and planned links focus 
   await expect(page.locator('#workiq-explorer')).toContainText('What exists');
 });
 
-test('connection profile form validates, warns about broad scopes, saves and deletes', async ({ page }) => {
+test('connection profile form validates, warns about broad scopes, saves and deletes', async ({
+  page,
+}) => {
   await page.goto('/#/connections');
   await expect(page.getByRole('heading', { name: 'Connections', level: 1 })).toBeVisible();
   await expect(page.getByText('Connect a Microsoft 365 tenant')).toBeVisible();
@@ -88,7 +99,9 @@ test('connection profile form validates, warns about broad scopes, saves and del
 
   await page.locator('#profile-name').fill('');
   await form.getByRole('button', { name: 'Save profile', exact: true }).click();
-  await expect(page.locator('.callout--warning[role="alert"]')).toContainText('Give this connection profile a name.');
+  await expect(page.locator('.callout--warning[role="alert"]')).toContainText(
+    'Give this connection profile a name.',
+  );
 
   await page.locator('#profile-name').fill('Contoso alpha');
   await page.locator('#profile-tenant').fill('contoso.onmicrosoft.com');
@@ -98,7 +111,9 @@ test('connection profile form validates, warns about broad scopes, saves and del
 
   await page.locator('#profile-client-id').fill('11111111-1111-1111-1111-111111111111');
   await page.getByRole('checkbox', { name: /Work IQ Ask/ }).check();
-  await expect(form.locator('.scope-option__caution')).toContainText('includes read and write access');
+  await expect(form.locator('.scope-option__caution')).toContainText(
+    'includes read and write access',
+  );
   await form.getByRole('button', { name: 'Save profile', exact: true }).click();
 
   const detail = page.locator('.connection-detail');
@@ -106,16 +121,24 @@ test('connection profile form validates, warns about broad scopes, saves and del
   await expect(detail).toContainText('WorkIQAgent.Ask');
   await expect(detail).toContainText('Ask, retrieval, A2A and REST chat');
   await expect(detail).toContainText('configured');
-  await expect(detail.getByRole('button', { name: 'Sign in with Microsoft', exact: true })).toBeDisabled();
+  await expect(
+    detail.getByRole('button', { name: 'Sign in with Microsoft', exact: true }),
+  ).toBeDisabled();
   await expect(page.locator('.connection-browser-note')).toContainText('Browser preview');
 
   await detail.getByRole('button', { name: 'Edit profile', exact: true }).click();
   await expect(page.locator('#profile-name')).toHaveValue('Contoso alpha');
   await page.locator('#profile-name').fill('Contoso alpha · renamed');
-  await page.locator('.connection-form').getByRole('button', { name: 'Save profile', exact: true }).click();
+  await page
+    .locator('.connection-form')
+    .getByRole('button', { name: 'Save profile', exact: true })
+    .click();
   await expect(page.locator('.connection-detail h2')).toHaveText('Contoso alpha · renamed');
 
-  await page.locator('.connection-detail').getByRole('button', { name: 'Delete', exact: true }).click();
+  await page
+    .locator('.connection-detail')
+    .getByRole('button', { name: 'Delete', exact: true })
+    .click();
   const confirm = page.locator('.confirm-surface');
   await expect(confirm).toBeVisible();
   await expect(confirm).toContainText('Delete this connection profile?');
@@ -124,14 +147,18 @@ test('connection profile form validates, warns about broad scopes, saves and del
   await expect(page.locator('.connection-item')).toHaveCount(0);
 });
 
-test('a profile targets one token resource at a time and can be switched from Work IQ to Microsoft Graph', async ({ page }) => {
+test('a profile targets one token resource at a time and can be switched from Work IQ to Microsoft Graph', async ({
+  page,
+}) => {
   await page.goto('/#/connections');
   await page.getByRole('button', { name: 'New connection', exact: true }).click();
   const form = page.locator('.connection-form');
   await expect(form).toBeVisible();
 
   // New profiles start with a Work IQ resource scope. Graph scopes are disabled until Work IQ is cleared.
-  await expect(form.locator('.scope-resource-summary')).toContainText('Work IQ · api://workiq.svc.cloud.microsoft');
+  await expect(form.locator('.scope-resource-summary')).toContainText(
+    'Work IQ · api://workiq.svc.cloud.microsoft',
+  );
   const workIqRead = page.getByRole('checkbox', { name: /Work IQ Read/ });
   const filesRead = page.getByRole('checkbox', { name: /Files\.Read\.All/ });
   const sitesRead = page.getByRole('checkbox', { name: /Sites\.Read\.All/ });
@@ -150,7 +177,9 @@ test('a profile targets one token resource at a time and can be switched from Wo
   await expect(workIqRead).toBeDisabled();
   await expect(page.getByRole('checkbox', { name: /Work IQ Ask/ })).toBeDisabled();
   await sitesRead.check();
-  await expect(form.locator('.scope-option__caution').first()).toContainText('not a Work IQ permission');
+  await expect(form.locator('.scope-option__caution').first()).toContainText(
+    'not a Work IQ permission',
+  );
 
   await page.locator('#profile-name').fill('Contoso Graph retrieval');
   await page.locator('#profile-tenant').fill('contoso.onmicrosoft.com');
@@ -167,9 +196,14 @@ test('a profile targets one token resource at a time and can be switched from Wo
   // No Work IQ capability is implied by this Graph-only profile.
   const workIqRow = detail.locator('.capability-row', { hasText: 'Work IQ MCP read' });
   await expect(workIqRow).toContainText('not configured');
-  await expect(detail.getByRole('button', { name: 'Sign in with Microsoft', exact: true })).toBeDisabled();
+  await expect(
+    detail.getByRole('button', { name: 'Sign in with Microsoft', exact: true }),
+  ).toBeDisabled();
 
   await detail.getByRole('button', { name: 'Delete', exact: true }).click();
-  await page.locator('.confirm-surface').getByRole('button', { name: 'Delete profile', exact: true }).click();
+  await page
+    .locator('.confirm-surface')
+    .getByRole('button', { name: 'Delete profile', exact: true })
+    .click();
   await expect(page.getByText('Connect a Microsoft 365 tenant')).toBeVisible();
 });

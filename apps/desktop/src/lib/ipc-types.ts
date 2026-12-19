@@ -121,7 +121,8 @@ export interface ToolWithPolicy extends McpTool {
   signals: string[];
 }
 
-export type InvocationState = 'idle' | 'validating' | 'awaiting-approval' | 'running' | 'done' | 'error' | 'cancelled';
+export type InvocationState =
+  'idle' | 'validating' | 'awaiting-approval' | 'running' | 'done' | 'error' | 'cancelled';
 
 export interface SavedRequest {
   id: string;

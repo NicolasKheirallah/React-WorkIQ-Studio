@@ -44,7 +44,7 @@ The browser preview cannot use real HTTP/stdio MCP or Entra sign-in. That is int
 
 `pnpm gate:e2e` sets `CI=1`, so Playwright runs its own build and starts a fresh preview on 4173. Stop any other server on that port first. When iterating, `pnpm exec playwright test tests/e2e/mcp.spec.ts -g "cancelled"` with an existing preview is faster.
 
-Unlazy gate ledger (optional, external tool): `node /Users/nicolaskheirallah/.dsh/skills/unlazy/scripts/gate-check.mjs --status GATES.md`. `GATES.md` checks (not the status command) update evidence fields only when commands actually run. G5 is an abandoned manual gate and must stay visible.
+The gate ledger keeps manual evidence alongside automation. If you use an external gate-ledger checker, run it against `GATES.md` from your own checkout; it is not a project dependency. `GATES.md` checks (not a status command) update evidence fields only when commands actually run. G5 is an abandoned manual gate and must stay visible.
 
 ## Repository layout
 
@@ -83,16 +83,16 @@ Path aliases: `@workiq-studio/core` → `packages/core/src/index.ts`; `@/` → `
 - Redaction lives in `packages/core/src/redaction.ts`; sanitize before display/storage/export. Adding a new credential key? Add a redaction test.
 - Saved request loading uses `#/mcp?focus=request:<id>` and an effect watching current connection + hydrated saved requests; it only prefills.
 - `app/store.ts` persists settings/profiles/layouts via zustand; `app/library-store.ts` persists traces/saved requests and sets `storageError` on failure. Surface new storage errors in UI.
-- Styles are mostly in one `global.css`; custom `--wq` analogue tokens are root CSS vars; Fluent theme tokens come from `theme.ts`. Primary brand surfaces use darker azure `#0a6db5` to keep white-text contrast AA. Keep `--faint` readable on selected backgrounds; axe will catch regressions.
+- Styles live under `apps/desktop/src/styles/studio/` (`tokens`, `base`, `shell`, `workspace`, `pages`, `retrieval`, `ledger`, `responsive`, imported through `index.css`). Fluent theme tokens come from `theme.ts`; `tokens.css` mirrors the stock Fluent values used by the studio stylesheet. Keep `--faint` and status colours readable on selected backgrounds; axe will catch regressions.
 - ESLint disables two React Compiler advisory rules (`set-state-in-effect`, `preserve-manual-memoization`) because of intentional dialog-reset effects and optional-chain memo keys; correctness rules remain on. If you remove those disables, refactor to derived state/keys instead of suppressing.
 
 ## Known development caveats
 
-- Vite warns the JS bundle is >500 kB (≈714 kB minified, 203 kB gzip). Code splitting is not done.
-- Rust currently emits dead-code warnings for unused helpers/fields; the gate passes with warnings. Treat them as debt, not as failures.
-- Prettier is configured but `format:check` is not a gate and has not been normalized; avoid mixing formatting-only churn with behavior changes.
+- Vite warns the main JS chunk is >500 kB (about 795 kB minified / 231 kB gzip). Route-level lazy loading is in place (route chunks under 46 kB); further component-level splitting is debt.
+- Rust builds clean under `cargo clippy --all-targets -D warnings`; keep it that way.
+- `pnpm format:check` runs in CI; run `pnpm format` before committing to avoid style churn.
 - Disk use: Rust `target/` can reach several GB; browser caches ~0.5 GB. If disk is tight, run `cargo clean` / remove `apps/desktop/src-tauri/target` after collecting evidence, not during an active build.
-- The alpha was developed with an untracked working tree and no commits. Do not assume git history exists.
+- Keep generated build output (`dist/`, `target/`, coverage, Playwright reports) out of commits; `.gitignore` covers them.
 
 ## Changing protocol/auth assumptions
 

@@ -19,11 +19,11 @@
 
 **Not built yet:** Work IQ Explorer UI, Graph Explorer, Copilot Chat API (Graph beta), A2A/REST playgrounds, evaluation laboratory UI/batch runner, packaged/signed installers. See [FEATURES.md](FEATURES.md) for the exhaustive inventory and [ROADMAP.md](ROADMAP.md) for phases.
 
-**Blocked / unverified:** the initial development environment had no tenant, Entra app registration, admin consent, Work IQ enablement or Copilot Credits billing. On 2026-12-19 a limited live probe from the signed-in Avarante Chrome profile (through Microsoft Graph Explorer, not a Studio PKCE sign-in) reached `POST https://graph.microsoft.com/v1.0/copilot/retrieval` and got **HTTP 403 `Authorization Failed - User does not have valid license`**. The Rust client mapped that to its typed 403 error. A successful retrieval, Studio sign-in/refresh, live `tools/list`/`tools/call`, live era negotiation, packaged keychain use and Windows/Linux builds remain **unverified**. See [the Phase 4 report](docs/reports/phase-4-retrieval.md), [the Phase 0 report](docs/reports/phase-0.md) and [GATES.md](GATES.md) (G5 explicitly abandoned).
+**Blocked / unverified:** the initial development environment had no tenant, Entra app registration, admin consent, Work IQ enablement or Copilot Credits billing. On 2026-12-19 a limited live probe from a signed-in browser profile (through Microsoft Graph Explorer, not a Studio PKCE sign-in) reached `POST https://graph.microsoft.com/v1.0/copilot/retrieval` and got **HTTP 403 `Authorization Failed - User does not have valid license`**. The Rust client mapped that to its typed 403 error. A successful retrieval, Studio sign-in/refresh, live `tools/list`/`tools/call`, live era negotiation, packaged keychain use and Windows/Linux builds remain **unverified**. See [the Phase 4 report](docs/reports/phase-4-retrieval.md), [the Phase 0 report](docs/reports/phase-0.md) and [GATES.md](GATES.md) (G5 explicitly abandoned).
 
 ## Screenshots
 
-Captured from the final production build after the Fluent 2 reset, in Chromium with the **offline synthetic demo** (light theme — the primary view — reduced motion, 1440×900). Every result, source and organisation shown is generated fixture data — these are not screenshots of Microsoft 365.
+Captured from the current production build on 19 December 2026, in Chromium with the **offline synthetic demo** (light theme — the primary view — reduced motion, 1440×900). Every result, source and organisation shown is generated fixture data — these are not screenshots of Microsoft 365.
 
 ![MCP Playground showing the synthetic retrieve response, source cards and client-observed timeline](docs/images/mcp-playground.png)
 
@@ -39,7 +39,7 @@ Captured from the final production build after the Fluent 2 reset, in Chromium w
 
 More: [connection profile form](docs/images/connection-profile-form.png) · [Graph retrieval scopes on a Graph profile (single-resource rule in action)](docs/images/connection-profile-graph-scopes.png) · [Connections after save (browser preview disables sign-in)](docs/images/connections.png) · [capability map](docs/images/capability-map-light.png) · [Settings](docs/images/settings-light.png).
 
-The Fluent 2 foundations, token roles and the independent 16-metric review (all 16 metrics ≥ 9.0 on the final build) are recorded in [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) and [docs/QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md).
+The Fluent 2 foundations and token roles are recorded in [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md); verified commands, coverage and explicit limits are in [docs/QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md).
 
 ## Quick start (development)
 
@@ -80,8 +80,8 @@ The browser preview always starts in the synthetic demo. Real HTTP/stdio and Mic
 
 Results measured 2026-12-19 on macOS arm64 (initial alpha gate run 2026-12-18); see [QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md) for exact commands and caveats.
 
-- ✅ **65 Vitest unit tests** — 50 core tests (redaction, policy, bounded JSON Schema validation, evaluation metrics) + 7 connection-scope helper tests + 8 Retrieval Inspector helper tests (form bounds/payload, defensive response parsing, synthetic fixture shape). Core coverage: lines 88.49%, branches 75.96%, functions 89.06%, statements 83.63% (scoped to `packages/core/src`).
-- ✅ **61 Rust tests** (+1 ignored live probe) — PKCE/auth mocked flows (incl. mixed-resource rejection and all-required Graph scope checks), policy, SQLite storage, stdio modern+legacy fixtures, MCP in-process HTTP mock server modern+legacy, and 5 Graph Retrieval client tests (validation; in-process mock HTTP success, 429 and status mapping; token never in errors/results). The ignored `live_graph_retrieval_probe` reached Graph with a delegated token and observed the 403 licensing response described above.
+- ✅ **80 Vitest unit tests** — 52 core tests (redaction, policy, bounded JSON Schema validation, evaluation metrics) + 28 desktop tests: connection-scope helpers, Retrieval Inspector helpers, SafeMarkdown, storage, WebView hardening, diagnostics and ConnectionDialog. Core coverage: lines 90.39%, branches 76.61%, functions 92.64%, statements 85.57% (scoped to `packages/core/src`).
+- ✅ **75 Rust tests** (+1 ignored live probe) — PKCE/auth mocked flows (incl. mixed-resource rejection and all-required Graph scope checks), policy, SQLite storage and migrations, stdio modern+legacy fixtures, MCP in-process HTTP mock server modern+legacy, and 5 Graph Retrieval client tests (validation; in-process mock HTTP success, 429 and status mapping; token never in errors/results). The ignored `live_graph_retrieval_probe` reached Graph with a delegated token and observed the 403 licensing response described above.
 - ✅ **19 Playwright E2E tests** — functional flows (incl. profile scope switching, Retrieval Inspector synthetic bounds/connector fields, a mocked desktop IPC live-mode path, command-palette layout/keyboard semantics, 375 px reflow across every route, capability filtering and persisted density) + 17 axe scans in both themes and at 375 px; 0 violations.
 - ✅ `pnpm typecheck`, `pnpm lint`, `pnpm build`; Tauri debug binary built (`tauri build --debug --no-bundle`).
 - ⛔ **G5 live tenant verification — abandoned**: no tenant/consent/billing available. Everything tagged live is **unverified**.
@@ -104,8 +104,8 @@ Gates are recorded in [GATES.md](GATES.md) and can be reproduced with `node scri
 | [docs/research/LICENSING_AND_COST.md](docs/research/LICENSING_AND_COST.md) | Copilot Credits, licensing conflicts, cost unknowns |
 | [docs/research/COMPETITIVE_ANALYSIS.md](docs/research/COMPETITIVE_ANALYSIS.md) | First-party/generic tooling landscape and wedge |
 | [docs/research/TECHNICAL_FEASIBILITY.md](docs/research/TECHNICAL_FEASIBILITY.md) | Stack facts vs implementation vs unknowns |
-| [docs/adr/](docs/adr/README.md) | Architecture decisions 0001–0005 |
-| [docs/reports/phase-0.md](docs/reports/phase-0.md) · [phase-1-2-3-alpha.md](docs/reports/phase-1-2-3-alpha.md) | Phase reports |
+| [docs/adr/](docs/adr/README.md) | Architecture decisions 0001–0007 |
+| [docs/reports/phase-0.md](docs/reports/phase-0.md) · [phase-1-2-3-alpha.md](docs/reports/phase-1-2-3-alpha.md) · [phase-1-trust-and-truth.md](docs/reports/phase-1-trust-and-truth.md) · [phase-4-retrieval.md](docs/reports/phase-4-retrieval.md) | Phase reports |
 | [DEVELOPMENT.md](DEVELOPMENT.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Working in the repo, reporting issues/vulnerabilities, community standards |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in 0.1.0 alpha |
 

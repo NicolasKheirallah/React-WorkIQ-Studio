@@ -41,8 +41,12 @@ describe('connection-profile scope selection', () => {
   });
 
   it('requires at least one resource scope and rejects unsupported resources', () => {
-    expect(scopeSelectionProblem(['openid', 'profile', 'offline_access'])).toContain('at least one');
-    expect(scopeSelectionProblem(['api://other.example/Read.All'])).toContain('unsupported resource');
+    expect(scopeSelectionProblem(['openid', 'profile', 'offline_access'])).toContain(
+      'at least one',
+    );
+    expect(scopeSelectionProblem(['api://other.example/Read.All'])).toContain(
+      'unsupported resource',
+    );
     expect(scopeSelectionProblem([])).toContain('at least one');
   });
 
@@ -84,7 +88,9 @@ describe('connection-profile scope selection', () => {
       requiredWorkIqScopes([SCOPE.workiqAsk, SCOPE.workiqRead, 'User.Read', 'Files.Read.All']),
     ).toEqual(['WorkIQAgent.Ask', 'WorkIQ.Read']);
     // Every selectable option belongs to exactly one supported resource, and only WorkIQ.Read is on by default.
-    expect(new Set(SCOPE_OPTIONS.map((option) => option.resource))).toEqual(new Set(['workiq', 'graph']));
+    expect(new Set(SCOPE_OPTIONS.map((option) => option.resource))).toEqual(
+      new Set(['workiq', 'graph']),
+    );
     expect(SCOPE_OPTIONS.filter((option) => option.defaultOn).map((option) => option.id)).toEqual([
       SCOPE.workiqRead,
     ]);

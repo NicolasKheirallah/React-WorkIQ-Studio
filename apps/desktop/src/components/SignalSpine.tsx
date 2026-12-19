@@ -13,7 +13,13 @@ export function SignalSpine({ size = 20, className }: { size?: number; className
       aria-hidden="true"
       focusable="false"
     >
-      <path d="M2 6h7l5-4 8 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M2 6h7l5-4 8 8"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
       <circle cx="2" cy="6" r="1.7" fill="currentColor" />
       <circle cx="9" cy="6" r="1.7" fill="currentColor" />
       <circle cx="22" cy="10" r="1.7" fill="currentColor" />

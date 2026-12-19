@@ -2,7 +2,7 @@
  * Work IQ Studio — Fluent 2 design tokens.
  *
  * Source of truth: lightTheme / darkTheme in theme.ts (Fluent v9 themes built from the
- * studio petrol brand ramp, with faintly cool-tinted neutrals), applied by FluentProvider
+ * stock Fluent 2 web themes: brand #0f6cbd, Fluent neutrals), applied by FluentProvider
  * in App.tsx. Brand, surface and stroke values below are copies of those theme tokens so
  * the studio stylesheet and Fluent components agree; status and syntax colours are
  * Fluent's own. If theme.ts changes, update these values to match (the Fluent token name
@@ -22,34 +22,34 @@
   color-scheme: light;
 
   /* colorNeutralBackground 3 / 2 / 1 / 4; hover and selected from background1* */
-  --bg: #f2f6f7;
-  --bg-elevated: #f7fbfc;
+  --bg: #f5f5f5;
+  --bg-elevated: #fafafa;
   --surface: #ffffff;
-  --surface-2: #f7fbfc;
-  --surface-3: #edf1f2;
-  --surface-hover: #f2f6f7;
-  --surface-selected: #e8eced;
-  --code-bg: #f7fbfc;
+  --surface-2: #fafafa;
+  --surface-3: #f0f0f0;
+  --surface-hover: #f5f5f5;
+  --surface-selected: #ebebeb;
+  --code-bg: #fafafa;
   --code-text: #242424;
 
   /* colorNeutralForeground 1–4; stroke 1–2 */
-  --border: #ced2d3;
-  --border-soft: #dde1e2;
-  --divider: #dde1e2;
+  --border: #d1d1d1;
+  --border-soft: #e0e0e0;
+  --divider: #e0e0e0;
   --text: #242424;
   --text-soft: #424242;
   --muted: #616161;
   --faint: #707070;
 
   /* colorBrandForeground 1–2; colorBrandBackground*; colorBrandBackground2; colorBrandStroke2 */
-  --accent: #076b6f;
-  --accent-strong: #005c60;
-  --accent-fill: #02797f;
-  --accent-fill-hover: #047279;
-  --accent-fill-pressed: #00494d;
+  --accent: #0f6cbd;
+  --accent-strong: #115ea3;
+  --accent-fill: #0f6cbd;
+  --accent-fill-hover: #115ea3;
+  --accent-fill-pressed: #0c3b5e;
   --accent-ink: #ffffff;
-  --accent-soft: #e0f5f6;
-  --accent-line: #ade3e6;
+  --accent-soft: #ebf3fc;
+  --accent-line: #b4d6fa;
 
   /* colorStatus*Background1 / Foreground1 / Border1 */
   --success: #0e700e;
@@ -65,12 +65,12 @@
 
   /* Measured spans: one brand ladder for transport/local, neutral for client-observed. */
   --data-client: #707070;
-  --data-transport: #076b6f;
-  --data-local: #005c60;
-  --timeline-track: #e3e7e8;
+  --data-transport: #0f6cbd;
+  --data-local: #115ea3;
+  --timeline-track: #e6e6e6;
 
   /* Fluent palette values for code. */
-  --syntax-key: #076b6f;
+  --syntax-key: #0f6cbd;
   --syntax-string: #0e700e;
   --syntax-number: #835b00;
   /* colorPaletteTealForeground2 — TealBorderActive (#038387) is only 4.37:1 on #fafafa. */
@@ -78,7 +78,7 @@
   --syntax-punctuation: #616161;
 
   /* colorBrandBackground2Hover · colorBackgroundOverlay · shadow4 / 16 / 64 */
-  --selection-bg: #cceeef;
+  --selection-bg: #cfe4fa;
   --scrim: rgba(0, 0, 0, 0.4);
   --shadow-soft: 0 0 2px rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0, 0, 0, 0.14);
   --shadow-popover: 0 0 2px rgba(0, 0, 0, 0.12), 0 8px 16px rgba(0, 0, 0, 0.14);
@@ -87,37 +87,40 @@
   /* colorStrokeFocus2 — Fluent's high-contrast focus indicator */
   --focus-ring: #000000;
   --grid-dot: transparent;
+  /* Marker: the passage a source emphasises. Fluent brand tint; always paired with bold. */
+  --hl: #cfe4fa;
+  --hl-soft: #ebf3fc;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --bg: #0f1517;
-  --bg-elevated: #1a2022;
-  --surface: #242a2c;
-  --surface-2: #1a2022;
-  --surface-3: #060b0d;
-  --surface-hover: #373f40;
-  --surface-selected: #333a3b;
-  --code-bg: #1a2022;
+  --bg: #141414;
+  --bg-elevated: #1f1f1f;
+  --surface: #292929;
+  --surface-2: #1f1f1f;
+  --surface-3: #0a0a0a;
+  --surface-hover: #3d3d3d;
+  --surface-selected: #383838;
+  --code-bg: #1f1f1f;
   --code-text: #ffffff;
 
-  --border: #60686a;
-  --border-soft: #4c5456;
-  --divider: #4c5456;
+  --border: #666666;
+  --border-soft: #525252;
+  --divider: #525252;
   --text: #ffffff;
   --text-soft: #d6d6d6;
   --muted: #adadad;
   --faint: #999999;
 
-  --accent: #48b7bd;
-  --accent-strong: #6ac9ce;
-  --accent-fill: #047279;
-  --accent-fill-hover: #02797f;
-  --accent-fill-pressed: #00494d;
+  --accent: #479ef5;
+  --accent-strong: #62abf5;
+  --accent-fill: #115ea3;
+  --accent-fill-hover: #0f6cbd;
+  --accent-fill-pressed: #0c3b5e;
   --accent-ink: #ffffff;
-  --accent-soft: #00282a;
-  --accent-line: #005c60;
+  --accent-soft: #082338;
+  --accent-line: #0e4775;
 
   /* Foreground2 (#9fd89f), not Foreground1 (#54b054): keeps AA on selected (#383838) rows. */
   --success: #9fd89f;
@@ -132,17 +135,17 @@
   --danger-line: #c50f1f;
 
   --data-client: #999999;
-  --data-transport: #48b7bd;
-  --data-local: #6ac9ce;
-  --timeline-track: #2e3436;
+  --data-transport: #479ef5;
+  --data-local: #62abf5;
+  --timeline-track: #333333;
 
-  --syntax-key: #48b7bd;
+  --syntax-key: #479ef5;
   --syntax-string: #54b054;
   --syntax-number: #f2c661;
   --syntax-literal: #9bd9db;
   --syntax-punctuation: #adadad;
 
-  --selection-bg: #00494d;
+  --selection-bg: #0c3b5e;
   --scrim: rgba(0, 0, 0, 0.5);
   --shadow-soft: 0 0 2px rgba(0, 0, 0, 0.24), 0 2px 4px rgba(0, 0, 0, 0.28);
   --shadow-popover: 0 0 2px rgba(0, 0, 0, 0.24), 0 8px 16px rgba(0, 0, 0, 0.28);
@@ -150,15 +153,21 @@
 
   --focus-ring: #ffffff;
   --grid-dot: transparent;
+  --hl: #0c3b5e;
+  --hl-soft: #082338;
 }
 
 :root {
   /* Type — Windows-first Fluent stack. Segoe UI Variable where installed. */
-  --font-ui: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Segoe UI Web (West European)',
+  --font-ui:
+    'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Segoe UI Web (West European)',
     -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-display: 'Segoe UI Variable Display', 'Segoe UI Variable Text', 'Segoe UI', 'Segoe UI Web (West European)',
-    -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: 'Cascadia Code', 'Cascadia Mono', Consolas, 'Courier New', ui-monospace, 'SF Mono', Menlo,
+  --font-display:
+    'Segoe UI Variable Display', 'Segoe UI Variable Text', 'Segoe UI',
+    'Segoe UI Web (West European)', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  --font-mono:
+    'Cascadia Code', 'Cascadia Mono', Consolas, 'Courier New', ui-monospace, 'SF Mono', Menlo,
     monospace;
 
   /* Rhythm — 4px base (Fluent spacing ramp). */
@@ -173,10 +182,10 @@
 
   /* Shape — Fluent borderRadiusSmall → 2XLarge. */
   --r-xs: 4px;
-  --r-sm: 6px;
-  --r-md: 8px;
-  --r-lg: 12px;
-  --r-xl: 16px;
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-xl: 12px;
   --r-pill: 999px;
 
   /* Motion — Fluent durationFast / Normal and the standard Fluent curves. */

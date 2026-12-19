@@ -16,7 +16,11 @@ import type {
 } from './ipc-types';
 
 export function isTauriRuntime(): boolean {
-  return typeof window !== 'undefined' && typeof window.__TAURI_INTERNALS__ === 'object' && window.__TAURI_INTERNALS__ !== null;
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.__TAURI_INTERNALS__ === 'object' &&
+    window.__TAURI_INTERNALS__ !== null
+  );
 }
 
 export const DESKTOP_REQUIRED_MESSAGE =
@@ -73,9 +77,11 @@ export const desktop = {
     call<StoredDocument<T>[]>('documents_list', { collection, limit, offset }),
   documentsGet: <T>(collection: string, id: string) =>
     call<StoredDocument<T> | null>('documents_get', { collection, id }),
-  documentsDelete: (collection: string, id: string) => call<boolean>('documents_delete', { collection, id }),
+  documentsDelete: (collection: string, id: string) =>
+    call<boolean>('documents_delete', { collection, id }),
   documentsClear: (collection: string) => call<number>('documents_clear', { collection }),
-  documentsPrune: (collection: string, keep: number) => call<number>('documents_prune', { collection, keep }),
+  documentsPrune: (collection: string, keep: number) =>
+    call<number>('documents_prune', { collection, keep }),
   documentsQuarantined: () => call<number>('documents_quarantined'),
 
   mcpHttpConnect: (request: McpHttpConnectRequest) =>
@@ -84,7 +90,8 @@ export const desktop = {
     call<McpConnectResult>('mcp_stdio_connect', { request }),
   policyGetReadOnly: () => call<boolean>('policy_get_read_only'),
   policySetReadOnly: (enabled: boolean) => call<boolean>('policy_set_read_only', { enabled }),
-  mcpCallTool: (request: McpCallToolRequest) => call<McpCallToolResult>('mcp_call_tool', { request }),
+  mcpCallTool: (request: McpCallToolRequest) =>
+    call<McpCallToolResult>('mcp_call_tool', { request }),
   mcpCancelCall: (sessionId: string, requestId: string) =>
     call<boolean>('mcp_cancel_call', { sessionId, requestId }),
   mcpDisconnect: (sessionId: string) => call<boolean>('mcp_disconnect', { sessionId }),

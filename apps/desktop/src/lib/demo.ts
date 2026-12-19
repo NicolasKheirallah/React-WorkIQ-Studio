@@ -23,7 +23,10 @@ const string = (description: string, extra: Partial<JsonSchema> = {}): JsonSchem
   ...extra,
 });
 
-const inlineAnnotations = (readOnlyHint: boolean, destructiveHint = false): Record<string, unknown> => ({
+const inlineAnnotations = (
+  readOnlyHint: boolean,
+  destructiveHint = false,
+): Record<string, unknown> => ({
   readOnlyHint,
   destructiveHint,
   idempotentHint: readOnlyHint,
@@ -36,19 +39,20 @@ export const DEMO_SERVER_INFO = {
   title: 'Work IQ Studio synthetic demo catalog',
 };
 
-export const DEMO_CONNECT_INFO: Omit<McpConnectResult, 'sessionId' | 'connectedAt' | 'transport'> = {
-  protocolVersion: '2026-07-28',
-  era: 'modern',
-  server: DEMO_SERVER_INFO,
-  capabilities: { tools: { listChanged: false } },
-  instructions:
-    'Synthetic demo catalog. Tool definitions mirror the public Work IQ MCP reference, but every result is generated locally and never contacts Microsoft 365. Use the connection dialog to connect to a real MCP endpoint from the desktop app.',
-  warnings: [
-    'Synthetic demo catalog: tools, sources, people and answers are local fixtures. No Microsoft 365 data is read or changed.',
-    'ask is classified as review-required because its documented grant is broader than read-only; read-only mode blocks it until you explicitly approve it.',
-  ],
-  tools: [],
-};
+export const DEMO_CONNECT_INFO: Omit<McpConnectResult, 'sessionId' | 'connectedAt' | 'transport'> =
+  {
+    protocolVersion: '2026-07-28',
+    era: 'modern',
+    server: DEMO_SERVER_INFO,
+    capabilities: { tools: { listChanged: false } },
+    instructions:
+      'Synthetic demo catalog. Tool definitions mirror the public Work IQ MCP reference, but every result is generated locally and never contacts Microsoft 365. Use the connection dialog to connect to a real MCP endpoint from the desktop app.',
+    warnings: [
+      'Synthetic demo catalog: tools, sources, people and answers are local fixtures. No Microsoft 365 data is read or changed.',
+      'ask is classified as review-required because its documented grant is broader than read-only; read-only mode blocks it until you explicitly approve it.',
+    ],
+    tools: [],
+  };
 
 export const DEMO_TOOLS: McpTool[] = [
   {
@@ -63,28 +67,42 @@ export const DEMO_TOOLS: McpTool[] = [
           type: 'string',
           enum: ['grounding', 'copilot'],
           default: 'grounding',
-          description: 'Retrieval strategy. Use copilot when sources may be outside the Microsoft 365 index.',
+          description:
+            'Retrieval strategy. Use copilot when sources may be outside the Microsoft 365 index.',
         },
         capabilities: {
           type: 'array',
-          description: 'Optional source allow-list. Omit or use [] to search all sources available to the agent and strategy.',
+          description:
+            'Optional source allow-list. Omit or use [] to search all sources available to the agent and strategy.',
           items: objectSchema(
             {
               name: {
                 type: 'string',
-                enum: ['People', 'Meetings', 'OneDriveAndSharePoint', 'Email', 'TeamsMessages', 'GraphConnectors'],
+                enum: [
+                  'People',
+                  'Meetings',
+                  'OneDriveAndSharePoint',
+                  'Email',
+                  'TeamsMessages',
+                  'GraphConnectors',
+                ],
                 description: 'Source capability name.',
               },
               items_by_url: {
                 type: 'array',
-                description: 'Optional canonical SharePoint or OneDrive locations to scope the request.',
-                items: objectSchema({ url: string('Canonical SharePoint or OneDrive URL.') }, ['url']),
+                description:
+                  'Optional canonical SharePoint or OneDrive locations to scope the request.',
+                items: objectSchema({ url: string('Canonical SharePoint or OneDrive URL.') }, [
+                  'url',
+                ]),
               },
             },
             ['name'],
           ),
         },
-        agentId: string('Optional agent ID. Do not combine a non-default agentId with a non-empty capabilities array.'),
+        agentId: string(
+          'Optional agent ID. Do not combine a non-default agentId with a non-empty capabilities array.',
+        ),
       },
       ['query'],
     ),
@@ -113,7 +131,8 @@ export const DEMO_TOOLS: McpTool[] = [
   },
   {
     name: 'list_agents',
-    description: 'Lists available agents that can be used with ask. Takes no parameters. The built-in Microsoft 365 Copilot agent is always included.',
+    description:
+      'Lists available agents that can be used with ask. Takes no parameters. The built-in Microsoft 365 Copilot agent is always included.',
     inputSchema: objectSchema({}),
     annotations: inlineAnnotations(true),
   },
@@ -129,7 +148,9 @@ export const DEMO_TOOLS: McpTool[] = [
           items: { type: 'string', pattern: '^/' },
           description: 'Relative resource paths such as /me/messages or /me/events/{event-id}.',
         },
-        query: string('Optional natural-language intent used by Work IQ for untrusted-content sanitization.'),
+        query: string(
+          'Optional natural-language intent used by Work IQ for untrusted-content sanitization.',
+        ),
         agentId: string('Reserved for future use.'),
       },
       ['entityUrls'],
@@ -138,7 +159,8 @@ export const DEMO_TOOLS: McpTool[] = [
   },
   {
     name: 'fetch_blob',
-    description: 'Fetches binary content such as a document or image from a relative Work IQ path, returned as a Base64-encoded string with metadata.',
+    description:
+      'Fetches binary content such as a document or image from a relative Work IQ path, returned as a Base64-encoded string with metadata.',
     inputSchema: objectSchema(
       {
         path: string('Relative path to the binary content.', { minLength: 1 }),
@@ -155,7 +177,10 @@ export const DEMO_TOOLS: McpTool[] = [
       'Calls a Microsoft Graph function to compute derived data (for example a calendar view or delta query), or runs a connector read operation. This tool is documented for read/derived-data scenarios.',
     inputSchema: objectSchema(
       {
-        functionUrl: string('Relative function path or URL with query string, for example /me/calendarView.', { minLength: 1 }),
+        functionUrl: string(
+          'Relative function path or URL with query string, for example /me/calendarView.',
+          { minLength: 1 },
+        ),
         jsonBody: {
           description: 'Optional JSON object or JSON-encoded string for the function.',
           anyOf: [{ type: 'object' }, { type: 'string' }],
@@ -169,11 +194,15 @@ export const DEMO_TOOLS: McpTool[] = [
   {
     name: 'create_entity',
     title: 'Create entity',
-    description: 'Creates a new entity in a collection. Side-effecting operation: review the exact payload before approving.',
+    description:
+      'Creates a new entity in a collection. Side-effecting operation: review the exact payload before approving.',
     inputSchema: objectSchema(
       {
         parentUrl: string('Relative collection path, for example /me/events.', { minLength: 1 }),
-        jsonBody: string('Entity data encoded as a JSON string (not a JSON object) that matches the resource schema.', { minLength: 2 }),
+        jsonBody: string(
+          'Entity data encoded as a JSON string (not a JSON object) that matches the resource schema.',
+          { minLength: 2 },
+        ),
         agentId: string('Reserved for future use.'),
       },
       ['parentUrl', 'jsonBody'],
@@ -183,11 +212,14 @@ export const DEMO_TOOLS: McpTool[] = [
   {
     name: 'update_entity',
     title: 'Update entity',
-    description: 'Updates an existing entity. Side-effecting operation: review the exact payload before approving.',
+    description:
+      'Updates an existing entity. Side-effecting operation: review the exact payload before approving.',
     inputSchema: objectSchema(
       {
         entityUrl: string('Relative path of the entity to update.', { minLength: 1 }),
-        jsonBody: string('Entity data encoded as a JSON string (not a JSON object).', { minLength: 2 }),
+        jsonBody: string('Entity data encoded as a JSON string (not a JSON object).', {
+          minLength: 2,
+        }),
         agentId: string('Reserved for future use.'),
       },
       ['entityUrl', 'jsonBody'],
@@ -197,7 +229,8 @@ export const DEMO_TOOLS: McpTool[] = [
   {
     name: 'delete_entity',
     title: 'Delete entity',
-    description: 'Deletes an entity. Destructive operation: it cannot be undone from Studio and is never retried automatically.',
+    description:
+      'Deletes an entity. Destructive operation: it cannot be undone from Studio and is never retried automatically.',
     inputSchema: objectSchema(
       {
         entityUrl: string('Relative path of the entity to delete.', { minLength: 1 }),
@@ -210,10 +243,13 @@ export const DEMO_TOOLS: McpTool[] = [
   {
     name: 'do_action',
     title: 'Run action',
-    description: 'Runs a side-effect action such as sending mail or moving an item. Review the action URL and body before approving.',
+    description:
+      'Runs a side-effect action such as sending mail or moving an item. Review the action URL and body before approving.',
     inputSchema: objectSchema(
       {
-        actionUrl: string('Relative action path, for example /me/messages/{message-id}/send.', { minLength: 1 }),
+        actionUrl: string('Relative action path, for example /me/messages/{message-id}/send.', {
+          minLength: 1,
+        }),
         jsonBody: string('Optional action body encoded as a JSON string (not a JSON object).'),
         agentId: string('Reserved for future use.'),
       },
@@ -223,10 +259,13 @@ export const DEMO_TOOLS: McpTool[] = [
   },
   {
     name: 'get_schema',
-    description: 'Retrieves the OpenAPI schema or TypeScript definitions for a specific operation, identified by path or operation ID. Use search_paths first to discover paths.',
+    description:
+      'Retrieves the OpenAPI schema or TypeScript definitions for a specific operation, identified by path or operation ID. Use search_paths first to discover paths.',
     inputSchema: objectSchema(
       {
-        operationIds: string('Operation ID of the API, for example me.CreateMessages. Use instead of path.'),
+        operationIds: string(
+          'Operation ID of the API, for example me.CreateMessages. Use instead of path.',
+        ),
         path: string('API path, for example /me/messages. Use instead of operationIds.'),
         operationType: {
           type: 'string',
@@ -247,10 +286,14 @@ export const DEMO_TOOLS: McpTool[] = [
   },
   {
     name: 'search_paths',
-    description: 'Searches available API paths by prefix or regular-expression filter. Use it to discover what fetch, create, update, function and action operations are available before calling get_schema.',
+    description:
+      'Searches available API paths by prefix or regular-expression filter. Use it to discover what fetch, create, update, function and action operations are available before calling get_schema.',
     inputSchema: objectSchema(
       {
-        filter: string('Prefix or regex pattern to match API paths, for example messages or .*calendar.*', { minLength: 1 }),
+        filter: string(
+          'Prefix or regex pattern to match API paths, for example messages or .*calendar.*',
+          { minLength: 1 },
+        ),
         backend: string('Reserved for future use.'),
         agentId: string('Reserved for future use.'),
       },
@@ -283,7 +326,8 @@ export const DEMO_SAMPLES: Record<string, Record<string, unknown>> = {
   },
   create_entity: {
     parentUrl: '/me/events',
-    jsonBody: '{"subject":"Contoso launch checkpoint","start":"2026-12-19T09:00:00","end":"2026-12-19T09:30:00"}',
+    jsonBody:
+      '{"subject":"Contoso launch checkpoint","start":"2026-12-19T09:00:00","end":"2026-12-19T09:30:00"}',
   },
   update_entity: {
     entityUrl: '/me/events/demo-event',
@@ -312,7 +356,9 @@ export interface DemoResult {
   isError: boolean;
 }
 
-const text = (value: string): Array<{ type: 'text'; text: string }> => [{ type: 'text', text: value }];
+const text = (value: string): Array<{ type: 'text'; text: string }> => [
+  { type: 'text', text: value },
+];
 
 function ok(contentText: string, structuredContent?: Record<string, unknown>): DemoResult {
   return {
@@ -406,34 +452,43 @@ function askResult(args: Record<string, unknown>): DemoResult {
 }
 
 function fetchResult(args: Record<string, unknown>): DemoResult {
-  const urls = Array.isArray(args.entityUrls) ? args.entityUrls.filter((value): value is string => typeof value === 'string') : [];
+  const urls = Array.isArray(args.entityUrls)
+    ? args.entityUrls.filter((value): value is string => typeof value === 'string')
+    : [];
   const results = urls.map((url, index) => {
     if (url.includes('/me/messages')) {
       return {
         statusCode: 200,
         data: {
-          '@odata.context': 'https://graph.microsoft.com/v1.0/$metadata#users(demo)/messages(subject,from,receivedDateTime) [SYNTHETIC]',
+          '@odata.context':
+            'https://graph.microsoft.com/v1.0/$metadata#users(demo)/messages(subject,from,receivedDateTime) [SYNTHETIC]',
           value: [
             {
               id: 'demo-msg-1',
               subject: 'RE: Launch readiness risks',
               receivedDateTime: '2026-12-17T09:12:00Z',
               isRead: true,
-              from: { emailAddress: { name: 'Priya Nair (synthetic)', address: 'priya@contoso.example' } },
+              from: {
+                emailAddress: { name: 'Priya Nair (synthetic)', address: 'priya@contoso.example' },
+              },
             },
             {
               id: 'demo-msg-2',
               subject: 'Pilot consent window',
               receivedDateTime: '2026-12-16T14:40:00Z',
               isRead: false,
-              from: { emailAddress: { name: 'Jordan Lee (synthetic)', address: 'jordan@contoso.example' } },
+              from: {
+                emailAddress: { name: 'Jordan Lee (synthetic)', address: 'jordan@contoso.example' },
+              },
             },
             {
               id: 'demo-msg-3',
               subject: 'Support hand-off checklist v3',
               receivedDateTime: '2026-12-15T08:42:00Z',
               isRead: true,
-              from: { emailAddress: { name: 'Dana Okafor (synthetic)', address: 'dana@contoso.example' } },
+              from: {
+                emailAddress: { name: 'Dana Okafor (synthetic)', address: 'dana@contoso.example' },
+              },
             },
           ],
         },
@@ -470,7 +525,10 @@ function fetchResult(args: Record<string, unknown>): DemoResult {
 function schemaFor(operationType: string): Record<string, unknown> {
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
-    title: operationType === 'create' ? 'microsoft.graph.event' : 'microsoft.graph.messageCollectionResponse',
+    title:
+      operationType === 'create'
+        ? 'microsoft.graph.event'
+        : 'microsoft.graph.messageCollectionResponse',
     type: 'object',
     properties: {
       value: {
@@ -512,7 +570,11 @@ function buildDemoResult(name: string, args: Record<string, unknown>): DemoResul
       return ok(
         JSON.stringify([
           { agentId: 'bizchat-as-gpt-scenario', name: 'Microsoft Copilot', provider: 'Microsoft' },
-          { agentId: 'demo-launch-coach', name: 'Contoso launch coach (synthetic)', provider: 'Synthetic demo' },
+          {
+            agentId: 'demo-launch-coach',
+            name: 'Contoso launch coach (synthetic)',
+            provider: 'Synthetic demo',
+          },
         ]),
       );
     case 'fetch':
@@ -564,7 +626,13 @@ function buildDemoResult(name: string, args: Record<string, unknown>): DemoResul
         data: { accepted: true, synthetic: true },
       });
     case 'get_schema':
-      return ok(JSON.stringify(schemaFor(typeof args.operationType === 'string' ? args.operationType : 'fetch'), null, 2));
+      return ok(
+        JSON.stringify(
+          schemaFor(typeof args.operationType === 'string' ? args.operationType : 'fetch'),
+          null,
+          2,
+        ),
+      );
     case 'search_paths':
       return ok('', {
         paths: [
@@ -589,7 +657,10 @@ function parseJsonBody(value: unknown, fallback: Record<string, unknown>): Recor
         return { ...(parsed as Record<string, unknown>), synthetic: true };
       }
     } catch {
-      return { ...fallback, note: 'Demo fixture used a fallback because jsonBody was not valid JSON.' };
+      return {
+        ...fallback,
+        note: 'Demo fixture used a fallback because jsonBody was not valid JSON.',
+      };
     }
   }
   if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -608,7 +679,8 @@ export async function invokeDemoTool(
     throw new Error(`The synthetic demo catalog does not contain a tool named "${name}".`);
   }
   // TRIGGER_SLOW takes 1.5 s, so cancellation is easy to observe (see DEMO_HOOKS).
-  const demoDelayMs = DEMO_HOOKS && JSON.stringify(args).toUpperCase().includes('TRIGGER_SLOW') ? 1500 : 180;
+  const demoDelayMs =
+    DEMO_HOOKS && JSON.stringify(args).toUpperCase().includes('TRIGGER_SLOW') ? 1500 : 180;
   await new Promise<void>((resolve, reject) => {
     if (signal?.aborted) {
       reject(new DOMException('Cancelled', 'AbortError'));

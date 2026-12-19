@@ -13,7 +13,8 @@ export function useDialogFocusReturn(open: boolean) {
     if (open) {
       if (!wasOpenRef.current) {
         const active = document.activeElement;
-        openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+        openerRef.current =
+          active instanceof HTMLElement && active !== document.body ? active : null;
       }
       wasOpenRef.current = true;
       return;

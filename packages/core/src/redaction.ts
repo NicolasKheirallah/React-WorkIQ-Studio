@@ -128,7 +128,11 @@ export function isSensitiveKey(key: string, extra?: readonly string[]): boolean 
   // Names like `x-api-key`, `userPassword`, `oauthAccessToken`, `session_token` are credentials.
   // Token-count style fields were excluded above.
   if (normalized.endsWith('token')) return true;
-  if (normalized.endsWith('secret') || normalized.endsWith('password') || normalized.endsWith('apikey')) {
+  if (
+    normalized.endsWith('secret') ||
+    normalized.endsWith('password') ||
+    normalized.endsWith('apikey')
+  ) {
     return true;
   }
   return false;
@@ -136,7 +140,8 @@ export function isSensitiveKey(key: string, extra?: readonly string[]): boolean 
 
 /** Long, mixed-case, high-entropy text is more likely a key than a word, path or GUID. */
 function looksOpaque(candidate: string): boolean {
-  if (!/[a-z]/.test(candidate) || !/[A-Z]/.test(candidate) || !/[0-9]/.test(candidate)) return false;
+  if (!/[a-z]/.test(candidate) || !/[A-Z]/.test(candidate) || !/[0-9]/.test(candidate))
+    return false;
   const counts = new Map<string, number>();
   for (const character of candidate) counts.set(character, (counts.get(character) ?? 0) + 1);
   let entropy = 0;
@@ -157,7 +162,9 @@ export function redactText(text: string, options: RedactionOptions = {}): string
     .replace(NAMED_SECRET_RE, (_match, prefix: string) => `${prefix}${REDACTED}`);
   for (const shape of SECRET_SHAPES) output = output.replace(shape, REDACTED);
   if (options.maskOpaque) {
-    output = output.replace(OPAQUE_CANDIDATE_RE, (candidate) => (looksOpaque(candidate) ? REDACTED : candidate));
+    output = output.replace(OPAQUE_CANDIDATE_RE, (candidate) =>
+      looksOpaque(candidate) ? REDACTED : candidate,
+    );
   }
 
   if (options.redactEmails) {
@@ -176,7 +183,10 @@ function sanitizeUrlString(text: string, options: RedactionOptions): string {
     if (url.password) url.password = REDACTED;
     const sensitiveParams: string[] = [];
     for (const [key, value] of url.searchParams) {
-      if (SENSITIVE_QUERY_KEYS.has(key.toLowerCase()) || isSensitiveKey(key, options.extraSensitiveKeys)) {
+      if (
+        SENSITIVE_QUERY_KEYS.has(key.toLowerCase()) ||
+        isSensitiveKey(key, options.extraSensitiveKeys)
+      ) {
         sensitiveParams.push(key);
       } else if (value) {
         url.searchParams.set(key, redactText(value, options));
@@ -191,12 +201,19 @@ function sanitizeUrlString(text: string, options: RedactionOptions): string {
   }
 }
 
-function walk(value: unknown, options: RedactionOptions, depth: number, seen: WeakSet<object>): unknown {
+function walk(
+  value: unknown,
+  options: RedactionOptions,
+  depth: number,
+  seen: WeakSet<object>,
+): unknown {
   if (depth > 64) return '[TRUNCATED_DEPTH]';
   if (value === null || value === undefined) return value;
   if (typeof value === 'string') {
     // Do not parse arbitrary prose as a URL; only let URL-shaped strings take the URL path.
-    return /^https?:\/\//i.test(value.trim()) ? sanitizeUrlString(value, options) : redactText(value, options);
+    return /^https?:\/\//i.test(value.trim())
+      ? sanitizeUrlString(value, options)
+      : redactText(value, options);
   }
   if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
     return typeof value === 'bigint' ? String(value) : value;
@@ -215,7 +232,9 @@ function walk(value: unknown, options: RedactionOptions, depth: number, seen: We
     if (isSensitiveKey(key, options.extraSensitiveKeys)) {
       output[key] = REDACTED;
     } else {
-      const childOptions = IDENTIFIER_KEY_RE.test(key) ? { ...options, maskOpaque: false } : options;
+      const childOptions = IDENTIFIER_KEY_RE.test(key)
+        ? { ...options, maskOpaque: false }
+        : options;
       output[key] = walk(child, childOptions, depth + 1, seen);
     }
   }
@@ -234,9 +253,13 @@ export function redactValue<T>(value: T, options: RedactionOptions = {}): T {
  * Redaction for data that leaves the app. `masked` counts every masked value in the result,
  * including those already masked when the record was stored.
  */
-export function sanitizeForExport<T>(value: T, options: RedactionOptions = {}): { value: T; masked: number } {
+export function sanitizeForExport<T>(
+  value: T,
+  options: RedactionOptions = {},
+): { value: T; masked: number } {
   const sanitized = redactValue(value, { ...options, maskOpaque: true });
-  const masked = (JSON.stringify(sanitized) ?? '').match(/\[REDACTED(?:_EMAIL)?\]|%5BREDACTED%5D/g)?.length ?? 0;
+  const masked =
+    (JSON.stringify(sanitized) ?? '').match(/\[REDACTED(?:_EMAIL)?\]|%5BREDACTED%5D/g)?.length ?? 0;
   return { value: sanitized, masked };
 }
 
@@ -248,7 +271,9 @@ export function redactHeaders(
   if (!headers) return {};
   const output: Record<string, string> = {};
   for (const [key, value] of Object.entries(headers)) {
-    output[key] = isSensitiveKey(key, options.extraSensitiveKeys) ? REDACTED : redactText(value, options);
+    output[key] = isSensitiveKey(key, options.extraSensitiveKeys)
+      ? REDACTED
+      : redactText(value, options);
   }
   return output;
 }

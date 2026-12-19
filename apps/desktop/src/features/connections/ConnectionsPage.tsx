@@ -168,7 +168,8 @@ export function ConnectionsPage() {
       setAuthNotice(error.message);
       addToast({
         tone: error.code === 'sign_in_cancelled' ? 'info' : 'error',
-        title: error.code === 'sign_in_cancelled' ? 'Sign-in cancelled' : 'Sign-in did not complete',
+        title:
+          error.code === 'sign_in_cancelled' ? 'Sign-in cancelled' : 'Sign-in did not complete',
         body: error.message,
       });
     } finally {
@@ -188,7 +189,11 @@ export function ConnectionsPage() {
         ...current,
         [profile.id]: { state: 'signedOut', scopes: [], hasRefreshToken: false },
       }));
-      addToast({ tone: 'success', title: 'Signed out', body: 'The cached access token and stored refresh credential were removed.' });
+      addToast({
+        tone: 'success',
+        title: 'Signed out',
+        body: 'The cached access token and stored refresh credential were removed.',
+      });
     } catch (caught) {
       addToast({ tone: 'error', title: 'Sign-out failed', body: toApiError(caught).message });
     }
@@ -204,7 +209,9 @@ export function ConnectionsPage() {
       return;
     }
     if (clientId && !UUID_RE.test(clientId)) {
-      setFormError('The application (client) ID must be a GUID, for example 00000000-0000-0000-0000-000000000000.');
+      setFormError(
+        'The application (client) ID must be a GUID, for example 00000000-0000-0000-0000-000000000000.',
+      );
       return;
     }
     if (!tenant) {
@@ -212,7 +219,9 @@ export function ConnectionsPage() {
       return;
     }
     if (!/^[A-Za-z0-9.-]+$/.test(tenant)) {
-      setFormError('Tenant must be a GUID, verified domain or authority alias — not a URL or path.');
+      setFormError(
+        'Tenant must be a GUID, verified domain or authority alias — not a URL or path.',
+      );
       return;
     }
     const scopeProblem = scopeSelectionProblem(draft.scopes);
@@ -275,7 +284,11 @@ export function ConnectionsPage() {
       delete next[profile.id];
       return next;
     });
-    addToast({ tone: 'success', title: 'Connection profile deleted', body: 'Its metadata was removed and any stored refresh credential was cleared.' });
+    addToast({
+      tone: 'success',
+      title: 'Connection profile deleted',
+      body: 'Its metadata was removed and any stored refresh credential was cleared.',
+    });
     setDeleteTarget(null);
   };
 
@@ -308,14 +321,16 @@ export function ConnectionsPage() {
       setCliState({
         found: false,
         message: toApiError(caught).message,
-        installHint: 'Install the official Work IQ CLI manually; Work IQ Studio never installs software for you.',
+        installHint:
+          'Install the official Work IQ CLI manually; Work IQ Studio never installs software for you.',
       });
     } finally {
       setCliChecking(false);
     }
   };
 
-  const editingProfile = editingId === 'new' ? null : profiles.find((profile) => profile.id === editingId) ?? null;
+  const editingProfile =
+    editingId === 'new' ? null : (profiles.find((profile) => profile.id === editingId) ?? null);
   const selectedStatus = selected ? statuses[selected.id] : undefined;
   const selectedProblem = selected ? profileProblem(selected) : null;
   const capabilities = selected ? profileCapabilities(selected.scopes) : null;
@@ -327,9 +342,9 @@ export function ConnectionsPage() {
           <div>
             <h1>Connections</h1>
             <p className="page-subtitle">
-              Entra ID app registrations, one token audience per profile and least-privilege delegated scopes. Use a
-              Work IQ profile for Work IQ and a separate Microsoft Graph profile for Graph. Secrets belong to the
-              desktop backend and the OS credential store.
+              Entra ID app registrations, one token audience per profile and least-privilege
+              delegated scopes. Use a Work IQ profile for Work IQ and a separate Microsoft Graph
+              profile for Graph. Secrets belong to the desktop backend and the OS credential store.
             </p>
           </div>
           {!draft ? (
@@ -349,9 +364,9 @@ export function ConnectionsPage() {
           <div className="callout callout--info connection-browser-note">
             <Info20Regular aria-hidden="true" />
             <span>
-              <strong>Browser preview.</strong> You can create and edit profile metadata here, but Microsoft sign-in,
-              OS keychain storage, and Work IQ CLI detection are available only in the desktop app. The browser preview
-              remains an offline demo.
+              <strong>Browser preview.</strong> You can create and edit profile metadata here, but
+              Microsoft sign-in, OS keychain storage, and Work IQ CLI detection are available only
+              in the desktop app. The browser preview remains an offline demo.
             </span>
           </div>
         ) : null}
@@ -363,9 +378,9 @@ export function ConnectionsPage() {
             </div>
             <h2>Connect a Microsoft 365 tenant</h2>
             <p>
-              Work IQ Studio uses your own Entra ID public-client app registration. Create a profile with its client ID
-              and tenant, choose only the permissions you need, and sign in through your system browser. No client
-              secret is ever stored.
+              Work IQ Studio uses your own Entra ID public-client app registration. Create a profile
+              with its client ID and tenant, choose only the permissions you need, and sign in
+              through your system browser. No client secret is ever stored.
             </p>
             <div className="empty-actions">
               <Button appearance="primary" icon={<Add20Regular />} onClick={startNew}>
@@ -373,14 +388,20 @@ export function ConnectionsPage() {
               </Button>
               <Button
                 appearance="secondary"
-                onClick={() => openExternalUrl('https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/enable-work-iq')}
+                onClick={() =>
+                  openExternalUrl(
+                    'https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/enable-work-iq',
+                  )
+                }
               >
                 Tenant setup guide
               </Button>
             </div>
           </div>
         ) : (
-          <div className={`connections-layout${profiles.length === 0 ? ' connections-layout--single' : ''}`}>
+          <div
+            className={`connections-layout${profiles.length === 0 ? ' connections-layout--single' : ''}`}
+          >
             {profiles.length > 0 ? (
               <aside className="connection-list" aria-label="Connection profiles">
                 <div className="list-section-label">Profiles · {profiles.length}</div>
@@ -401,11 +422,15 @@ export function ConnectionsPage() {
                     <span className="connection-item__main">
                       <span className="connection-item__name">{profile.name}</span>
                       <span className="connection-item__meta">
-                        {profile.tenant || 'tenant not set'} · {profileCapabilities(profile.scopes).workIqMcp ? 'Work IQ' : 'Graph'}
+                        {profile.tenant || 'tenant not set'} ·{' '}
+                        {profileCapabilities(profile.scopes).workIqMcp ? 'Work IQ' : 'Graph'}
                       </span>
                     </span>
                     {profileProblem(profile) ? (
-                      <span className="connection-item__incomplete" title={profileProblem(profile) ?? undefined}>
+                      <span
+                        className="connection-item__incomplete"
+                        title={profileProblem(profile) ?? undefined}
+                      >
                         incomplete
                       </span>
                     ) : null}
@@ -437,14 +462,19 @@ export function ConnectionsPage() {
                       <div className="detail-kicker">Microsoft Entra ID · public client · PKCE</div>
                       <h2>{selected.name}</h2>
                       <p className="detail-sub">
-                        {selected.tenant} · client <code>{selected.clientId || 'not configured'}</code>
+                        {selected.tenant} · client{' '}
+                        <code>{selected.clientId || 'not configured'}</code>
                       </p>
                     </div>
                     <div className="detail-actions">
                       <Button appearance="secondary" onClick={() => startEdit(selected)}>
                         Edit profile
                       </Button>
-                      <Button appearance="subtle" icon={<Delete20Regular />} onClick={() => setDeleteTarget(selected)}>
+                      <Button
+                        appearance="subtle"
+                        icon={<Delete20Regular />}
+                        onClick={() => setDeleteTarget(selected)}
+                      >
                         Delete
                       </Button>
                     </div>
@@ -473,21 +503,35 @@ export function ConnectionsPage() {
                             appearance="primary"
                             icon={<Play16Filled />}
                             onClick={() => void signIn(selected)}
-                            disabled={!isDesktop || !!selectedProblem || selectedStatus?.state === 'authenticated'}
+                            disabled={
+                              !isDesktop ||
+                              !!selectedProblem ||
+                              selectedStatus?.state === 'authenticated'
+                            }
                             title={
                               !isDesktop
                                 ? 'Sign-in is available in the desktop app'
-                                : selectedProblem ?? (selectedStatus?.state === 'authenticated' ? 'Already signed in' : 'Open the system browser for PKCE sign-in')
+                                : (selectedProblem ??
+                                  (selectedStatus?.state === 'authenticated'
+                                    ? 'Already signed in'
+                                    : 'Open the system browser for PKCE sign-in'))
                             }
                           >
-                            {selectedStatus?.state === 'authenticated' ? 'Signed in' : 'Sign in with Microsoft'}
+                            {selectedStatus?.state === 'authenticated'
+                              ? 'Signed in'
+                              : 'Sign in with Microsoft'}
                           </Button>
                         )}
                         <Button
                           appearance="secondary"
                           icon={<ArrowClockwise20Regular />}
                           onClick={() => void refreshStatus(selected)}
-                          disabled={!isDesktop || !!selectedProblem || checking[selected.id] || signInBusy === selected.id}
+                          disabled={
+                            !isDesktop ||
+                            !!selectedProblem ||
+                            checking[selected.id] ||
+                            signInBusy === selected.id
+                          }
                         >
                           {checking[selected.id] ? 'Checking…' : 'Check session'}
                         </Button>
@@ -501,18 +545,19 @@ export function ConnectionsPage() {
 
                     {!isDesktop ? (
                       <p className="connection-help">
-                        Sign-in, session checks and the OS credential store are available in the desktop app. This
-                        browser preview keeps profile metadata locally.
+                        Sign-in, session checks and the OS credential store are available in the
+                        desktop app. This browser preview keeps profile metadata locally.
                       </p>
                     ) : null}
 
                     {signInBusy === selected.id ? (
                       <div className="callout callout--info">
                         <span>
-                          <strong>Waiting for your system browser…</strong> Complete sign-in with Microsoft. The backend
-                          waits on a loopback callback, validates OAuth state, exchanges the code with PKCE S256 and stores
-                          only the refresh credential in the OS credential store. If the browser did not open, cancel and
-                          try again.
+                          <strong>Waiting for your system browser…</strong> Complete sign-in with
+                          Microsoft. The backend waits on a loopback callback, validates OAuth
+                          state, exchanges the code with PKCE S256 and stores only the refresh
+                          credential in the OS credential store. If the browser did not open, cancel
+                          and try again.
                         </span>
                       </div>
                     ) : null}
@@ -528,21 +573,24 @@ export function ConnectionsPage() {
                       <div className="callout callout--warning">
                         <Warning20Regular aria-hidden="true" />
                         <span>
-                          <strong>Profile is incomplete.</strong> {selectedProblem} Choose <em>Edit profile</em> to fix it
-                          before signing in.
+                          <strong>Profile is incomplete.</strong> {selectedProblem} Choose{' '}
+                          <em>Edit profile</em> to fix it before signing in.
                         </span>
                       </div>
                     ) : null}
 
                     {!selectedStatus && isDesktop && !selectedProblem ? (
                       <p className="connection-help">
-                        No session status has been retrieved yet. <strong>Check session</strong> silently refreshes an
-                        existing OS-keychain credential if one exists; otherwise it reports “Not signed in”.
+                        No session status has been retrieved yet. <strong>Check session</strong>{' '}
+                        silently refreshes an existing OS-keychain credential if one exists;
+                        otherwise it reports “Not signed in”.
                       </p>
                     ) : null}
 
                     {selectedStatus?.message ? (
-                      <div className={`callout ${selectedStatus.state === 'error' ? 'callout--warning' : 'callout--info'}`}>
+                      <div
+                        className={`callout ${selectedStatus.state === 'error' ? 'callout--warning' : 'callout--info'}`}
+                      >
                         {selectedStatus.state === 'error' ? (
                           <Warning20Regular aria-hidden="true" />
                         ) : (
@@ -562,7 +610,8 @@ export function ConnectionsPage() {
                                 selectedStatus.account?.username ||
                                 'Microsoft account'}
                             </strong>
-                            {selectedStatus.account?.username && selectedStatus.account.displayName ? (
+                            {selectedStatus.account?.username &&
+                            selectedStatus.account.displayName ? (
                               <small>{selectedStatus.account.username}</small>
                             ) : null}
                           </div>
@@ -574,18 +623,33 @@ export function ConnectionsPage() {
                             <span>Access token expiry</span>
                             <strong>{expiryLabel(selectedStatus.expiresAt)}</strong>
                             {selectedStatus.expiresAt ? (
-                              <small>{formatDateTime(new Date(selectedStatus.expiresAt * 1000).toISOString())}</small>
+                              <small>
+                                {formatDateTime(
+                                  new Date(selectedStatus.expiresAt * 1000).toISOString(),
+                                )}
+                              </small>
                             ) : null}
                           </div>
                           <div>
                             <span>Refresh credential</span>
-                            <strong>{selectedStatus.hasRefreshToken ? 'Stored in OS credential store' : 'None reported'}</strong>
-                            <small>Access and refresh tokens are never displayed in this webview.</small>
+                            <strong>
+                              {selectedStatus.hasRefreshToken
+                                ? 'Stored in OS credential store'
+                                : 'None reported'}
+                            </strong>
+                            <small>
+                              Access and refresh tokens are never displayed in this webview.
+                            </small>
                           </div>
                         </div>
                         <div className="scope-chip-row" aria-label="Granted scopes">
                           {selectedStatus.scopes
-                            .filter((scope) => !['openid', 'profile', 'offline_access'].includes(shortScope(scope)))
+                            .filter(
+                              (scope) =>
+                                !['openid', 'profile', 'offline_access'].includes(
+                                  shortScope(scope),
+                                ),
+                            )
                             .map((scope) => (
                               <span className="scope-chip" key={scope}>
                                 {shortScope(scope)}
@@ -603,7 +667,10 @@ export function ConnectionsPage() {
                     </div>
                     <div className="scope-chip-row" aria-label="Requested API permissions">
                       {ensureOidcScopes(selected.scopes)
-                        .filter((scope) => !['openid', 'profile', 'offline_access'].includes(shortScope(scope)))
+                        .filter(
+                          (scope) =>
+                            !['openid', 'profile', 'offline_access'].includes(shortScope(scope)),
+                        )
                         .map((scope) => (
                           <span className="scope-chip" key={scope} title={scope}>
                             {shortScope(scope)}
@@ -611,18 +678,31 @@ export function ConnectionsPage() {
                         ))}
                     </div>
                     <p className="field-help">
-                      Sign-in adds <code>openid</code>, <code>profile</code> and <code>offline_access</code>{' '}
-                      automatically. Only the API permissions above are requested for this profile’s single resource.
+                      Sign-in adds <code>openid</code>, <code>profile</code> and{' '}
+                      <code>offline_access</code> automatically. Only the API permissions above are
+                      requested for this profile’s single resource.
                     </p>
                     <div className="capability-grid">
-                      <CapabilityRow label="Work IQ MCP read" available={capabilities?.workIqRead ?? false} note="WorkIQ.Read" />
+                      <CapabilityRow
+                        label="Work IQ MCP read"
+                        available={capabilities?.workIqRead ?? false}
+                        note="WorkIQ.Read"
+                      />
                       <CapabilityRow
                         label="Ask, retrieval, A2A and REST chat"
                         available={capabilities?.workIqAsk ?? false}
                         note="WorkIQAgent.Ask · admin consent · broader grant"
                       />
-                      <CapabilityRow label="Work IQ writes / actions" available={capabilities?.workIqAct ?? false} note="WorkIQ.Act · still gated by read-only mode and per-call approval" />
-                      <CapabilityRow label="Microsoft Graph profile" available={capabilities?.graph ?? false} note="User.Read" />
+                      <CapabilityRow
+                        label="Work IQ writes / actions"
+                        available={capabilities?.workIqAct ?? false}
+                        note="WorkIQ.Act · still gated by read-only mode and per-call approval"
+                      />
+                      <CapabilityRow
+                        label="Microsoft Graph profile"
+                        available={capabilities?.graph ?? false}
+                        note="User.Read"
+                      />
                       <CapabilityRow
                         label="Copilot Retrieval (Graph)"
                         available={capabilities?.copilotRetrieval ?? false}
@@ -630,9 +710,10 @@ export function ConnectionsPage() {
                       />
                     </div>
                     <p className="field-help">
-                      These capabilities reflect the scopes you configured, not a guarantee that the tenant has enabled
-                      Work IQ, granted consent, assigned billing, or that a particular server exposes the tools. Discover
-                      the live catalog before relying on a capability.
+                      These capabilities reflect the scopes you configured, not a guarantee that the
+                      tenant has enabled Work IQ, granted consent, assigned billing, or that a
+                      particular server exposes the tools. Discover the live catalog before relying
+                      on a capability.
                     </p>
                   </section>
 
@@ -644,48 +725,61 @@ export function ConnectionsPage() {
                     <div className="guide-grid">
                       <div className="guide-step">
                         <div className="guide-step__head">
-                          <span className="guide-step__number" aria-hidden="true">1</span>
+                          <span className="guide-step__number" aria-hidden="true">
+                            1
+                          </span>
                           <h4>Register a public client</h4>
                         </div>
                         <p>
-                          In Microsoft Entra admin center, create an app registration that supports the account type you
-                          need. Under <strong>Authentication</strong>, add the <em>Mobile and desktop applications</em>{' '}
-                          platform and a redirect URI of exactly <code>http://localhost</code>. Microsoft ignores the
-                          loopback port for native apps, so Studio can bind a free port. Do not enable client secrets.
+                          In Microsoft Entra admin center, create an app registration that supports
+                          the account type you need. Under <strong>Authentication</strong>, add the{' '}
+                          <em>Mobile and desktop applications</em> platform and a redirect URI of
+                          exactly <code>http://localhost</code>. Microsoft ignores the loopback port
+                          for native apps, so Studio can bind a free port. Do not enable client
+                          secrets.
                         </p>
                       </div>
                       <div className="guide-step">
                         <div className="guide-step__head">
-                          <span className="guide-step__number" aria-hidden="true">2</span>
+                          <span className="guide-step__number" aria-hidden="true">
+                            2
+                          </span>
                           <h4>Add delegated Work IQ permissions</h4>
                         </div>
                         <p>
-                          Add only what this profile needs: <code>WorkIQ.Read</code> for read-only MCP tools,{' '}
-                          <code>WorkIQAgent.Ask</code> for ask/retrieve/A2A/REST, and <code>WorkIQ.Act</code> for writes.
-                          Work IQ has its own application ID URI and does not use Graph scopes. All three require tenant
-                          administrator consent.
+                          Add only what this profile needs: <code>WorkIQ.Read</code> for read-only
+                          MCP tools, <code>WorkIQAgent.Ask</code> for ask/retrieve/A2A/REST, and{' '}
+                          <code>WorkIQ.Act</code> for writes. Work IQ has its own application ID URI
+                          and does not use Graph scopes. All three require tenant administrator
+                          consent.
                         </p>
                       </div>
                       <div className="guide-step">
                         <div className="guide-step__head">
-                          <span className="guide-step__number" aria-hidden="true">3</span>
+                          <span className="guide-step__number" aria-hidden="true">
+                            3
+                          </span>
                           <h4>Enable the tenant and billing</h4>
                         </div>
                         <p>
-                          Work IQ requires tenant enablement and usage-based billing through Copilot Studio/Copilot
-                          Credits. A Microsoft 365 Copilot license may also be required depending on the scenario and
-                          source. Work IQ Studio cannot provision billing, grant consent or create app registrations.
+                          Work IQ requires tenant enablement and usage-based billing through Copilot
+                          Studio/Copilot Credits. A Microsoft 365 Copilot license may also be
+                          required depending on the scenario and source. Work IQ Studio cannot
+                          provision billing, grant consent or create app registrations.
                         </p>
                       </div>
                       <div className="guide-step">
                         <div className="guide-step__head">
-                          <span className="guide-step__number" aria-hidden="true">4</span>
+                          <span className="guide-step__number" aria-hidden="true">
+                            4
+                          </span>
                           <h4>Return and sign in</h4>
                         </div>
                         <p>
-                          Paste the <strong>Application (client) ID</strong> and tenant ID or verified domain above.
-                          Sign-in uses the system browser and authorization code + PKCE (S256), never an embedded
-                          webview or a client secret. Each profile caches its own token per audience.
+                          Paste the <strong>Application (client) ID</strong> and tenant ID or
+                          verified domain above. Sign-in uses the system browser and authorization
+                          code + PKCE (S256), never an embedded webview or a client secret. Each
+                          profile caches its own token per audience.
                         </p>
                       </div>
                     </div>
@@ -693,19 +787,31 @@ export function ConnectionsPage() {
                       <Button
                         appearance="secondary"
                         icon={<Info20Regular />}
-                        onClick={() => openExternalUrl('https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/enable-work-iq')}
+                        onClick={() =>
+                          openExternalUrl(
+                            'https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/enable-work-iq',
+                          )
+                        }
                       >
                         Enable Work IQ for your tenant
                       </Button>
                       <Button
                         appearance="secondary"
-                        onClick={() => openExternalUrl('https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/permissions')}
+                        onClick={() =>
+                          openExternalUrl(
+                            'https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/permissions',
+                          )
+                        }
                       >
                         Work IQ permissions reference
                       </Button>
                       <Button
                         appearance="secondary"
-                        onClick={() => openExternalUrl('https://learn.microsoft.com/en-us/entra/identity-platform/scenario-desktop-app-registration')}
+                        onClick={() =>
+                          openExternalUrl(
+                            'https://learn.microsoft.com/en-us/entra/identity-platform/scenario-desktop-app-registration',
+                          )
+                        }
                       >
                         Entra desktop app registration
                       </Button>
@@ -715,7 +821,9 @@ export function ConnectionsPage() {
               ) : (
                 <div className="pane-empty pane-empty--roomy">
                   <strong>Select or create a connection profile</strong>
-                  <p>Profile metadata stays local. Sign-in tokens live only in the desktop backend.</p>
+                  <p>
+                    Profile metadata stays local. Sign-in tokens live only in the desktop backend.
+                  </p>
                 </div>
               )}
             </section>
@@ -730,17 +838,21 @@ export function ConnectionsPage() {
           <div className="cli-card">
             <div>
               <p>
-                Work IQ also ships as a local CLI and MCP stdio server. Studio does not install, update or accept its
-                EULA automatically. You can detect an existing <code>workiq</code> executable with{' '}
-                <code>workiq version</code>.
+                Work IQ also ships as a local CLI and MCP stdio server. Studio does not install,
+                update or accept its EULA automatically. You can detect an existing{' '}
+                <code>workiq</code> executable with <code>workiq version</code>.
               </p>
               {cliState ? (
-                <div className={`callout ${cliState.found ? 'callout--info' : 'callout--subtle'}`} role="status">
+                <div
+                  className={`callout ${cliState.found ? 'callout--info' : 'callout--subtle'}`}
+                  role="status"
+                >
                   <strong>{cliState.found ? 'CLI found' : 'CLI not detected'}</strong>
                   {cliState.version ? (
                     <>
                       {' '}
-                      · <code>{cliState.version}</code> · <code>{cliState.executable ?? 'workiq'}</code>
+                      · <code>{cliState.version}</code> ·{' '}
+                      <code>{cliState.executable ?? 'workiq'}</code>
                     </>
                   ) : null}
                   {cliState.message ? <div>{cliState.message}</div> : null}
@@ -776,10 +888,21 @@ export function ConnectionsPage() {
   );
 }
 
-function CapabilityRow({ label, available, note }: { label: string; available: boolean; note: string }) {
+function CapabilityRow({
+  label,
+  available,
+  note,
+}: {
+  label: string;
+  available: boolean;
+  note: string;
+}) {
   return (
     <div className={`capability-row${available ? ' capability-row--available' : ''}`}>
-      <span className={`capability-mark${available ? ' capability-mark--on' : ''}`} aria-hidden="true">
+      <span
+        className={`capability-mark${available ? ' capability-mark--on' : ''}`}
+        aria-hidden="true"
+      >
         {available ? <CheckmarkCircle20Regular /> : <span />}
       </span>
       <span className="capability-row__text">
@@ -831,7 +954,9 @@ function ConnectionForm({
         <div>
           <div className="detail-kicker">{isNew ? 'New profile' : 'Edit profile'}</div>
           <h2>{isNew ? 'New Microsoft 365 connection' : draft.name || 'Connection profile'}</h2>
-          <p className="detail-sub">Only metadata is saved here. No secret or access token goes into this form.</p>
+          <p className="detail-sub">
+            Only metadata is saved here. No secret or access token goes into this form.
+          </p>
         </div>
         <div className="detail-actions">
           <Button appearance="secondary" onClick={onCancel}>
@@ -875,10 +1000,10 @@ function ConnectionForm({
             spellCheck={false}
           />
           <p className="field-help">
-            Use your home tenant ID or verified domain for Work IQ and single-tenant app registrations.{' '}
-            <code>common</code>, <code>organizations</code> and <code>consumers</code> are authority aliases;{' '}
-            <code>common</code> only works for multi-tenant app registrations. Multitenant personal accounts cannot use
-            Work IQ.
+            Use your home tenant ID or verified domain for Work IQ and single-tenant app
+            registrations. <code>common</code>, <code>organizations</code> and{' '}
+            <code>consumers</code> are authority aliases; <code>common</code> only works for
+            multi-tenant app registrations. Multitenant personal accounts cannot use Work IQ.
           </p>
         </div>
         <div className="form-field">
@@ -893,8 +1018,9 @@ function ConnectionForm({
             spellCheck={false}
           />
           <p className="field-help">
-            From your Entra app registration. Studio supplements the scopes below with <code>openid</code>,{' '}
-            <code>profile</code> and <code>offline_access</code> for sign-in and refresh.
+            From your Entra app registration. Studio supplements the scopes below with{' '}
+            <code>openid</code>, <code>profile</code> and <code>offline_access</code> for sign-in
+            and refresh.
           </p>
         </div>
       </div>
@@ -915,13 +1041,13 @@ function ConnectionForm({
           </strong>
         </div>
         <p className="field-help scope-resource-help">
-          An access token has one audience, so a token request may contain scopes for only one resource. Create a
-          separate profile to use the other resource. To switch this profile, clear its current resource scopes first;
-          the other resource’s checkboxes are disabled until then.
+          An access token has one audience, so a token request may contain scopes for only one
+          resource. Create a separate profile to use the other resource. To switch this profile,
+          clear its current resource scopes first; the other resource’s checkboxes are disabled
+          until then.
         </p>
         {resourceGroups.map((group) => {
-          const blockedByOtherResource =
-            selectedResource !== null && selectedResource !== group.id;
+          const blockedByOtherResource = selectedResource !== null && selectedResource !== group.id;
           return (
             <div className="scope-group" key={group.id}>
               <div className="scope-group__head">
@@ -930,8 +1056,9 @@ function ConnectionForm({
               </div>
               {blockedByOtherResource ? (
                 <p className="field-help">
-                  Unavailable while this profile targets {selectedResource === 'workiq' ? 'Work IQ' : 'Microsoft Graph'}.
-                  Clear that resource’s scopes to switch.
+                  Unavailable while this profile targets{' '}
+                  {selectedResource === 'workiq' ? 'Work IQ' : 'Microsoft Graph'}. Clear that
+                  resource’s scopes to switch.
                 </p>
               ) : null}
               {group.options.map((option) => {
@@ -966,18 +1093,20 @@ function ConnectionForm({
           );
         })}
         <p className="field-help">
-          Work IQ permissions are not Microsoft Graph permissions. Requesting <code>WorkIQAgent.Ask</code> can include
-          write access available to agents. Graph scopes such as <code>Files.Read.All</code> and{' '}
-          <code>Sites.Read.All</code> grant broad read access. Studio’s local read-only mode and per-call approval gates
-          are additional safeguards, not a replacement for least-privilege app registration and tenant policy.
+          Work IQ permissions are not Microsoft Graph permissions. Requesting{' '}
+          <code>WorkIQAgent.Ask</code> can include write access available to agents. Graph scopes
+          such as <code>Files.Read.All</code> and <code>Sites.Read.All</code> grant broad read
+          access. Studio’s local read-only mode and per-call approval gates are additional
+          safeguards, not a replacement for least-privilege app registration and tenant policy.
         </p>
       </section>
 
       <div className="form-footnote">
         <Info20Regular aria-hidden="true" />
         <span>
-          Access and refresh tokens are held only in the Rust backend. The refresh credential is stored using the OS
-          keychain (macOS Keychain, Windows Credential Manager, freedesktop Secret Service). No client secret is used.
+          Access and refresh tokens are held only in the Rust backend. The refresh credential is
+          stored using the OS keychain (macOS Keychain, Windows Credential Manager, freedesktop
+          Secret Service). No client secret is used.
         </span>
       </div>
     </div>

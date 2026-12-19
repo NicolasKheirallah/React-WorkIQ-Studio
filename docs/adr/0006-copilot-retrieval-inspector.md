@@ -36,7 +36,7 @@ The environment has no tenant, consented Entra app registration or billing, so a
 
 ## Live probe update — 2026-12-19
 
-After the initial decision, a live probe using a delegated Graph-audience token from Microsoft Graph Explorer (signed-in Avarante tenant; no Studio app registration was created) reached the exact endpoint with a valid body and returned HTTP 403 `Forbidden` — `Authorization Failed - User does not have valid license` (request ID `5e9072c1-5741-44b7-9a11-610cd2796077` via the Rust client; a separate Graph Explorer request returned the same message). The Rust mapping produced `graph_forbidden`, `retryable=false`. This validates the live transport and 403 mapping but not a successful retrieval; the account/tenant lacks the licence/entitlement required by the API. See [Phase 4 report](../reports/phase-4-retrieval.md). No token is stored in the repository.
+After the initial decision, a live probe using a delegated Graph-audience token from Microsoft Graph Explorer (a signed-in test tenant; no Studio app registration was created) reached the exact endpoint with a valid body and returned HTTP 403 `Forbidden` — `Authorization Failed - User does not have valid license` (request ID `5e9072c1-5741-44b7-9a11-610cd2796077` via the Rust client; a separate Graph Explorer request returned the same message). The Rust mapping produced `graph_forbidden`, `retryable=false`. This validates the live transport and 403 mapping but not a successful retrieval; the account/tenant lacks the licence/entitlement required by the API. See [Phase 4 report](../reports/phase-4-retrieval.md). No token is stored in the repository.
 
 ## Sources
 

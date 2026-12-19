@@ -8,7 +8,9 @@ const reply = (id, result) => {
   process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, result }) + '\n');
 };
 const error = (id, code, message, data) => {
-  process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, error: { code, message, data } }) + '\n');
+  process.stdout.write(
+    JSON.stringify({ jsonrpc: '2.0', id, error: { code, message, data } }) + '\n',
+  );
 };
 
 rl.on('line', (line) => {
@@ -25,7 +27,9 @@ rl.on('line', (line) => {
       resultType: 'complete',
       supportedVersions: [MODERN],
       capabilities: { tools: {} },
-      _meta: { 'io.modelcontextprotocol/serverInfo': { name: 'stdio-modern-fixture', version: '1.0.0' } },
+      _meta: {
+        'io.modelcontextprotocol/serverInfo': { name: 'stdio-modern-fixture', version: '1.0.0' },
+      },
     });
     return;
   }

@@ -97,11 +97,9 @@ export function RetrievalPage() {
   const [error, setError] = useState<RunError | null>(null);
   const [view, setView] = useState<'results' | 'raw'>('results');
   // On phones the live-result limits start as one short, expandable caption.
-  // On desktop the full paragraph stays visible. The complete text is always
-  // in the DOM inside the disclosure.
-  const [limitsOpen, setLimitsOpen] = useState<boolean>(() =>
-    typeof window === 'undefined' ? true : !window.matchMedia('(max-width: 600px)').matches,
-  );
+  // Closed by default so the question leads the page. The summary line stays visible and
+  // the complete text is always in the DOM inside the disclosure.
+  const [limitsOpen, setLimitsOpen] = useState(false);
 
   const isDesktop = isTauriRuntime();
   const graphProfiles = profiles.filter(readyGraphProfile);

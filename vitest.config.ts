@@ -6,7 +6,9 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@workiq-studio/core': fileURLToPath(new URL('./packages/core/src/index.ts', import.meta.url)),
+      '@workiq-studio/core': fileURLToPath(
+        new URL('./packages/core/src/index.ts', import.meta.url),
+      ),
       '@': fileURLToPath(new URL('./apps/desktop/src', import.meta.url)),
     },
   },

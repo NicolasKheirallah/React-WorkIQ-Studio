@@ -33,10 +33,16 @@ function validSavedRequest(raw: unknown): SavedRequest | null {
   const candidate = raw as Record<string, unknown>;
   if (typeof candidate.name !== 'string' || !candidate.name.trim()) return null;
   if (typeof candidate.toolName !== 'string' || !candidate.toolName.trim()) return null;
-  if (!candidate.arguments || typeof candidate.arguments !== 'object' || Array.isArray(candidate.arguments)) return null;
+  if (
+    !candidate.arguments ||
+    typeof candidate.arguments !== 'object' ||
+    Array.isArray(candidate.arguments)
+  )
+    return null;
   const transport = candidate.transportKind;
   if (transport !== 'demo' && transport !== 'http' && transport !== 'stdio') return null;
-  const createdAt = typeof candidate.createdAt === 'string' ? candidate.createdAt : new Date().toISOString();
+  const createdAt =
+    typeof candidate.createdAt === 'string' ? candidate.createdAt : new Date().toISOString();
   return {
     id: newId('request'),
     name: candidate.name.slice(0, 90),
@@ -44,12 +50,17 @@ function validSavedRequest(raw: unknown): SavedRequest | null {
     createdAt,
     transportKind: transport,
     arguments: redactValue(candidate.arguments) as Record<string, unknown>,
-    ...(typeof candidate.endpoint === 'string' && candidate.endpoint.startsWith('https://') ? { endpoint: candidate.endpoint } : {}),
+    ...(typeof candidate.endpoint === 'string' && candidate.endpoint.startsWith('https://')
+      ? { endpoint: candidate.endpoint }
+      : {}),
     ...(typeof candidate.command === 'string' ? { command: candidate.command.slice(0, 500) } : {}),
-    ...(Array.isArray(candidate.args) && candidate.args.every((arg): arg is string => typeof arg === 'string')
+    ...(Array.isArray(candidate.args) &&
+    candidate.args.every((arg): arg is string => typeof arg === 'string')
       ? { args: (candidate.args as string[]).slice(0, 100) }
       : {}),
-    ...(typeof candidate.notes === 'string' && candidate.notes.trim() ? { notes: candidate.notes.slice(0, 500) } : {}),
+    ...(typeof candidate.notes === 'string' && candidate.notes.trim()
+      ? { notes: candidate.notes.slice(0, 500) }
+      : {}),
   };
 }
 
@@ -70,7 +81,9 @@ export function CollectionsPage() {
     const needle = query.trim().toLowerCase();
     if (!needle) return requests;
     return requests.filter((request) =>
-      `${request.name} ${request.toolName} ${request.notes ?? ''} ${request.transportKind}`.toLowerCase().includes(needle),
+      `${request.name} ${request.toolName} ${request.notes ?? ''} ${request.transportKind}`
+        .toLowerCase()
+        .includes(needle),
     );
   }, [query, requests]);
 
@@ -96,7 +109,9 @@ export function CollectionsPage() {
   };
 
   const copyRequest = async (request: SavedRequest) => {
-    const ok = await copyText(JSON.stringify(sanitizeForExport(request, { redactEmails }).value, null, 2));
+    const ok = await copyText(
+      JSON.stringify(sanitizeForExport(request, { redactEmails }).value, null, 2),
+    );
     addToast(
       ok
         ? { tone: 'success', title: 'Saved request copied' }
@@ -110,7 +125,9 @@ export function CollectionsPage() {
     if (!file) return;
     setImportError(null);
     if (file.size > 2 * 1024 * 1024) {
-      setImportError('Import is limited to 2 MB so a malformed collection cannot exhaust local storage.');
+      setImportError(
+        'Import is limited to 2 MB so a malformed collection cannot exhaust local storage.',
+      );
       return;
     }
     try {
@@ -118,19 +135,28 @@ export function CollectionsPage() {
       const parsed: unknown = JSON.parse(text);
       const list: unknown[] = Array.isArray(parsed)
         ? parsed
-        : parsed && typeof parsed === 'object' && Array.isArray((parsed as { requests?: unknown }).requests)
+        : parsed &&
+            typeof parsed === 'object' &&
+            Array.isArray((parsed as { requests?: unknown }).requests)
           ? ((parsed as { requests: unknown[] }).requests ?? [])
           : [];
-      const valid = list.map(validSavedRequest).filter((request): request is SavedRequest => request !== null);
+      const valid = list
+        .map(validSavedRequest)
+        .filter((request): request is SavedRequest => request !== null);
       if (valid.length === 0) {
-        setImportError('No valid saved requests were found. Expected a JSON array or an object with a “requests” array.');
+        setImportError(
+          'No valid saved requests were found. Expected a JSON array or an object with a “requests” array.',
+        );
         return;
       }
       for (const request of valid) await saveRequest(request);
       addToast({
         tone: 'success',
         title: `Imported ${valid.length} saved request${valid.length === 1 ? '' : 's'}`,
-        body: list.length > valid.length ? `${list.length - valid.length} entry${list.length - valid.length === 1 ? ' was' : 's were'} rejected as invalid.` : 'All entries were validated and redacted.',
+        body:
+          list.length > valid.length
+            ? `${list.length - valid.length} entry${list.length - valid.length === 1 ? ' was' : 's were'} rejected as invalid.`
+            : 'All entries were validated and redacted.',
       });
     } catch (error) {
       setImportError(
@@ -148,8 +174,8 @@ export function CollectionsPage() {
           <div>
             <h1>Collections</h1>
             <p className="page-subtitle">
-              Saved MCP requests with their transport hint and sanitized arguments. No credentials or tokens are stored
-              here.
+              Saved MCP requests with their transport hint and sanitized arguments. No credentials
+              or tokens are stored here.
             </p>
           </div>
           {requests.length > 0 ? (
@@ -191,9 +217,9 @@ export function CollectionsPage() {
             </div>
             <h2>No saved requests yet</h2>
             <p>
-              Run a tool in the MCP Playground and choose <strong>Save</strong>. Saved requests keep the tool name, JSON
-              arguments and transport hint on this machine. Import a collection exported from another machine when you
-              are ready.
+              Run a tool in the MCP Playground and choose <strong>Save</strong>. Saved requests keep
+              the tool name, JSON arguments and transport hint on this machine. Import a collection
+              exported from another machine when you are ready.
             </p>
             <div className="empty-actions">
               <Button appearance="primary" onClick={() => navigate('mcp')}>
@@ -216,9 +242,14 @@ export function CollectionsPage() {
                 className="wide-search"
               />
               <span className="collection-count">
-                {filtered.length} of {requests.length} saved request{requests.length === 1 ? '' : 's'}
+                {filtered.length} of {requests.length} saved request
+                {requests.length === 1 ? '' : 's'}
               </span>
-              <Button appearance="subtle" icon={<Delete20Regular />} onClick={() => setClearOpen(true)}>
+              <Button
+                appearance="subtle"
+                icon={<Delete20Regular />}
+                onClick={() => setClearOpen(true)}
+              >
                 Clear all
               </Button>
             </div>
@@ -238,7 +269,9 @@ export function CollectionsPage() {
                         <div className="saved-row__meta">
                           <code>{request.toolName}</code>
                           <span>{transportLabel(request.transportKind)}</span>
-                          <span title={formatDateTime(request.createdAt)}>saved {relativeTime(request.createdAt)}</span>
+                          <span title={formatDateTime(request.createdAt)}>
+                            saved {relativeTime(request.createdAt)}
+                          </span>
                         </div>
                         {request.notes ? <p className="saved-row__notes">{request.notes}</p> : null}
                       </div>
@@ -274,7 +307,11 @@ export function CollectionsPage() {
                       <div className="saved-row__detail-grid">
                         <div>
                           <div className="result-section__label">Arguments</div>
-                          <JsonView value={request.arguments} label={`Arguments for ${request.name}`} maxChars={40_000} />
+                          <JsonView
+                            value={request.arguments}
+                            label={`Arguments for ${request.name}`}
+                            maxChars={40_000}
+                          />
                         </div>
                         <dl className="mini-facts">
                           <dt>Transport</dt>

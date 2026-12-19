@@ -61,7 +61,12 @@ export function TracesPage() {
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return traces.filter((trace) => {
-      if (statusFilter === 'errors' && trace.response.status !== 'error' && trace.response.status !== 'tool_error' && trace.response.status !== 'cancelled') {
+      if (
+        statusFilter === 'errors' &&
+        trace.response.status !== 'error' &&
+        trace.response.status !== 'tool_error' &&
+        trace.response.status !== 'cancelled'
+      ) {
         return false;
       }
       if (statusFilter === 'success' && trace.response.status !== 'success') return false;
@@ -72,23 +77,27 @@ export function TracesPage() {
     });
   }, [query, statusFilter, traces]);
 
-  const selected =
-    filtered.find((trace) => trace.id === selectedId) ??
-    filtered[0] ??
-    null;
+  const selected = filtered.find((trace) => trace.id === selectedId) ?? filtered[0] ?? null;
 
-  const errorCount = traces.filter((trace) => ['error', 'tool_error'].includes(trace.response.status)).length;
+  const errorCount = traces.filter((trace) =>
+    ['error', 'tool_error'].includes(trace.response.status),
+  ).length;
   const syntheticCount = traces.filter((trace) => trace.synthetic).length;
 
   const exportTrace = async (trace: TraceRecord) => {
     const { value, masked } = sanitizeForExport(trace, { redactEmails });
     const text = JSON.stringify(value, null, 2);
-    downloadText(`workiq-trace-${slugify(trace.toolName ?? trace.operation)}-${trace.id.slice(-6)}.json`, text);
+    downloadText(
+      `workiq-trace-${slugify(trace.toolName ?? trace.operation)}-${trace.id.slice(-6)}.json`,
+      text,
+    );
     addToast({ tone: 'success', title: 'Trace exported', body: maskedSummary(masked) });
   };
 
   const copyTrace = async (trace: TraceRecord) => {
-    const ok = await copyText(JSON.stringify(sanitizeForExport(trace, { redactEmails }).value, null, 2));
+    const ok = await copyText(
+      JSON.stringify(sanitizeForExport(trace, { redactEmails }).value, null, 2),
+    );
     addToast(
       ok
         ? { tone: 'success', title: 'Trace JSON copied' }
@@ -103,7 +112,9 @@ export function TracesPage() {
           <header className="page-header">
             <div>
               <h1>Trace Inspector</h1>
-              <p className="page-subtitle">See exactly what the client observed — and nothing it could not observe.</p>
+              <p className="page-subtitle">
+                See exactly what the client observed — and nothing it could not observe.
+              </p>
             </div>
           </header>
           <div className="large-empty">
@@ -112,8 +123,9 @@ export function TracesPage() {
             </div>
             <h2>No local traces yet</h2>
             <p>
-              Run a tool in the MCP Playground to record its request, response metadata and client-observed timing here.
-              Traces stay on this machine, are redacted before storage and never include access tokens.
+              Run a tool in the MCP Playground to record its request, response metadata and
+              client-observed timing here. Traces stay on this machine, are redacted before storage
+              and never include access tokens.
             </p>
             <Button appearance="primary" onClick={() => navigate('mcp')}>
               Open MCP Playground
@@ -131,11 +143,16 @@ export function TracesPage() {
           <div>
             <h1>Trace Inspector</h1>
             <p className="page-subtitle">
-              Client-observed timings, sanitized arguments and responses. No fabricated server-internal spans.
+              Client-observed timings, sanitized arguments and responses. No fabricated
+              server-internal spans.
             </p>
           </div>
           <div className="page-actions">
-            <Button appearance="secondary" icon={<Delete20Regular />} onClick={() => setClearOpen(true)}>
+            <Button
+              appearance="secondary"
+              icon={<Delete20Regular />}
+              onClick={() => setClearOpen(true)}
+            >
               Clear all traces
             </Button>
           </div>
@@ -146,8 +163,8 @@ export function TracesPage() {
             <div className="trace-list-head">
               <h2>Local traces</h2>
               <span className="trace-list-summary">
-                {traces.length} stored · {errorCount} {errorCount === 1 ? 'error' : 'errors'} · {syntheticCount}{' '}
-                synthetic
+                {traces.length} stored · {errorCount} {errorCount === 1 ? 'error' : 'errors'} ·{' '}
+                {syntheticCount} synthetic
               </span>
             </div>
             <div className="list-toolbar">
@@ -186,11 +203,16 @@ export function TracesPage() {
                     aria-pressed={selected?.id === trace.id}
                     onClick={() => setSelectedId(trace.id)}
                   >
-                    <span className={`trace-dot trace-dot--${trace.response.status}`} aria-hidden="true" />
+                    <span
+                      className={`trace-dot trace-dot--${trace.response.status}`}
+                      aria-hidden="true"
+                    />
                     <span className="trace-row__body">
                       <span className="trace-row__title">
                         <code>{trace.toolName ?? trace.operation}</code>
-                        {trace.synthetic ? <span className="synthetic-pill synthetic-pill--small">Synthetic</span> : null}
+                        {trace.synthetic ? (
+                          <span className="synthetic-pill synthetic-pill--small">Synthetic</span>
+                        ) : null}
                       </span>
                       <span className="trace-row__meta">
                         {relativeTime(trace.timestamp)} · {trace.provider}
@@ -220,7 +242,9 @@ export function TracesPage() {
                       <span className="detail-stamp">
                         {selected.synthetic ? 'SYNTHETIC DEMO TRACE' : 'LIVE REQUEST TRACE'}
                       </span>
-                      <span className="detail-stamp__date">· {formatDateTime(selected.timestamp)}</span>
+                      <span className="detail-stamp__date">
+                        · {formatDateTime(selected.timestamp)}
+                      </span>
                     </div>
                     <h2>
                       <code>{selected.operation}</code>
@@ -230,13 +254,25 @@ export function TracesPage() {
                     </p>
                   </div>
                   <div className="detail-actions">
-                    <Button appearance="secondary" icon={<Copy20Regular />} onClick={() => void copyTrace(selected)}>
+                    <Button
+                      appearance="secondary"
+                      icon={<Copy20Regular />}
+                      onClick={() => void copyTrace(selected)}
+                    >
                       Copy JSON
                     </Button>
-                    <Button appearance="secondary" icon={<ArrowDownload20Regular />} onClick={() => void exportTrace(selected)}>
+                    <Button
+                      appearance="secondary"
+                      icon={<ArrowDownload20Regular />}
+                      onClick={() => void exportTrace(selected)}
+                    >
                       Export
                     </Button>
-                    <Button appearance="subtle" icon={<Delete20Regular />} onClick={() => setDeleteOpen(true)}>
+                    <Button
+                      appearance="subtle"
+                      icon={<Delete20Regular />}
+                      onClick={() => setDeleteOpen(true)}
+                    >
                       Delete
                     </Button>
                   </div>
@@ -285,9 +321,19 @@ export function TracesPage() {
                       </span>
                     </div>
                     <div className="policy-summary">
-                      <span className={`policy-chip policy-chip--${selected.policy.access}`}>{selected.policy.access}</span>
-                      <span>{selected.policy.readOnlyMode ? 'Read-only mode was on.' : 'Read-only mode was off.'}</span>
-                      <span>{selected.policy.approved ? 'The user approved this invocation once.' : 'No write approval was granted.'}</span>
+                      <span className={`policy-chip policy-chip--${selected.policy.access}`}>
+                        {selected.policy.access}
+                      </span>
+                      <span>
+                        {selected.policy.readOnlyMode
+                          ? 'Read-only mode was on.'
+                          : 'Read-only mode was off.'}
+                      </span>
+                      <span>
+                        {selected.policy.approved
+                          ? 'The user approved this invocation once.'
+                          : 'No write approval was granted.'}
+                      </span>
                     </div>
                   </section>
                 ) : null}
@@ -298,10 +344,22 @@ export function TracesPage() {
                     <span>Redacted before storage</span>
                   </div>
                   <div className="detail-subfacts">
-                    {selected.request.endpoint ? <span>Endpoint <code>{selected.request.endpoint}</code></span> : null}
-                    {selected.request.command ? <span>Command <code>{selected.request.command}</code></span> : null}
+                    {selected.request.endpoint ? (
+                      <span>
+                        Endpoint <code>{selected.request.endpoint}</code>
+                      </span>
+                    ) : null}
+                    {selected.request.command ? (
+                      <span>
+                        Command <code>{selected.request.command}</code>
+                      </span>
+                    ) : null}
                   </div>
-                  <JsonView value={selected.request.arguments} label="Trace request arguments" maxChars={120_000} />
+                  <JsonView
+                    value={selected.request.arguments}
+                    label="Trace request arguments"
+                    maxChars={120_000}
+                  />
                 </section>
 
                 <section className="detail-section">
@@ -309,17 +367,23 @@ export function TracesPage() {
                     <h3>Response</h3>
                     <span>Untrusted server data · credentials redacted</span>
                   </div>
-                  {selected.response.error ? <div className="trace-error-box">{selected.response.error}</div> : null}
+                  {selected.response.error ? (
+                    <div className="trace-error-box">{selected.response.error}</div>
+                  ) : null}
                   {selected.response.omitted ? (
                     <div className="callout callout--info">
                       <span>
-                        Response body was not persisted because “Persist response bodies” was off for this call. Metadata
-                        and timing were still recorded.
+                        Response body was not persisted because “Persist response bodies” was off
+                        for this call. Metadata and timing were still recorded.
                       </span>
                     </div>
                   ) : null}
                   {selected.response.result !== undefined ? (
-                    <JsonView value={selected.response.result} label="Trace response result" maxChars={200_000} />
+                    <JsonView
+                      value={selected.response.result}
+                      label="Trace response result"
+                      maxChars={200_000}
+                    />
                   ) : !selected.response.omitted && !selected.response.error ? (
                     <div className="pane-empty">No response body was recorded.</div>
                   ) : null}

@@ -60,7 +60,10 @@ export function truncateMiddle(value: string, max: number): string {
 }
 
 /** Pretty JSON that never throws on unusual values; returns null if serialization exceeds maxChars. */
-export function prettyJson(value: unknown, maxChars = 400_000): { text: string; truncated: boolean } {
+export function prettyJson(
+  value: unknown,
+  maxChars = 400_000,
+): { text: string; truncated: boolean } {
   let text: string;
   try {
     text = JSON.stringify(value, null, 2) ?? 'undefined';
@@ -74,7 +77,9 @@ export function prettyJson(value: unknown, maxChars = 400_000): { text: string; 
   };
 }
 
-export function parseJsonObject(text: string): { ok: true; value: unknown } | { ok: false; message: string } {
+export function parseJsonObject(
+  text: string,
+): { ok: true; value: unknown } | { ok: false; message: string } {
   try {
     return { ok: true, value: JSON.parse(text) as unknown };
   } catch (error) {

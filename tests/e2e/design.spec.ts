@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { expectNoAxeViolations, openPlayground } from './helpers';
 
-test('command palette keeps a single readable column and supports combobox keyboard semantics', async ({ page }) => {
+test('command palette keeps a single readable column and supports combobox keyboard semantics', async ({
+  page,
+}) => {
   await openPlayground(page);
   await expect(page.locator('.toast')).toHaveCount(0);
 
@@ -38,12 +40,14 @@ test('narrow windows reflow the workspace instead of clipping it', async ({ page
   await openPlayground(page);
   await expectNoAxeViolations(page, 'MCP Playground at 375px');
 
-  const panelBoxes = await page.locator('#catalog, #request, #response, #timeline').evaluateAll((nodes) =>
-    nodes.map((node) => {
-      const rect = node.getBoundingClientRect();
-      return { id: node.id, x: rect.x, y: rect.y, width: rect.width };
-    }),
-  );
+  const panelBoxes = await page
+    .locator('#catalog, #request, #response, #timeline')
+    .evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return { id: node.id, x: rect.x, y: rect.y, width: rect.width };
+      }),
+    );
   expect(panelBoxes.map((box) => box.id)).toEqual(['catalog', 'request', 'response', 'timeline']);
   const byId = new Map(panelBoxes.map((box) => [box.id, box]));
   expect(byId.get('catalog')!.y).toBeLessThan(byId.get('request')!.y);
@@ -62,7 +66,14 @@ test('narrow windows reflow the workspace instead of clipping it', async ({ page
   expect(overflow.document).toBeLessThanOrEqual(1);
   expect(overflow.scroller).toBeLessThanOrEqual(1);
 
-  for (const route of ['retrieval', 'traces', 'collections', 'connections', 'settings', 'roadmap']) {
+  for (const route of [
+    'retrieval',
+    'traces',
+    'collections',
+    'connections',
+    'settings',
+    'roadmap',
+  ]) {
     await page.goto(`/#/${route}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const widthDelta = await page.evaluate(() => {
@@ -77,7 +88,9 @@ test('narrow windows reflow the workspace instead of clipping it', async ({ page
   }
 });
 
-test('capability status filtering and local density preference are discoverable and persistent', async ({ page }) => {
+test('capability status filtering and local density preference are discoverable and persistent', async ({
+  page,
+}) => {
   await page.goto('/#/roadmap');
   await expect(page.getByRole('heading', { name: 'Capability map', level: 1 })).toBeVisible();
   await expectNoAxeViolations(page, 'Capability map with filters');
@@ -96,7 +109,10 @@ test('capability status filtering and local density preference are discoverable 
   await expect(page.locator('.app-shell')).toHaveAttribute('data-density', 'compact');
   await page.reload();
   await expect(page.locator('.app-shell')).toHaveAttribute('data-density', 'compact');
-  await expect(page.getByRole('button', { name: 'Compact', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Compact', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.getByRole('button', { name: 'Comfortable', exact: true }).click();
   await expect(page.locator('.app-shell')).toHaveAttribute('data-density', 'comfortable');
 });

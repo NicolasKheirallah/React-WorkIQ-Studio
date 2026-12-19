@@ -20,7 +20,12 @@ vi.mock('@/lib/ipc', async (importOriginal) => {
 async function openStdioForm() {
   const user = userEvent.setup();
   render(
-    <ConnectionDialog open onOpenChange={() => {}} currentConnection={null} onConnected={() => {}} />,
+    <ConnectionDialog
+      open
+      onOpenChange={() => {}}
+      currentConnection={null}
+      onConnected={() => {}}
+    />,
   );
   await user.click(screen.getByRole('button', { name: /Local MCP · stdio process/ }));
   return { user, trust: screen.getByRole('checkbox', { name: /I trust this command/ }) };
@@ -40,7 +45,9 @@ describe('ConnectionDialog local command', () => {
 
   it('scrolls a connection error into view', async () => {
     const scrolled: Element[] = [];
-    vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (this: HTMLElement) {
+    vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (
+      this: HTMLElement,
+    ) {
       scrolled.push(this);
     });
     const { user, trust } = await openStdioForm();

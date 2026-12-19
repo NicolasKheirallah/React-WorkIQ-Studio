@@ -12,7 +12,9 @@ describe('release WebView configuration', () => {
 
   it('allows scripts and connections from the app itself only', () => {
     const csp: string = read('tauri.conf.json').app.security.csp;
-    const directives = new Map(csp.split(';').map((part) => [part.trim().split(' ')[0], part.trim()]));
+    const directives = new Map(
+      csp.split(';').map((part) => [part.trim().split(' ')[0], part.trim()]),
+    );
     expect(directives.get('script-src')).toBe("script-src 'self'");
     expect(directives.get('object-src')).toBe("object-src 'none'");
     expect(directives.get('connect-src')).toBe("connect-src 'self' ipc: http://ipc.localhost");

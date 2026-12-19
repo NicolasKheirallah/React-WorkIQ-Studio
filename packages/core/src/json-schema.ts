@@ -101,7 +101,8 @@ function resolveRef(ref: string, root: JsonSchema): JsonSchema | undefined {
 }
 
 function typesOf(schema: JsonSchema): string[] {
-  if (Array.isArray(schema.type)) return schema.type.filter((value): value is string => typeof value === 'string');
+  if (Array.isArray(schema.type))
+    return schema.type.filter((value): value is string => typeof value === 'string');
   if (typeof schema.type === 'string') return [schema.type];
   return [];
 }
@@ -171,11 +172,15 @@ function validateNode(
   }
   if (Array.isArray(schema.anyOf) && schema.anyOf.length > 0) {
     const matches = schema.anyOf.filter((part) => checkValidity(part, value, root, depth + 1));
-    if (matches.length === 0) errors.push({ path, message: 'Value does not match any allowed schema' });
+    if (matches.length === 0)
+      errors.push({ path, message: 'Value does not match any allowed schema' });
   }
   if (Array.isArray(schema.oneOf) && schema.oneOf.length > 0) {
-    const matches = schema.oneOf.filter((part) => checkValidity(part, value, root, depth + 1)).length;
-    if (matches !== 1) errors.push({ path, message: 'Value must match exactly one allowed schema' });
+    const matches = schema.oneOf.filter((part) =>
+      checkValidity(part, value, root, depth + 1),
+    ).length;
+    if (matches !== 1)
+      errors.push({ path, message: 'Value must match exactly one allowed schema' });
   }
   if ('not' in schema) {
     unvalidated.add('not');
@@ -184,8 +189,14 @@ function validateNode(
   if (schema.const !== undefined && JSON.stringify(value) !== JSON.stringify(schema.const)) {
     errors.push({ path, message: `Value must equal ${JSON.stringify(schema.const)}` });
   }
-  if (Array.isArray(schema.enum) && !schema.enum.some((item) => JSON.stringify(item) === JSON.stringify(value))) {
-    errors.push({ path, message: `Value must be one of: ${schema.enum.map((v) => JSON.stringify(v)).join(', ')}` });
+  if (
+    Array.isArray(schema.enum) &&
+    !schema.enum.some((item) => JSON.stringify(item) === JSON.stringify(value))
+  ) {
+    errors.push({
+      path,
+      message: `Value must be one of: ${schema.enum.map((v) => JSON.stringify(v)).join(', ')}`,
+    });
   }
 
   const declaredTypes = typesOf(schema);
@@ -195,7 +206,10 @@ function validateNode(
     );
     if (knownTypes.length !== declaredTypes.length) unvalidated.add('unknownType');
     if (knownTypes.length > 0 && !declaredTypes.some((type) => valueMatchesType(value, type))) {
-      errors.push({ path, message: `Expected ${declaredTypes.join(' or ')}, received ${describeType(value)}` });
+      errors.push({
+        path,
+        message: `Expected ${declaredTypes.join(' or ')}, received ${describeType(value)}`,
+      });
       return;
     }
   }
@@ -209,7 +223,8 @@ function validateNode(
     }
     if (typeof schema.pattern === 'string') {
       try {
-        if (!new RegExp(schema.pattern).test(value)) errors.push({ path, message: `Must match pattern ${schema.pattern}` });
+        if (!new RegExp(schema.pattern).test(value))
+          errors.push({ path, message: `Must match pattern ${schema.pattern}` });
       } catch {
         unvalidated.add('invalidPattern');
       }
@@ -239,19 +254,38 @@ function validateNode(
       errors.push({ path, message: `Must contain at most ${schema.maxItems} item(s)` });
     }
     if (schema.items) {
-      value.forEach((item, index) => validateNode(schema.items!, item, root, `${path}[${index}]`, errors, unvalidated, depth + 1));
+      value.forEach((item, index) =>
+        validateNode(
+          schema.items!,
+          item,
+          root,
+          `${path}[${index}]`,
+          errors,
+          unvalidated,
+          depth + 1,
+        ),
+      );
     }
   }
 
   if (isPlainObject(value)) {
     const required = Array.isArray(schema.required) ? schema.required : [];
     for (const key of required) {
-      if (!(key in value)) errors.push({ path: `${path}.${key}`, message: 'Required property is missing' });
+      if (!(key in value))
+        errors.push({ path: `${path}.${key}`, message: 'Required property is missing' });
     }
     const properties = schema.properties ?? {};
     for (const [key, childSchema] of Object.entries(properties)) {
       if (key in value) {
-        validateNode(childSchema, value[key], root, `${path}.${key}`, errors, unvalidated, depth + 1);
+        validateNode(
+          childSchema,
+          value[key],
+          root,
+          `${path}.${key}`,
+          errors,
+          unvalidated,
+          depth + 1,
+        );
       }
     }
     if (schema.additionalProperties !== undefined) {
@@ -260,7 +294,15 @@ function validateNode(
         if (schema.additionalProperties === false) {
           errors.push({ path: `${path}.${key}`, message: 'Additional properties are not allowed' });
         } else if (isPlainObject(schema.additionalProperties)) {
-          validateNode(schema.additionalProperties as JsonSchema, value[key], root, `${path}.${key}`, errors, unvalidated, depth + 1);
+          validateNode(
+            schema.additionalProperties as JsonSchema,
+            value[key],
+            root,
+            `${path}.${key}`,
+            errors,
+            unvalidated,
+            depth + 1,
+          );
         }
       }
     }

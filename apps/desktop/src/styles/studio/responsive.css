@@ -43,83 +43,83 @@
   }
 }
 
-/* The full sidebar only appears from 1440px up. Below that the 64px icon rail keeps
-   the MCP workspace (and other dense pages) at or above the room a 1440 window has. */
+/* Icon rail. The class is set by useSidebar (user choice, else below 1440px). `:where` adds no
+   specificity, so the phone rules further down still win. */
+.app-shell:where(.app-shell--rail) {
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
+}
+
+:where(.app-shell--rail) .sidebar {
+  align-items: center;
+  padding: 14px 8px 10px;
+}
+
+:where(.app-shell--rail) .brand {
+  justify-content: center;
+  padding: 2px 0 12px;
+}
+
+:where(.app-shell--rail) .brand-copy,
+:where(.app-shell--rail) .workspace-chip,
+:where(.app-shell--rail) .sidebar-footnote,
+:where(.app-shell--rail) .nav-group.nav-planned {
+  display: none;
+}
+
+:where(.app-shell--rail) .nav-scroll {
+  width: 100%;
+}
+
+:where(.app-shell--rail) .nav-group {
+  margin-bottom: 9px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+:where(.app-shell--rail) .nav-group:last-child {
+  border-bottom: 0;
+}
+
+:where(.app-shell--rail) .nav-group__label {
+  display: none;
+}
+
+:where(.app-shell--rail) .nav-item {
+  justify-content: center;
+  min-height: 38px;
+  padding: 0;
+  gap: 0;
+}
+
+:where(.app-shell--rail) .nav-item__label,
+:where(.app-shell--rail) .nav-item__count,
+:where(.app-shell--rail) .nav-item__soon {
+  display: none;
+}
+
+:where(.app-shell--rail) .nav-item__icon {
+  width: auto;
+  font-size: 18px;
+}
+
+:where(.app-shell--rail) .sidebar-footer {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+:where(.app-shell--rail) .command-mini {
+  justify-content: center;
+  width: 38px;
+  padding: 0;
+}
+
+:where(.app-shell--rail) .command-mini > span,
+:where(.app-shell--rail) .command-mini > kbd {
+  display: none;
+}
+
 @media (max-width: 1439px) {
-  .app-shell {
-    grid-template-columns: var(--rail-width) minmax(0, 1fr);
-  }
-
-  .sidebar {
-    align-items: center;
-    padding: 14px 8px 10px;
-  }
-
-  .brand {
-    justify-content: center;
-    padding: 2px 0 12px;
-  }
-
-  .brand-copy,
-  .workspace-chip,
-  .sidebar-footnote,
-  .nav-group.nav-planned {
-    display: none;
-  }
-
-  .nav-scroll {
-    width: 100%;
-  }
-
-  .nav-group {
-    margin-bottom: 9px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--border-soft);
-  }
-
-  .nav-group:last-child {
-    border-bottom: 0;
-  }
-
-  .nav-group__label {
-    display: none;
-  }
-
-  .nav-item {
-    justify-content: center;
-    min-height: 38px;
-    padding: 0;
-    gap: 0;
-  }
-
-  .nav-item__label,
-  .nav-item__count,
-  .nav-item__soon {
-    display: none;
-  }
-
-  .nav-item__icon {
-    width: auto;
-    font-size: 18px;
-  }
-
-  .sidebar-footer {
-    display: flex;
-    justify-content: center;
-    width: 100%;
-  }
-
-  .command-mini {
-    justify-content: center;
-    width: 38px;
-    padding: 0;
-  }
-
-  .command-mini > span,
-  .command-mini > kbd {
-    display: none;
-  }
-
   .topbar {
     grid-template-columns: minmax(105px, 1fr) minmax(210px, 340px) minmax(195px, 1fr);
     padding-inline: 14px;
@@ -128,7 +128,6 @@
   .readonly-control {
     margin-right: 0;
   }
-
 }
 
 @media (max-width: 1020px) {

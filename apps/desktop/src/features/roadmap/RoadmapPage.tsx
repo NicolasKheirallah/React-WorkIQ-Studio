@@ -54,11 +54,11 @@ const CAPABILITIES: Capability[] = [
     phase: 'Phase 3 · 0.1 alpha',
     status: 'available',
     icon: <WindowDevTools20Regular />,
-    summary: 'Inspect dynamic MCP tools, edit arguments as a schema-aware form or raw JSON, run them with write approval, inspect results and cancellation.',
+    summary:
+      'Inspect dynamic MCP tools, edit arguments as a schema-aware form or raw JSON, run them with write approval, inspect results and cancellation.',
     shipped:
       'Synthetic Work IQ-shaped demo catalog; dual-era Rust client for Streamable HTTP and stdio (MCP 2026-07-28 plus the initialize-based 2025 revisions); JSON Schema subset forms; bounded validation; read-only mode; per-call approval; cancellation; request timeouts; saved requests; client-observed timeline.',
-    gaps:
-      'No generic remote OAuth discovery/registration flow yet; no sampling, roots, elicitation or multi-round-trip continuation; no MCP tasks extension; generic remote servers need an existing Entra profile or no auth. Live Work IQ MCP has not been exercised from this environment.',
+    gaps: 'No generic remote OAuth discovery/registration flow yet; no sampling, roots, elicitation or multi-round-trip continuation; no MCP tasks extension; generic remote servers need an existing Entra profile or no auth. Live Work IQ MCP has not been exercised from this environment.',
   },
   {
     id: 'connections',
@@ -66,11 +66,11 @@ const CAPABILITIES: Capability[] = [
     phase: 'Phase 2 · 0.1 alpha',
     status: 'partial',
     icon: <Key20Regular />,
-    summary: 'Multiple Entra ID profiles, delegated authorization code with PKCE, system-browser sign-in, OS credential storage, audience and consent diagnostics.',
+    summary:
+      'Multiple Entra ID profiles, delegated authorization code with PKCE, system-browser sign-in, OS credential storage, audience and consent diagnostics.',
     shipped:
       'Rust PKCE S256 + state + nonce; loopback callback validation; public-client token exchange and refresh; refresh-token storage through the OS keychain; one token resource per profile (Work IQ or Microsoft Graph; mixed-resource scope sets rejected in UI and Rust); Graph Copilot Retrieval scopes selectable; token claim summary without raw tokens; profile metadata UI; local Work IQ CLI detection.',
-    gaps:
-      'A real tenant sign-in and token refresh have not been run here (no credentials/consent); the loopback flow is covered by unit tests for URL, PKCE, validation and state checks, not by a live Entra round trip. Token cache is memory-only for access tokens (refresh survives restart). Windows/macOS/Linux credential store behaviour is not yet verified on all platforms.',
+    gaps: 'A real tenant sign-in and token refresh have not been run here (no credentials/consent); the loopback flow is covered by unit tests for URL, PKCE, validation and state checks, not by a live Entra round trip. Token cache is memory-only for access tokens (refresh survives restart). Windows/macOS/Linux credential store behaviour is not yet verified on all platforms.',
   },
   {
     id: 'traces',
@@ -78,7 +78,8 @@ const CAPABILITIES: Capability[] = [
     phase: 'Phase 3 / Phase 6 seed',
     status: 'available',
     icon: <History20Regular />,
-    summary: 'Local, sanitized execution records with correlation IDs, measured client phases, search, filtering and JSON export.',
+    summary:
+      'Local, sanitized execution records with correlation IDs, measured client phases, search, filtering and JSON export.',
     shipped:
       'Client-observed spans only (validation, policy, round trip); argument/result capture with credential redaction; opt-out response-body persistence; synthetic/real labels; search/status filters; copy, export, delete and clear; trace timeline in the playground.',
     gaps: 'Trace comparison, advanced filtering and server-side/OpenTelemetry export are planned. Span timing is coarse: “MCP round trip” includes server processing and is not a Microsoft internal trace.',
@@ -90,7 +91,8 @@ const CAPABILITIES: Capability[] = [
     status: 'available',
     icon: <Folder20Regular />,
     summary: 'Save, load, copy, search, export and import sanitized MCP requests.',
-    shipped: 'Saves tool name, transport hint and redacted arguments; loads arguments into the playground (never auto-runs); sanitized collection export; validated JSON import; local delete/clear; credential redaction.',
+    shipped:
+      'Saves tool name, transport hint and redacted arguments; loads arguments into the playground (never auto-runs); sanitized collection export; validated JSON import; local delete/clear; credential redaction.',
     gaps: 'Folders, tags, favorites, duplicate and environment variables are planned. Saved requests are not a secret store; do not place credentials in arguments.',
   },
   {
@@ -99,8 +101,10 @@ const CAPABILITIES: Capability[] = [
     phase: 'Phase 4',
     status: 'planned',
     icon: <BrainCircuit20Regular />,
-    summary: 'A protocol-aware Work IQ workbench for ask, retrieve, schema/path discovery, resource fetching, agents and citation inspection.',
-    shipped: 'Research and provider contracts are documented. This alpha can call Work IQ-shaped MCP tools through the MCP Playground, including retrieve and ask, when a real Work IQ connection is made.',
+    summary:
+      'A protocol-aware Work IQ workbench for ask, retrieve, schema/path discovery, resource fetching, agents and citation inspection.',
+    shipped:
+      'Research and provider contracts are documented. This alpha can call Work IQ-shaped MCP tools through the MCP Playground, including retrieve and ask, when a real Work IQ connection is made.',
     gaps: 'No dedicated Work IQ Explorer UI, no first-class ask conversation workspace, no A2A client, no schema browser beyond raw tool arguments. Live tenant behaviour is unverified.',
   },
   {
@@ -109,8 +113,10 @@ const CAPABILITIES: Capability[] = [
     phase: 'Phase 5',
     status: 'planned',
     icon: <CompassNorthwest20Regular />,
-    summary: 'Delegated Microsoft Graph exploration with paging, delta, batch, throttling diagnostics and permission guidance.',
-    shipped: 'User.Read can be requested on a profile. Research covers Graph patterns, paging and throttling.',
+    summary:
+      'Delegated Microsoft Graph exploration with paging, delta, batch, throttling diagnostics and permission guidance.',
+    shipped:
+      'User.Read can be requested on a profile. Research covers Graph patterns, paging and throttling.',
     gaps: 'No Graph request editor, no paging/delta/batch/batch helpers, no Graph SDK snippet generation, no throttling diagnostics.',
   },
   {
@@ -119,7 +125,8 @@ const CAPABILITIES: Capability[] = [
     phase: 'Phase 4 · added in 0.1 alpha',
     status: 'partial',
     icon: <DataUsage20Regular />,
-    summary: 'Query the Microsoft 365 Copilot Retrieval API and inspect grounding chunks, source metadata, relevance scores and query comparisons.',
+    summary:
+      'Query the Microsoft 365 Copilot Retrieval API and inspect grounding chunks, source metadata, relevance scores and query comparisons.',
     shipped:
       'Retrieval Inspector page with offline synthetic fixtures, query/data-source/max-results/resource-metadata/filter/connector-ID fields, extract text, cosine similarity scores (missing scores shown as absent), sensitivity-label display name, metadata, raw JSON and copy JSON. Rust client sends only to the fixed Graph v1.0 /copilot/retrieval endpoint using a Graph-resource profile with all required delegated scopes (Files.Read.All + Sites.Read.All, or ExternalItem.Read.All), validates query/result/filter/metadata/connector limits, caps response size, maps 401/403/429/5xx errors, and never exposes the bearer token to the webview. Tested with an in-process mock HTTP server and mocked desktop IPC; no live tenant call.',
     gaps: 'No live Microsoft Graph Retrieval call verified (no tenant). No $batch, beta thumbnails/page numbers, comparison runs, trace recording or report export. Only v1.0. The 2,000-character filter limit is a local safety guard, not a documented Graph limit. Does not invent citation objects. The MCP retrieve tool remains a separate public-preview surface.',
@@ -130,7 +137,8 @@ const CAPABILITIES: Capability[] = [
     phase: 'Phase 4 (integration not built)',
     status: 'planned',
     icon: <BrainCircuit20Regular />,
-    summary: 'Explore the Microsoft 365 Copilot Chat API with conversation creation, multi-turn messages and streaming.',
+    summary:
+      'Explore the Microsoft 365 Copilot Chat API with conversation creation, multi-turn messages and streaming.',
     shipped: 'Research covers the current preview contract and scopes.',
     gaps: 'No Chat API client. Microsoft currently documents the Graph-hosted Chat API as preview/beta-only and requires a broad set of delegated permissions; it is not the same as Work IQ REST chat.',
   },
@@ -140,8 +148,10 @@ const CAPABILITIES: Capability[] = [
     phase: 'Phase 5',
     status: 'planned',
     icon: <WindowDevTools20Regular />,
-    summary: 'Protocol-native A2A task and agent-card inspection, plus a REST request builder for documented Work IQ endpoints.',
-    shipped: 'Official Work IQ A2A (v1.0 and v0.3 via A2A-Version) and REST contracts are researched and cited in docs/research.',
+    summary:
+      'Protocol-native A2A task and agent-card inspection, plus a REST request builder for documented Work IQ endpoints.',
+    shipped:
+      'Official Work IQ A2A (v1.0 and v0.3 via A2A-Version) and REST contracts are researched and cited in docs/research.',
     gaps: 'No A2A agent-card viewer, task monitor or JSON-RPC editor; no REST request builder or endpoint presets. Work IQ REST is conversational/text-only and A2A is not modelled as a chat endpoint.',
   },
   {
@@ -150,8 +160,10 @@ const CAPABILITIES: Capability[] = [
     phase: 'Phase 6 · core metrics seeded',
     status: 'core',
     icon: <Beaker20Regular />,
-    summary: 'Local datasets, retrieval/citation metrics, latency/error tracking and regression reports.',
-    shipped: 'Tested pure TypeScript metrics: Precision@K, Recall@K, MRR@K, binary nDCG@K, citation precision/recall, error rate, aggregate and reported-usage cost helpers.',
+    summary:
+      'Local datasets, retrieval/citation metrics, latency/error tracking and regression reports.',
+    shipped:
+      'Tested pure TypeScript metrics: Precision@K, Recall@K, MRR@K, binary nDCG@K, citation precision/recall, error rate, aggregate and reported-usage cost helpers.',
     gaps: 'No dataset editor, batch runner, baseline snapshots, HTML/Markdown report or CI command yet. Metrics do not imply an evaluation UI exists.',
   },
   {
@@ -160,7 +172,8 @@ const CAPABILITIES: Capability[] = [
     phase: 'Phase 6',
     status: 'planned',
     icon: <DataUsage20Regular />,
-    summary: 'Compare MCP, A2A, REST, Copilot APIs and Graph without pretending they are semantically equivalent.',
+    summary:
+      'Compare MCP, A2A, REST, Copilot APIs and Graph without pretending they are semantically equivalent.',
     shipped: 'Capability and limitation research is in docs/research.',
     gaps: 'No comparison runner or warning UI for non-equivalent semantics.',
   },
@@ -170,8 +183,10 @@ const CAPABILITIES: Capability[] = [
     phase: 'Phase 2 / 5',
     status: 'partial',
     icon: <ShieldCheckmark20Regular />,
-    summary: 'Audience, scope, consent and missing-permission diagnostics, plus local audit exports.',
-    shipped: 'Profile scope editor; warning copy; safe token claims (audience, scopes, expiry) from backend; read-only default; explicit write approval; credential redaction; audit-like local traces.',
+    summary:
+      'Audience, scope, consent and missing-permission diagnostics, plus local audit exports.',
+    shipped:
+      'Profile scope editor; warning copy; safe token claims (audience, scopes, expiry) from backend; read-only default; explicit write approval; credential redaction; audit-like local traces.',
     gaps: 'No claim-by-claim permission resolver, no access-denied explanation engine, no tenant/admin policy import, no dedicated audit export beyond sanitized traces and collection exports. This is not an Entra authorization replacement.',
   },
   {
@@ -180,8 +195,10 @@ const CAPABILITIES: Capability[] = [
     phase: 'Cross-cutting',
     status: 'available',
     icon: <ShieldCheckmark20Regular />,
-    summary: 'Treat tokens, cookies, API keys, JWTs and URL query credentials as radioactive before logs, traces, display and export.',
-    shipped: 'Core redaction tests for nested fields, bearer/JWT forms, URLs, headers and email opt-in; request and response payloads redacted before UI display, trace persistence and collection export; backend never exposes raw tokens across IPC.',
+    summary:
+      'Treat tokens, cookies, API keys, JWTs and URL query credentials as radioactive before logs, traces, display and export.',
+    shipped:
+      'Core redaction tests for nested fields, bearer/JWT forms, URLs, headers and email opt-in; request and response payloads redacted before UI display, trace persistence and collection export; backend never exposes raw tokens across IPC.',
     gaps: 'Redaction is pattern-based; a custom credential field with an opaque key name may not be recognised. Review exports before sharing. No DLP or content classification.',
   },
   {
@@ -190,8 +207,10 @@ const CAPABILITIES: Capability[] = [
     phase: 'Phase 0 exit criterion',
     status: 'blocked',
     icon: <Warning20Regular />,
-    summary: 'At least one real API request proves the assumptions that documentation and fixtures cannot.',
-    shipped: 'Official documentation and samples were reviewed and cited. No live tenant, app registration, admin consent or billing was available in this environment.',
+    summary:
+      'At least one real API request proves the assumptions that documentation and fixtures cannot.',
+    shipped:
+      'Official documentation and samples were reviewed and cited. No live tenant, app registration, admin consent or billing was available in this environment.',
     gaps: 'Sign-in, token audience, Work IQ MCP handshake, quotas, consent error wording and tenant-specific tool availability are not live-verified. Treat all live flows as unverified until tested with a tenant.',
   },
   {
@@ -201,19 +220,56 @@ const CAPABILITIES: Capability[] = [
     status: 'planned',
     icon: <Info20Regular />,
     summary: 'Reproducible cross-platform packages, signing and notarization where applicable.',
-    shipped: 'Tauri bundle configuration and generated application icons exist. CI and release automation are being added as the repository matures.',
+    shipped:
+      'Tauri bundle configuration and generated application icons exist. CI and release automation are being added as the repository matures.',
     gaps: 'No signed or notarized release artifacts exist. No release has been published. Cross-platform runtime verification is pending.',
   },
 ];
 
 const PHASES = [
-  { id: '0', title: 'Phase 0 — Research & architecture', status: 'Documented; awaiting maintainer review', tone: 'partial' },
-  { id: '1', title: 'Phase 1 — Application foundation', status: 'Working in this alpha (shell, theming, layout, tests, storage)', tone: 'available' },
-  { id: '2', title: 'Phase 2 — Authentication & connections', status: 'Backend + UI implemented; live tenant blocked', tone: 'partial' },
-  { id: '3', title: 'Phase 3 — MCP playground (0.1 alpha)', status: 'Offline + real transport implementations; live tenant not exercised', tone: 'partial' },
-  { id: '4', title: 'Phase 4 — Work IQ intelligence workflows', status: 'Retrieval Inspector added (synthetic + Graph path wired; live unverified); Work IQ Explorer and Chat planned', tone: 'partial' },
-  { id: '5', title: 'Phase 5 — A2A, REST, Graph, collections (0.2 beta)', status: 'Collections available; other playgrounds planned', tone: 'partial' },
-  { id: '6', title: 'Phase 6 — Diagnostics & evaluation (0.3)', status: 'Metrics core seeded; lab planned', tone: 'core' },
+  {
+    id: '0',
+    title: 'Phase 0 — Research & architecture',
+    status: 'Documented; awaiting maintainer review',
+    tone: 'partial',
+  },
+  {
+    id: '1',
+    title: 'Phase 1 — Application foundation',
+    status: 'Working in this alpha (shell, theming, layout, tests, storage)',
+    tone: 'available',
+  },
+  {
+    id: '2',
+    title: 'Phase 2 — Authentication & connections',
+    status: 'Backend + UI implemented; live tenant blocked',
+    tone: 'partial',
+  },
+  {
+    id: '3',
+    title: 'Phase 3 — MCP playground (0.1 alpha)',
+    status: 'Offline + real transport implementations; live tenant not exercised',
+    tone: 'partial',
+  },
+  {
+    id: '4',
+    title: 'Phase 4 — Work IQ intelligence workflows',
+    status:
+      'Retrieval Inspector added (synthetic + Graph path wired; live unverified); Work IQ Explorer and Chat planned',
+    tone: 'partial',
+  },
+  {
+    id: '5',
+    title: 'Phase 5 — A2A, REST, Graph, collections (0.2 beta)',
+    status: 'Collections available; other playgrounds planned',
+    tone: 'partial',
+  },
+  {
+    id: '6',
+    title: 'Phase 6 — Diagnostics & evaluation (0.3)',
+    status: 'Metrics core seeded; lab planned',
+    tone: 'core',
+  },
   { id: '7', title: 'Phase 7 — Production hardening (1.0)', status: 'Planned', tone: 'planned' },
 ];
 
@@ -237,9 +293,13 @@ export function RoadmapPage() {
     { id: 'blocked', label: 'Blocked' },
   ];
   const countFor = (id: 'all' | CapabilityStatus) =>
-    id === 'all' ? CAPABILITIES.length : CAPABILITIES.filter((capability) => capability.status === id).length;
+    id === 'all'
+      ? CAPABILITIES.length
+      : CAPABILITIES.filter((capability) => capability.status === id).length;
   const visibleCapabilities =
-    filter === 'all' ? CAPABILITIES : CAPABILITIES.filter((capability) => capability.status === filter);
+    filter === 'all'
+      ? CAPABILITIES
+      : CAPABILITIES.filter((capability) => capability.status === filter);
 
   useEffect(() => {
     if (!focus) return;
@@ -260,8 +320,8 @@ export function RoadmapPage() {
           <div>
             <h1>Capability map</h1>
             <p className="page-subtitle">
-              A truthful map of what this 0.1 alpha does, what is only researched, and what is blocked until a tenant is
-              available. Planned items are not shipped features.
+              A truthful map of what this 0.1 alpha does, what is only researched, and what is
+              blocked until a tenant is available. Planned items are not shipped features.
             </p>
           </div>
         </header>
@@ -269,9 +329,9 @@ export function RoadmapPage() {
         <div className="callout callout--info roadmap-intro">
           <Info20Regular aria-hidden="true" />
           <span>
-            <strong>Read the status badges literally.</strong> “Available” means code and tests exist in this working tree,
-            not that every platform or a live Microsoft 365 tenant has verified it. “Not verified” and “blocked” are not
-            failures hidden behind green UI.
+            <strong>Read the status badges literally.</strong> “Available” means code and tests
+            exist in this working tree, not that every platform or a live Microsoft 365 tenant has
+            verified it. “Not verified” and “blocked” are not failures hidden behind green UI.
           </span>
         </div>
 
@@ -313,11 +373,15 @@ export function RoadmapPage() {
               </summary>
               <p className="capability-card__summary">{capability.summary}</p>
               <div className="capability-card__section">
-                <h3><CheckmarkCircle20Regular aria-hidden="true" /> What exists</h3>
+                <h3>
+                  <CheckmarkCircle20Regular aria-hidden="true" /> What exists
+                </h3>
                 <p>{capability.shipped}</p>
               </div>
               <div className="capability-card__section capability-card__section--gaps">
-                <h3><Warning20Regular aria-hidden="true" /> Limits and gaps</h3>
+                <h3>
+                  <Warning20Regular aria-hidden="true" /> Limits and gaps
+                </h3>
                 <p>{capability.gaps}</p>
               </div>
             </details>
@@ -342,7 +406,13 @@ export function RoadmapPage() {
                 </div>
                 <span className={toneClass(phase.tone)}>
                   <span className="status-pill__text">
-                    {phase.tone === 'available' ? 'in alpha' : phase.tone === 'partial' ? 'partial' : phase.tone === 'core' ? 'core only' : 'planned'}
+                    {phase.tone === 'available'
+                      ? 'in alpha'
+                      : phase.tone === 'partial'
+                        ? 'partial'
+                        : phase.tone === 'core'
+                          ? 'core only'
+                          : 'planned'}
                   </span>
                 </span>
               </li>

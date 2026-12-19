@@ -39,7 +39,11 @@ function uniq(ids: readonly string[]): Set<string> {
  * Precision@K = relevant items in the first K / K.
  * Shorter result lists count missing positions as non-relevant.
  */
-export function precisionAtK(relevantIds: readonly string[], retrievedIds: readonly string[], k: number): number {
+export function precisionAtK(
+  relevantIds: readonly string[],
+  retrievedIds: readonly string[],
+  k: number,
+): number {
   const limit = validateK(k);
   const relevant = uniq(relevantIds);
   if (relevant.size === 0) return 0;
@@ -51,7 +55,11 @@ export function precisionAtK(relevantIds: readonly string[], retrievedIds: reado
 }
 
 /** Recall@K = relevant items in the first K / all relevant items. Zero if no relevant items exist. */
-export function recallAtK(relevantIds: readonly string[], retrievedIds: readonly string[], k: number): number {
+export function recallAtK(
+  relevantIds: readonly string[],
+  retrievedIds: readonly string[],
+  k: number,
+): number {
   const limit = validateK(k);
   const relevant = uniq(relevantIds);
   if (relevant.size === 0) return 0;
@@ -82,7 +90,11 @@ export function meanReciprocalRankAtK(
  * Binary-gain nDCG@K with the standard log2(rank + 1) discount.
  * Duplicate IDs only receive credit at their first occurrence.
  */
-export function ndcgAtK(relevantIds: readonly string[], retrievedIds: readonly string[], k: number): number {
+export function ndcgAtK(
+  relevantIds: readonly string[],
+  retrievedIds: readonly string[],
+  k: number,
+): number {
   const limit = validateK(k);
   const relevant = uniq(relevantIds);
   if (relevant.size === 0) return 0;
@@ -134,7 +146,9 @@ export function citationMetrics(
 }
 
 export function aggregateMetric(values: readonly (number | null | undefined)[]): MetricAggregate {
-  const valid = values.filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+  const valid = values.filter(
+    (value): value is number => typeof value === 'number' && Number.isFinite(value),
+  );
   if (valid.length === 0) return { mean: 0, count: 0 };
   return { mean: valid.reduce((sum, value) => sum + value, 0) / valid.length, count: valid.length };
 }
@@ -148,8 +162,12 @@ export function errorRate(total: number, failed: number): number {
  * Cost is only computable from provider-reported usage/credits. This helper does arithmetic on
  * supplied figures and never invents a price or treats a missing value as zero.
  */
-export function costFromReportedUsage(usage: readonly (number | null | undefined)[]): number | null {
-  const valid = usage.filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+export function costFromReportedUsage(
+  usage: readonly (number | null | undefined)[],
+): number | null {
+  const valid = usage.filter(
+    (value): value is number => typeof value === 'number' && Number.isFinite(value),
+  );
   if (valid.length !== usage.length || valid.length === 0) return null;
   return valid.reduce((sum, value) => sum + value, 0);
 }

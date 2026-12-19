@@ -1,12 +1,20 @@
 import { defineConfig, devices } from '@playwright/test';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 // The gate picks an ephemeral port so a leftover manual preview cannot be reused by mistake.
 // Direct `pnpm exec playwright test` still defaults to 4173.
 const PORT = Number(process.env.WORKIQ_E2E_PORT ?? 4173);
 const BASE_URL = `http://127.0.0.1:${PORT}`;
+// Keep each run's transient trace/screenshot artifacts apart. Two overlapping test runs that
+// share `test-results/` can delete each other's recording files while the browser context is
+// closing; the suite then reports an ENOENT from Playwright instead of a test result.
+const OUTPUT_DIR =
+  process.env.WORKIQ_E2E_OUTPUT ?? join(tmpdir(), 'workiq-studio-e2e', String(process.pid));
 
 export default defineConfig({
   testDir: './tests/e2e',
+  outputDir: OUTPUT_DIR,
   fullyParallel: false,
   workers: 1,
   retries: 0,

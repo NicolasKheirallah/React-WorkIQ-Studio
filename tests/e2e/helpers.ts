@@ -11,7 +11,10 @@ export async function expectNoAxeViolations(page: Page, label: string): Promise<
       (violation) =>
         `${violation.id} (${violation.impact}): ${violation.help}\n${violation.nodes
           .slice(0, 4)
-          .map((node) => `  ${node.target.join(' ')} — ${(node.failureSummary ?? '').replace(/\s+/g, ' ').slice(0, 240)}`)
+          .map(
+            (node) =>
+              `  ${node.target.join(' ')} — ${(node.failureSummary ?? '').replace(/\s+/g, ' ').slice(0, 240)}`,
+          )
           .join('\n')}`,
     )
     .join('\n');
@@ -23,7 +26,10 @@ export async function openPlayground(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'MCP Playground', level: 1 })).toBeVisible();
   await expect(page.locator('.connection-strip')).toContainText('Offline demo workspace');
   await expect(page.locator('.tool-row')).toHaveCount(12);
-  await expect(page.locator('.tool-row[data-tool="retrieve"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.tool-row[data-tool="retrieve"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 }
 
 export async function selectTool(page: Page, name: string): Promise<void> {

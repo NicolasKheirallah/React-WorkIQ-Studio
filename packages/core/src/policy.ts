@@ -165,14 +165,30 @@ export function classifyTool(tool: ToolSafetyInput): ToolSafetyProfile {
   const explicitKnownRead = KNOWN_READ_TOOLS.has(lowerName);
   const writeToken = nameTokens.find((token) => WRITE_WORDS.has(token));
   const readToken = nameTokens.find((token) =>
-    ['get', 'list', 'search', 'read', 'describe', 'inspect', 'preview', 'validate', 'check', 'find', 'query', 'discover'].includes(token),
+    [
+      'get',
+      'list',
+      'search',
+      'read',
+      'describe',
+      'inspect',
+      'preview',
+      'validate',
+      'check',
+      'find',
+      'query',
+      'discover',
+    ].includes(token),
   );
 
   if (annotationDestructive || annotationNotReadOnly) {
     return {
       access: 'write',
       requiresApproval: true,
-      signals: [...signals, 'Write-like annotation from the server (untrusted hint, treated conservatively)'],
+      signals: [
+        ...signals,
+        'Write-like annotation from the server (untrusted hint, treated conservatively)',
+      ],
     };
   }
 
@@ -206,7 +222,9 @@ export function classifyTool(tool: ToolSafetyInput): ToolSafetyProfile {
     return {
       access: 'unclassified',
       requiresApproval: true,
-      signals: ['Server claims readOnlyHint=true, but the tool name has no recognised read pattern (hint is untrusted)'],
+      signals: [
+        'Server claims readOnlyHint=true, but the tool name has no recognised read pattern (hint is untrusted)',
+      ],
     };
   }
 
@@ -228,13 +246,18 @@ export function evaluateInvocation(
   options: { readOnlyMode: boolean; approvalGranted?: boolean },
 ): InvocationPolicyDecision {
   if (!profile.requiresApproval) {
-    return { allowed: true, requiresApproval: false, reason: 'Read-only tool: no write approval needed.' };
+    return {
+      allowed: true,
+      requiresApproval: false,
+      reason: 'Read-only tool: no write approval needed.',
+    };
   }
   if (options.readOnlyMode) {
     return {
       allowed: false,
       requiresApproval: true,
-      reason: 'Read-only mode is on. Turn it off and explicitly approve this write-like operation to continue.',
+      reason:
+        'Read-only mode is on. Turn it off and explicitly approve this write-like operation to continue.',
     };
   }
   if (options.approvalGranted === true) {

@@ -38,7 +38,13 @@ describe('diagnostics', () => {
 
     expect(report).toContain('WorkIQ.Read');
     expect(report).toContain('tools/call get_item');
-    for (const secret of ['Contoso', 'contoso', '11111111', 'private question', 'abcdefghijklmnop']) {
+    for (const secret of [
+      'Contoso',
+      'contoso',
+      '11111111',
+      'private question',
+      'abcdefghijklmnop',
+    ]) {
       expect(report).not.toContain(secret);
     }
   });

@@ -40,7 +40,8 @@ export const SCOPE_OPTIONS: ScopeOption[] = [
     short: 'WorkIQ.Read',
     resource: 'workiq',
     label: 'Work IQ Read',
-    description: 'Read Microsoft 365 data through Work IQ (GET/fetch style operations and read-only paths).',
+    description:
+      'Read Microsoft 365 data through Work IQ (GET/fetch style operations and read-only paths).',
     defaultOn: true,
   },
   {
@@ -68,7 +69,8 @@ export const SCOPE_OPTIONS: ScopeOption[] = [
     short: 'User.Read',
     resource: 'graph',
     label: 'Graph profile (User.Read)',
-    description: 'Read the signed-in user’s basic profile. Useful for connection health checks and Graph requests.',
+    description:
+      'Read the signed-in user’s basic profile. Useful for connection health checks and Graph requests.',
     defaultOn: false,
   },
   {
@@ -107,7 +109,10 @@ export const SCOPE_OPTIONS: ScopeOption[] = [
 ];
 
 export function defaultScopes(): string[] {
-  return [...OIDC_SCOPES, ...SCOPE_OPTIONS.filter((option) => option.defaultOn).map((option) => option.id)];
+  return [
+    ...OIDC_SCOPES,
+    ...SCOPE_OPTIONS.filter((option) => option.defaultOn).map((option) => option.id),
+  ];
 }
 
 export function ensureOidcScopes(scopes: readonly string[]): string[] {
@@ -126,7 +131,8 @@ export function scopeResource(scope: string): ScopeResource {
   // Unqualified Graph permission names (User.Read, Files.Read.All, ...) do not contain
   // slashes. A full custom API URI, a Graph URL or any other slash-form is not one of
   // the two resources this alpha can safely request.
-  if (value.startsWith('https://') || value.startsWith('api://') || value.includes('/')) return 'other';
+  if (value.startsWith('https://') || value.startsWith('api://') || value.includes('/'))
+    return 'other';
   return 'graph';
 }
 
@@ -184,7 +190,8 @@ export function profileCapabilities(scopes: readonly string[]): ProfileCapabilit
   return {
     graph: available.has('User.Read'),
     copilotRetrieval:
-      (available.has('Files.Read.All') && available.has('Sites.Read.All')) || available.has('ExternalItem.Read.All'),
+      (available.has('Files.Read.All') && available.has('Sites.Read.All')) ||
+      available.has('ExternalItem.Read.All'),
     workIqRead,
     workIqAsk,
     workIqAct,

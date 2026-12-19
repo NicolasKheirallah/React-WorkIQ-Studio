@@ -60,7 +60,14 @@ export const DEFAULT_RETRIEVAL_DRAFT: RetrievalDraft = {
 
 /** Split comma/newline-separated values into trimmed, non-empty, unique strings. */
 export function parseList(value: string): string[] {
-  return [...new Set(value.split(/[,\n]/).map((item) => item.trim()).filter(Boolean))];
+  return [
+    ...new Set(
+      value
+        .split(/[,\n]/)
+        .map((item) => item.trim())
+        .filter(Boolean),
+    ),
+  ];
 }
 
 export function requiredScopesForDataSource(dataSource: RetrievalDataSource): string[] {
@@ -109,9 +116,7 @@ export function retrievalDraftProblem(draft: RetrievalDraft): string | null {
  * Build the request fields that the Rust backend validates again. Explicit undefined
  * fields are omitted so optional Graph properties are not sent as null.
  */
-export function retrievalPayload(
-  draft: RetrievalDraft,
-): Omit<CopilotRetrievalRequest, 'auth'> {
+export function retrievalPayload(draft: RetrievalDraft): Omit<CopilotRetrievalRequest, 'auth'> {
   const filter = draft.filterExpression.trim();
   const metadata = parseList(draft.resourceMetadata);
   const connections = parseList(draft.connectionIds);
@@ -317,9 +322,7 @@ const SYNTHETIC_SOURCES: Record<RetrievalDataSource, SyntheticSource[]> = {
 };
 
 /** Build a Graph-shaped synthetic retrieval response honoring requested metadata. */
-export function buildSyntheticRetrievalResult(
-  draft: RetrievalDraft,
-): CopilotRetrievalResult {
+export function buildSyntheticRetrievalResult(draft: RetrievalDraft): CopilotRetrievalResult {
   const payload = retrievalPayload(draft);
   const requested = payload.resourceMetadata ?? [];
   const sources = SYNTHETIC_SOURCES[payload.dataSource];
@@ -339,9 +342,7 @@ export function buildSyntheticRetrievalResult(
       resourceMetadata: metadata,
       extracts: source.extracts.map((extract) => ({
         text: extract.text,
-        ...(extract.relevanceScore !== undefined
-          ? { relevanceScore: extract.relevanceScore }
-          : {}),
+        ...(extract.relevanceScore !== undefined ? { relevanceScore: extract.relevanceScore } : {}),
       })),
     };
   });

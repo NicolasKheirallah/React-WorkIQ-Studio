@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Input, Tab, TabList, Textarea } from '@fluentui/react-components';
 import {
   CheckmarkCircle16Regular,
@@ -110,6 +110,39 @@ function JsonFieldEditor({
         </div>
       ) : null}
     </>
+  );
+}
+
+/**
+ * Required fields stay in view; optional ones fold away so the request reads as one question.
+ * When nothing is required, every field is shown.
+ */
+function ArgumentForm<T extends { name: string; required: boolean }>({
+  fields,
+  renderField,
+  isSet,
+}: {
+  fields: T[];
+  renderField: (field: T) => ReactNode;
+  isSet: (name: string) => boolean;
+}) {
+  const primary = fields.some((field) => field.required)
+    ? fields.filter((field) => field.required)
+    : fields;
+  const optional = fields.filter((field) => !primary.includes(field));
+  const setCount = optional.filter((field) => isSet(field.name)).length;
+  return (
+    <div className="argument-form">
+      {primary.map(renderField)}
+      {optional.length > 0 ? (
+        <details className="optional-fields">
+          <summary>
+            Optional fields ({optional.length}){setCount > 0 ? ` · ${setCount} set` : ''}
+          </summary>
+          <div className="argument-form">{optional.map(renderField)}</div>
+        </details>
+      ) : null}
+    </div>
   );
 }
 
@@ -318,8 +351,9 @@ export function RequestPane({
                 </span>
               </div>
             ) : (
-              <div className="argument-form">
-                {fields.map((field) => {
+              <ArgumentForm
+                fields={fields}
+                renderField={(field) => {
                   const included = field.required || field.name in (parsedArgs ?? {});
                   const value = parsedArgs?.[field.name];
                   const inputId = `argument-${field.name.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
@@ -446,8 +480,9 @@ export function RequestPane({
                       )}
                     </div>
                   );
-                })}
-              </div>
+                }}
+                isSet={(name) => name in (parsedArgs ?? {})}
+              />
             )}
           </div>
 

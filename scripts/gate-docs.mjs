@@ -115,7 +115,9 @@ for (const entry of linkedDocs) {
       }
       checkedLinks += 1;
       if (!existsSync(resolve(dirname(file), decoded))) {
-        console.error(`DOCS GATE FAILED: ${file.slice(root.length + 1)} links to missing ${target}`);
+        console.error(
+          `DOCS GATE FAILED: ${file.slice(root.length + 1)} links to missing ${target}`,
+        );
         failed = true;
       }
     }

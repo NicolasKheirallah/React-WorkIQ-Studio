@@ -15,7 +15,6 @@ export default tseslint.config(
       'test-results/**',
       'apps/desktop/src-tauri/gen/**',
       'docs/research/notes/**',
-      '.unslopovich/**',
     ],
   },
   js.configs.recommended,

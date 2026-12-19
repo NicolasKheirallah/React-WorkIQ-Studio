@@ -20,7 +20,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function contentText(result: unknown): string {
   if (!isRecord(result) || !Array.isArray(result.content)) return '';
   return result.content
-    .filter((block): block is Record<string, unknown> => isRecord(block) && block.type === 'text' && typeof block.text === 'string')
+    .filter(
+      (block): block is Record<string, unknown> =>
+        isRecord(block) && block.type === 'text' && typeof block.text === 'string',
+    )
     .map((block) => String(block.text))
     .join('\n');
 }
@@ -33,12 +36,32 @@ export function extractRetrievalResults(result: unknown): RetrievalResultView[] 
   return payload.results.filter(isRecord).map((raw, index) => {
     const metadata: Record<string, unknown> = {};
     if (isRecord(raw.metadata)) Object.assign(metadata, raw.metadata);
-    for (const key of ['lastModifiedDateTime', 'sensitivityLabel', 'resourceMetadata', 'source', 'statusCode']) {
+    for (const key of [
+      'lastModifiedDateTime',
+      'sensitivityLabel',
+      'resourceMetadata',
+      'source',
+      'statusCode',
+    ]) {
       if (raw[key] !== undefined) metadata[key] = raw[key];
     }
-    const url = firstString(raw.url, raw.webUrl, raw.sourceUrl, isRecord(raw.source) ? raw.source.url : undefined);
-    const title = firstString(raw.title, raw.name, isRecord(raw.source) ? raw.source.title : undefined);
-    const markdown = typeof raw.markdown === 'string' ? raw.markdown : typeof raw.text === 'string' ? raw.text : '';
+    const url = firstString(
+      raw.url,
+      raw.webUrl,
+      raw.sourceUrl,
+      isRecord(raw.source) ? raw.source.url : undefined,
+    );
+    const title = firstString(
+      raw.title,
+      raw.name,
+      isRecord(raw.source) ? raw.source.title : undefined,
+    );
+    const markdown =
+      typeof raw.markdown === 'string'
+        ? raw.markdown
+        : typeof raw.text === 'string'
+          ? raw.text
+          : '';
     const relevanceScore =
       typeof raw.relevanceScore === 'number'
         ? raw.relevanceScore
@@ -68,7 +91,9 @@ export function extractAskAnswer(result: unknown): AskAnswerView | null {
       if (isRecord(parsed) && typeof parsed.response === 'string') {
         return {
           response: parsed.response,
-          ...(typeof parsed.conversationId === 'string' ? { conversationId: parsed.conversationId } : {}),
+          ...(typeof parsed.conversationId === 'string'
+            ? { conversationId: parsed.conversationId }
+            : {}),
         };
       }
     } catch {

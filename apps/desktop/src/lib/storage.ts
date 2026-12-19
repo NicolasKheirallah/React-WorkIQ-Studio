@@ -26,7 +26,10 @@ function writeLocalMap(collection: string, map: LocalMap): void {
  * Documents (traces, saved requests) are stored in SQLite in the desktop app and localStorage in
  * the browser preview. Both implementations receive only sanitized JSON; secrets never belong here.
  */
-export async function listDocuments<T>(collection: string, max = Infinity): Promise<StoredDocument<T>[]> {
+export async function listDocuments<T>(
+  collection: string,
+  max = Infinity,
+): Promise<StoredDocument<T>[]> {
   if (isTauriRuntime()) {
     const documents: StoredDocument<T>[] = [];
     for (let offset = 0; documents.length < max; offset += PAGE_SIZE) {
@@ -69,7 +72,11 @@ export async function countQuarantined(): Promise<number> {
   return isTauriRuntime() ? desktop.documentsQuarantined() : 0;
 }
 
-export async function putDocument<T>(collection: string, id: string, document: T): Promise<StoredDocument<T>> {
+export async function putDocument<T>(
+  collection: string,
+  id: string,
+  document: T,
+): Promise<StoredDocument<T>> {
   if (isTauriRuntime()) {
     return desktop.documentsPut(collection, id, document);
   }

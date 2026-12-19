@@ -22,8 +22,16 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import type { ThemePreference } from '@/theme';
 
 const THEMES: Array<{ id: ThemePreference; label: string; description: string }> = [
-  { id: 'dark', label: 'Dark', description: 'Dim neutral surfaces with light text and blue accents.' },
-  { id: 'light', label: 'Light', description: 'Bright neutral surfaces with dark text and blue accents.' },
+  {
+    id: 'dark',
+    label: 'Dark',
+    description: 'Dim neutral surfaces with light text and blue accents.',
+  },
+  {
+    id: 'light',
+    label: 'Light',
+    description: 'Bright neutral surfaces with dark text and blue accents.',
+  },
   { id: 'system', label: 'Follow system', description: 'Match this computer’s appearance.' },
 ];
 
@@ -58,10 +66,20 @@ export function SettingsPage() {
   const isDesktop = typeof window !== 'undefined' && typeof window.__TAURI_INTERNALS__ === 'object';
   const copyDiagnostics = async () => {
     const app = isDesktop ? await desktop.appInfo().catch(() => null) : null;
-    const report = buildDiagnostics({ app, userAgent: navigator.userAgent, settings, profiles, traces });
+    const report = buildDiagnostics({
+      app,
+      userAgent: navigator.userAgent,
+      settings,
+      profiles,
+      traces,
+    });
     addToast(
       (await copyText(report))
-        ? { tone: 'success', title: 'Diagnostics copied', body: 'Read it through before pasting it into an issue.' }
+        ? {
+            tone: 'success',
+            title: 'Diagnostics copied',
+            body: 'Read it through before pasting it into an issue.',
+          }
         : { tone: 'error', title: 'Clipboard unavailable' },
     );
   };
@@ -72,7 +90,9 @@ export function SettingsPage() {
       navLockRef.current = null;
     }, 700);
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    document
+      .getElementById(id)
+      ?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
   };
 
   useEffect(() => {
@@ -91,7 +111,8 @@ export function SettingsPage() {
       const threshold = root.getBoundingClientRect().top + 140;
       let current: SettingsSectionId = 'appearance';
       for (const section of sections) {
-        if (section.getBoundingClientRect().top <= threshold) current = section.id as SettingsSectionId;
+        if (section.getBoundingClientRect().top <= threshold)
+          current = section.id as SettingsSectionId;
       }
       setActiveSection(current);
     };
@@ -105,8 +126,10 @@ export function SettingsPage() {
 
   const onThemeKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex: number | null = null;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = (index + 1) % THEMES.length;
-    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = (index - 1 + THEMES.length) % THEMES.length;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown')
+      nextIndex = (index + 1) % THEMES.length;
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp')
+      nextIndex = (index - 1 + THEMES.length) % THEMES.length;
     else if (event.key === 'Home') nextIndex = 0;
     else if (event.key === 'End') nextIndex = THEMES.length - 1;
     if (nextIndex === null) return;
@@ -151,244 +174,314 @@ export function SettingsPage() {
           </aside>
 
           <div className="settings-content">
-        <section className="settings-section" id="appearance">
-          <div className="settings-section__head">
-            <span className="settings-section__icon" aria-hidden="true">
-              <PaintBrush20Regular />
-            </span>
-            <div>
-              <h2>Appearance</h2>
-              <p>Choose a theme and how tightly panels pack their content.</p>
-            </div>
-          </div>
-          <div className="theme-grid" role="radiogroup" aria-label="Theme">
-            {THEMES.map((theme, index) => (
-              <button
-                key={theme.id}
-                id={`theme-option-${theme.id}`}
-                type="button"
-                role="radio"
-                aria-checked={settings.theme === theme.id}
-                tabIndex={settings.theme === theme.id ? 0 : -1}
-                className={`theme-option${settings.theme === theme.id ? ' theme-option--active' : ''}`}
-                onClick={() => updateSettings({ theme: theme.id })}
-                onKeyDown={(event) => onThemeKeyDown(event, index)}
-              >
-                <span className={`theme-swatch theme-swatch--${theme.id}`} aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
+            <section className="settings-section" id="appearance">
+              <div className="settings-section__head">
+                <span className="settings-section__icon" aria-hidden="true">
+                  <PaintBrush20Regular />
                 </span>
-                <span className="theme-option__text">
-                  <strong>{theme.label}</strong>
-                  <small>{theme.description}</small>
-                </span>
-                <span className="theme-option__indicator" aria-hidden="true">
-                  {settings.theme === theme.id ? <Checkmark16Filled /> : null}
-                </span>
-              </button>
-            ))}
-          </div>
-          <div className="settings-row">
-            <div>
-              <strong>Interface density</strong>
-              <p>Compact tightens rows and control padding while keeping every label and action visible.</p>
-            </div>
-            <div className="segmented" role="group" aria-label="Interface density">
-              {(['comfortable', 'compact'] as const).map((density) => (
-                <button
-                  key={density}
-                  type="button"
-                  className={`segmented__item${settings.density === density ? ' segmented__item--active' : ''}`}
-                  aria-pressed={settings.density === density}
-                  onClick={() => updateSettings({ density })}
+                <div>
+                  <h2>Appearance</h2>
+                  <p>Choose a theme and how tightly panels pack their content.</p>
+                </div>
+              </div>
+              <div className="theme-grid" role="radiogroup" aria-label="Theme">
+                {THEMES.map((theme, index) => (
+                  <button
+                    key={theme.id}
+                    id={`theme-option-${theme.id}`}
+                    type="button"
+                    role="radio"
+                    aria-checked={settings.theme === theme.id}
+                    tabIndex={settings.theme === theme.id ? 0 : -1}
+                    className={`theme-option${settings.theme === theme.id ? ' theme-option--active' : ''}`}
+                    onClick={() => updateSettings({ theme: theme.id })}
+                    onKeyDown={(event) => onThemeKeyDown(event, index)}
+                  >
+                    <span className={`theme-swatch theme-swatch--${theme.id}`} aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                    <span className="theme-option__text">
+                      <strong>{theme.label}</strong>
+                      <small>{theme.description}</small>
+                    </span>
+                    <span className="theme-option__indicator" aria-hidden="true">
+                      {settings.theme === theme.id ? <Checkmark16Filled /> : null}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div className="settings-row">
+                <div>
+                  <strong>Interface density</strong>
+                  <p>
+                    Compact tightens rows and control padding while keeping every label and action
+                    visible.
+                  </p>
+                </div>
+                <div className="segmented" role="group" aria-label="Interface density">
+                  {(['comfortable', 'compact'] as const).map((density) => (
+                    <button
+                      key={density}
+                      type="button"
+                      className={`segmented__item${settings.density === density ? ' segmented__item--active' : ''}`}
+                      aria-pressed={settings.density === density}
+                      onClick={() => updateSettings({ density })}
+                    >
+                      {density === 'comfortable' ? 'Comfortable' : 'Compact'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="settings-row">
+                <div>
+                  <strong>Resizable panel layouts</strong>
+                  <p>
+                    Reset the MCP Playground and timeline split sizes to their defaults. Content and
+                    traces are untouched.
+                  </p>
+                </div>
+                <Button
+                  appearance="secondary"
+                  icon={<ArrowClockwise20Regular />}
+                  onClick={() => {
+                    resetLayouts();
+                    addToast({ tone: 'success', title: 'Panel layouts reset to defaults' });
+                  }}
                 >
-                  {density === 'comfortable' ? 'Comfortable' : 'Compact'}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="settings-row">
-            <div>
-              <strong>Resizable panel layouts</strong>
-              <p>Reset the MCP Playground and timeline split sizes to their defaults. Content and traces are untouched.</p>
-            </div>
-            <Button
-              appearance="secondary"
-              icon={<ArrowClockwise20Regular />}
-              onClick={() => {
-                resetLayouts();
-                addToast({ tone: 'success', title: 'Panel layouts reset to defaults' });
-              }}
-            >
-              Reset panel layouts
-            </Button>
-          </div>
-        </section>
+                  Reset panel layouts
+                </Button>
+              </div>
+            </section>
 
-        <section className="settings-section" id="safety">
-          <div className="settings-section__head">
-            <span className="settings-section__icon" aria-hidden="true">
-              <ShieldCheckmark20Regular />
-            </span>
-            <div>
-              <h2>Execution safety</h2>
-              <p>The default is deliberately strict. You can relax read-only mode for a session; writes still need one-off approval.</p>
-            </div>
-          </div>
-          <div className="settings-row">
-            <div>
-              <strong>Read-only mode</strong>
-              <p>
-                Blocks write-like and unclassified MCP tools. This is a local UX guard, not a substitute for least-privilege OAuth grants or tenant policy.
+            <section className="settings-section" id="safety">
+              <div className="settings-section__head">
+                <span className="settings-section__icon" aria-hidden="true">
+                  <ShieldCheckmark20Regular />
+                </span>
+                <div>
+                  <h2>Execution safety</h2>
+                  <p>
+                    The default is deliberately strict. You can relax read-only mode for a session;
+                    writes still need one-off approval.
+                  </p>
+                </div>
+              </div>
+              <div className="settings-row">
+                <div>
+                  <strong>Read-only mode</strong>
+                  <p>
+                    Blocks write-like and unclassified MCP tools. This is a local UX guard, not a
+                    substitute for least-privilege OAuth grants or tenant policy.
+                  </p>
+                </div>
+                <Switch
+                  checked={settings.readOnlyMode}
+                  onChange={(_, data) => void requestReadOnly(data.checked)}
+                  label={settings.readOnlyMode ? 'On' : 'Off'}
+                  aria-label="Default read-only execution mode"
+                />
+              </div>
+              <div className="settings-row">
+                <div>
+                  <strong>Persist response bodies in local traces</strong>
+                  <p>
+                    When off, traces keep request metadata, status and timings but omit response
+                    payloads. Credentials are always redacted in either mode.
+                  </p>
+                </div>
+                <Switch
+                  checked={settings.persistResponseBodies}
+                  onChange={(_, data) => updateSettings({ persistResponseBodies: data.checked })}
+                  label={settings.persistResponseBodies ? 'On' : 'Off'}
+                  aria-label="Persist response bodies in local traces"
+                />
+              </div>
+              <div className="settings-row">
+                <div>
+                  <strong>Also redact email-shaped text in traces and exports</strong>
+                  <p>
+                    Off by default so diagnostics keep useful context. Turn this on to mask email
+                    addresses in stored trace payloads, saved-request exports and copied JSON.
+                  </p>
+                </div>
+                <Switch
+                  checked={settings.redactEmails}
+                  onChange={(_, data) => updateSettings({ redactEmails: data.checked })}
+                  label={settings.redactEmails ? 'On' : 'Off'}
+                  aria-label="Redact email-shaped text"
+                />
+              </div>
+              <div className="callout callout--subtle">
+                <ShieldCheckmark20Regular aria-hidden="true" />
+                <span>
+                  Read-only mode does not change your OAuth grant. If your profile has{' '}
+                  <code>WorkIQAgent.Ask</code> or <code>WorkIQ.Act</code>, the Entra token itself
+                  can reach broader capabilities. Review the Work IQ permission reference and tenant
+                  policy, and keep admin consent scoped to your app registration.
+                </span>
+              </div>
+            </section>
+
+            <section className="settings-section" id="data">
+              <div className="settings-section__head">
+                <span className="settings-section__icon" aria-hidden="true">
+                  <HardDrive20Regular />
+                </span>
+                <div>
+                  <h2>Local data</h2>
+                  <p>
+                    Records are stored on this machine.{' '}
+                    {isDesktop
+                      ? 'The desktop app uses SQLite for traces and saved requests.'
+                      : 'This browser preview uses localStorage.'}
+                  </p>
+                </div>
+              </div>
+              <p className="storage-summary">
+                Stored on this device: <strong>{profileCount}</strong> connection profile
+                {profileCount === 1 ? '' : 's'}, <strong>{traces.length}</strong> trace
+                {traces.length === 1 ? '' : 's'} and <strong>{savedRequests.length}</strong> saved
+                request{savedRequests.length === 1 ? '' : 's'}. Studio sends no telemetry.
               </p>
-            </div>
-            <Switch
-              checked={settings.readOnlyMode}
-              onChange={(_, data) => void requestReadOnly(data.checked)}
-              label={settings.readOnlyMode ? 'On' : 'Off'}
-              aria-label="Default read-only execution mode"
-            />
-          </div>
-          <div className="settings-row">
-            <div>
-              <strong>Persist response bodies in local traces</strong>
-              <p>
-                When off, traces keep request metadata, status and timings but omit response payloads. Credentials are always redacted in either mode.
-              </p>
-            </div>
-            <Switch
-              checked={settings.persistResponseBodies}
-              onChange={(_, data) => updateSettings({ persistResponseBodies: data.checked })}
-              label={settings.persistResponseBodies ? 'On' : 'Off'}
-              aria-label="Persist response bodies in local traces"
-            />
-          </div>
-          <div className="settings-row">
-            <div>
-              <strong>Also redact email-shaped text in traces and exports</strong>
-              <p>
-                Off by default so diagnostics keep useful context. Turn this on to mask email addresses in stored trace payloads, saved-request exports and copied JSON.
-              </p>
-            </div>
-            <Switch
-              checked={settings.redactEmails}
-              onChange={(_, data) => updateSettings({ redactEmails: data.checked })}
-              label={settings.redactEmails ? 'On' : 'Off'}
-              aria-label="Redact email-shaped text"
-            />
-          </div>
-          <div className="callout callout--subtle">
-            <ShieldCheckmark20Regular aria-hidden="true" />
-            <span>
-              Read-only mode does not change your OAuth grant. If your profile has <code>WorkIQAgent.Ask</code> or{' '}
-              <code>WorkIQ.Act</code>, the Entra token itself can reach broader capabilities. Review the Work IQ
-              permission reference and tenant policy, and keep admin consent scoped to your app registration.
-            </span>
-          </div>
-        </section>
+              <div className="settings-row">
+                <div>
+                  <strong>Trace retention</strong>
+                  <p>
+                    Older traces are permanently deleted once the limit is passed. Saved requests
+                    are never removed.
+                  </p>
+                </div>
+                <Select
+                  aria-label="Trace retention"
+                  value={String(settings.traceRetention)}
+                  onChange={(_, data) => {
+                    const keep = Number(data.value);
+                    if (keep === 0) updateSettings({ traceRetention: 0 });
+                    else setPendingRetention(keep);
+                  }}
+                >
+                  <option value="0">Keep all</option>
+                  <option value="500">Newest 500</option>
+                  <option value="2000">Newest 2,000</option>
+                </Select>
+              </div>
+              <div className="settings-row">
+                <div>
+                  <strong>Local trace history</strong>
+                  <p>
+                    Remove all stored traces. The sanitized export is a separate file and is not
+                    affected.
+                  </p>
+                </div>
+                <Button
+                  appearance="secondary"
+                  icon={<Delete20Regular />}
+                  onClick={() => setClearTracesOpen(true)}
+                  disabled={traces.length === 0}
+                >
+                  Clear traces
+                </Button>
+              </div>
+              <div className="settings-row">
+                <div>
+                  <strong>Saved requests</strong>
+                  <p>Remove all saved MCP requests. Exported collection files are not affected.</p>
+                </div>
+                <Button
+                  appearance="secondary"
+                  icon={<Delete20Regular />}
+                  onClick={() => setClearRequestsOpen(true)}
+                  disabled={savedRequests.length === 0}
+                >
+                  Clear saved requests
+                </Button>
+              </div>
+              <div className="callout callout--info">
+                <Info20Regular aria-hidden="true" />
+                <span>
+                  To fully sign out, remove tokens in <strong>Connections</strong>. Deleting a
+                  profile removes its OS credential store entry. Studio sends no default telemetry
+                  and does not upload traces, collections or enterprise content.
+                </span>
+              </div>
+            </section>
 
-        <section className="settings-section" id="data">
-          <div className="settings-section__head">
-            <span className="settings-section__icon" aria-hidden="true">
-              <HardDrive20Regular />
-            </span>
-            <div>
-              <h2>Local data</h2>
-              <p>Records are stored on this machine. {isDesktop ? 'The desktop app uses SQLite for traces and saved requests.' : 'This browser preview uses localStorage.'}</p>
-            </div>
-          </div>
-          <p className="storage-summary">
-            Stored on this device: <strong>{profileCount}</strong> connection profile
-            {profileCount === 1 ? '' : 's'}, <strong>{traces.length}</strong> trace{traces.length === 1 ? '' : 's'} and{' '}
-            <strong>{savedRequests.length}</strong> saved request{savedRequests.length === 1 ? '' : 's'}. Studio sends no
-            telemetry.
-          </p>
-          <div className="settings-row">
-            <div>
-              <strong>Trace retention</strong>
-              <p>Older traces are permanently deleted once the limit is passed. Saved requests are never removed.</p>
-            </div>
-            <Select
-              aria-label="Trace retention"
-              value={String(settings.traceRetention)}
-              onChange={(_, data) => {
-                const keep = Number(data.value);
-                if (keep === 0) updateSettings({ traceRetention: 0 });
-                else setPendingRetention(keep);
-              }}
-            >
-              <option value="0">Keep all</option>
-              <option value="500">Newest 500</option>
-              <option value="2000">Newest 2,000</option>
-            </Select>
-          </div>
-          <div className="settings-row">
-            <div>
-              <strong>Local trace history</strong>
-              <p>Remove all stored traces. The sanitized export is a separate file and is not affected.</p>
-            </div>
-            <Button appearance="secondary" icon={<Delete20Regular />} onClick={() => setClearTracesOpen(true)} disabled={traces.length === 0}>
-              Clear traces
-            </Button>
-          </div>
-          <div className="settings-row">
-            <div>
-              <strong>Saved requests</strong>
-              <p>Remove all saved MCP requests. Exported collection files are not affected.</p>
-            </div>
-            <Button appearance="secondary" icon={<Delete20Regular />} onClick={() => setClearRequestsOpen(true)} disabled={savedRequests.length === 0}>
-              Clear saved requests
-            </Button>
-          </div>
-          <div className="callout callout--info">
-            <Info20Regular aria-hidden="true" />
-            <span>
-              To fully sign out, remove tokens in <strong>Connections</strong>. Deleting a profile removes its OS credential
-              store entry. Studio sends no default telemetry and does not upload traces, collections or enterprise content.
-            </span>
-          </div>
-        </section>
+            <section className="settings-section" id="keyboard">
+              <div className="settings-section__head">
+                <span className="settings-section__icon" aria-hidden="true">
+                  <Keyboard20Regular />
+                </span>
+                <div>
+                  <h2>Keyboard and dialogs</h2>
+                  <p>Built keyboard-first; every control can also be reached with Tab and Enter.</p>
+                </div>
+              </div>
+              <dl className="shortcut-list">
+                <div>
+                  <dt>
+                    <kbd>⌘ K</kbd> / <kbd>Ctrl K</kbd>
+                  </dt>
+                  <dd>Open the command palette from anywhere.</dd>
+                </div>
+                <div>
+                  <dt>
+                    <kbd>⌘ B</kbd> / <kbd>Ctrl B</kbd>
+                  </dt>
+                  <dd>Collapse or expand the left menu.</dd>
+                </div>
+                <div>
+                  <dt>
+                    <kbd>↑</kbd> <kbd>↓</kbd> then <kbd>Enter</kbd>
+                  </dt>
+                  <dd>Move through commands and run the selected one.</dd>
+                </div>
+                <div>
+                  <dt>
+                    <kbd>Esc</kbd>
+                  </dt>
+                  <dd>Close the command palette or any dialog.</dd>
+                </div>
+                <div>
+                  <dt>
+                    <kbd>Tab</kbd>
+                  </dt>
+                  <dd>Move forward through controls; the focus ring is always visible.</dd>
+                </div>
+              </dl>
+            </section>
 
-        <section className="settings-section" id="keyboard">
-          <div className="settings-section__head">
-            <span className="settings-section__icon" aria-hidden="true">
-              <Keyboard20Regular />
-            </span>
-            <div>
-              <h2>Keyboard and dialogs</h2>
-              <p>Built keyboard-first; every control can also be reached with Tab and Enter.</p>
-            </div>
-          </div>
-          <dl className="shortcut-list">
-            <div><dt><kbd>⌘ K</kbd> / <kbd>Ctrl K</kbd></dt><dd>Open the command palette from anywhere.</dd></div>
-            <div><dt><kbd>↑</kbd> <kbd>↓</kbd> then <kbd>Enter</kbd></dt><dd>Move through commands and run the selected one.</dd></div>
-            <div><dt><kbd>Esc</kbd></dt><dd>Close the command palette or any dialog.</dd></div>
-            <div><dt><kbd>Tab</kbd></dt><dd>Move forward through controls; the focus ring is always visible.</dd></div>
-          </dl>
-        </section>
-
-        <section className="settings-section settings-section--about" id="about">
-          <div className="about-mark" aria-hidden="true">
-            <Info20Regular />
-          </div>
-          <div>
-            <h2>Work IQ Studio <span className="alpha-pill">0.1.0 alpha</span></h2>
-            <p>
-              An open-source, local-first workbench for Microsoft Work IQ, MCP, Copilot APIs and Microsoft Graph. Not
-              affiliated with or endorsed by Microsoft. Microsoft, Microsoft 365, Copilot and Work IQ are trademarks of
-              the Microsoft group of companies.
-            </p>
-            <div className="about-meta">
-              <span><History20Regular aria-hidden="true" /> Local-first by default</span>
-              <span><Folder20Regular aria-hidden="true" /> Apache-2.0</span>
-              <span><ShieldCheckmark20Regular aria-hidden="true" /> No default telemetry</span>
-            </div>
-            <Button appearance="secondary" onClick={() => void copyDiagnostics()}>
-              Copy diagnostics
-            </Button>
-          </div>
-        </section>
+            <section className="settings-section settings-section--about" id="about">
+              <div className="about-mark" aria-hidden="true">
+                <Info20Regular />
+              </div>
+              <div>
+                <h2>
+                  Work IQ Studio <span className="alpha-pill">0.1.0 alpha</span>
+                </h2>
+                <p>
+                  An open-source, local-first workbench for Microsoft Work IQ, MCP, Copilot APIs and
+                  Microsoft Graph. Not affiliated with or endorsed by Microsoft. Microsoft,
+                  Microsoft 365, Copilot and Work IQ are trademarks of the Microsoft group of
+                  companies.
+                </p>
+                <div className="about-meta">
+                  <span>
+                    <History20Regular aria-hidden="true" /> Local-first by default
+                  </span>
+                  <span>
+                    <Folder20Regular aria-hidden="true" /> Apache-2.0
+                  </span>
+                  <span>
+                    <ShieldCheckmark20Regular aria-hidden="true" /> No default telemetry
+                  </span>
+                </div>
+                <Button appearance="secondary" onClick={() => void copyDiagnostics()}>
+                  Copy diagnostics
+                </Button>
+              </div>
+            </section>
           </div>
         </div>
       </div>

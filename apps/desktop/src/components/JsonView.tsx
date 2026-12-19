@@ -5,7 +5,8 @@ const HIGHLIGHT_LIMIT = 80_000;
 
 function highlightJson(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
-  const tokenPattern = /("(?:\\.|[^"\\])*")(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+  const tokenPattern =
+    /("(?:\\.|[^"\\])*")(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
   let cursor = 0;
   let index = 0;
   let match: RegExpExecArray | null;
@@ -56,7 +57,12 @@ export function JsonView({
     [text],
   );
   return (
-    <pre className="code-block" tabIndex={0} aria-label={label} data-truncated={truncated || undefined}>
+    <pre
+      className="code-block"
+      tabIndex={0}
+      aria-label={label}
+      data-truncated={truncated || undefined}
+    >
       {content}
     </pre>
   );

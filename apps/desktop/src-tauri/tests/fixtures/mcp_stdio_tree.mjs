@@ -25,7 +25,9 @@ rl.on('line', (line) => {
       resultType: 'complete',
       supportedVersions: ['2026-07-28'],
       capabilities: { tools: {} },
-      _meta: { 'io.modelcontextprotocol/serverInfo': { name: 'stdio-tree-fixture', version: '1.0.0' } },
+      _meta: {
+        'io.modelcontextprotocol/serverInfo': { name: 'stdio-tree-fixture', version: '1.0.0' },
+      },
     });
   } else if (method === 'tools/list') {
     const tool = (name) => ({ name, description: report, inputSchema: { type: 'object' } });

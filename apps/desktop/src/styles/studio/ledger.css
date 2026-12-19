@@ -1,0 +1,294 @@
+/*
+ * Ledger layer — the studio's information design, in Fluent's own visual language.
+ *
+ * Colour, type family, radii and elevation come from the stock Fluent 2 web theme (see
+ * theme.ts), so the app reads as first-party Microsoft software. What is specific to Work IQ
+ * Studio is how evidence is laid out:
+ *
+ *   rule     one hairline under each page header, so every page starts on the same line
+ *   number   large light index numerals on sources, which citations and traces refer to
+ *   marker   the passage a source emphasises gets Fluent's brand tint, always with bold
+ *
+ * Imported before responsive.css so narrow-screen overrides still win.
+ */
+
+h1 {
+  font-size: clamp(26px, 2.2vw, 28px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.page-header {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mcp-header {
+  padding-bottom: 4px;
+}
+
+.mcp-header h1 {
+  font-size: 24px;
+}
+
+/* One quiet status block instead of header + boxed strip + banner ---------------- */
+
+.mcp-header .page-subtitle,
+.warning-count,
+.strip-divider {
+  display: none;
+}
+
+.connection-strip {
+  min-height: 24px;
+  margin-bottom: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.connection-advisory {
+  min-height: 20px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+/* One surface, hairline dividers: no boxed panes, no pane icons or protocol captions. */
+
+.mcp-workspace {
+  border-width: 1px 0 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.workspace-fill {
+  padding: 0 0 0;
+}
+
+.pane-header {
+  min-height: 40px;
+  padding: 4px 24px;
+}
+
+.pane-title > svg:not(.signal-spine),
+.pane-context,
+.pane-header .policy-chip,
+.timeline-pane .duration-chip {
+  display: none;
+}
+
+/* Numbered evidence ----------------------------------------------------------- */
+
+.source-index {
+  width: 34px;
+  color: var(--muted);
+  font-size: 24px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.source-card__title,
+.retrieval-hit__title h3 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.source-markdown {
+  margin-left: 42px;
+}
+
+.source-markdown strong,
+.answer-text strong {
+  padding: 0 2px;
+  border-radius: 2px;
+  background: var(--hl);
+  color: var(--text);
+  font-weight: 600;
+}
+
+@media (forced-colors: active) {
+  .source-markdown strong,
+  .answer-text strong {
+    background: none;
+    forced-color-adjust: auto;
+    text-decoration: underline;
+  }
+}
+
+/* MCP Playground: tool index, one reading column, timeline margin ------------- */
+
+.sheet-scroll {
+  height: 100%;
+  overflow-y: auto;
+  background: var(--surface);
+}
+
+.sheet-scroll > .panel-pane,
+.sheet-scroll .pane,
+.sheet-scroll .pane-body,
+.sheet-scroll .pane-scroll-wrap {
+  display: block;
+  flex: none;
+  height: auto;
+  overflow: visible;
+}
+
+.sheet-scroll > .panel-pane {
+  width: min(100%, 780px);
+  margin: 0 auto;
+}
+
+.sheet-scroll > #response {
+  border-top: 1px solid var(--border);
+}
+
+/* The column scrolls as one, so nothing is hidden inside a pane. */
+.sheet-scroll .pane-scroll-more {
+  display: none;
+}
+
+.sheet-scroll .request-footer {
+  border-top: 0;
+  background: transparent;
+}
+
+.sheet-scroll .arguments-hint {
+  display: none;
+}
+
+.optional-fields > summary {
+  cursor: pointer;
+  padding: 6px 0;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.optional-fields[open] > summary {
+  margin-bottom: 8px;
+}
+
+/* Tool index: names only. The description is shown with the selected tool. */
+.tool-catalog .tool-row__description {
+  display: none;
+}
+
+/* Read-only is the default, so only the tools that need attention are badged. */
+.tool-catalog .tool-access--read {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tool-catalog .tool-row {
+  position: relative;
+  align-items: center;
+  min-height: 32px;
+  padding-block: 5px;
+}
+
+/* Timeline in a narrow margin: label and duration, bar underneath. */
+.timeline-pane {
+  container-type: inline-size;
+}
+
+@container (max-width: 420px) {
+  .timeline-pane .gantt__head {
+    display: none;
+  }
+
+  .timeline-pane .gantt__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 4px;
+    padding-block: 6px;
+  }
+
+  .timeline-pane .gantt__value {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .timeline-pane .gantt__track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* Retrieval Inspector: same flat surface as the Playground ------------------- */
+
+.page-inner .callout.retrieval-limits {
+  margin-bottom: 8px;
+  border: 0;
+  background: transparent;
+}
+
+.retrieval-limits .retrieval-limits__summary {
+  padding: 4px 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.retrieval-limits .retrieval-limits__body {
+  max-width: 760px;
+  padding: 4px 0 8px 28px;
+  font-size: 13px;
+}
+
+.retrieval-layout {
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+
+/* The echo of what was sent reads as one caption, not a second form. */
+.retrieval-results .retrieval-request-summary {
+  padding: 0 0 8px;
+  border: 0;
+  border-bottom: 1px solid var(--border-soft);
+  border-radius: 0;
+  background: transparent;
+}
+
+.retrieval-panel .field-help {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* Collapse control for the left menu ------------------------------------------ */
+
+.sidebar-toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-end;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 4px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.sidebar-toggle:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.app-shell--rail .sidebar-toggle {
+  align-self: center;
+}
+
+@media (max-width: 760px) {
+  .sidebar-toggle {
+    display: none;
+  }
+}

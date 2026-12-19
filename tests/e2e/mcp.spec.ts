@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test';
 import type { TraceRecord } from '../../apps/desktop/src/lib/trace';
 import { openPlayground, readLocalDocuments, selectTool } from './helpers';
 
-test('synthetic retrieve renders grounded sources and records a sanitized local trace', async ({ page }) => {
+test('synthetic retrieve renders grounded sources and records a sanitized local trace', async ({
+  page,
+}) => {
   await openPlayground(page);
   await expect(page.locator('.connection-strip')).toContainText('SYNTHETIC DEMO');
   await expect(page.locator('.connection-advisory')).toContainText('Synthetic demo catalog');
@@ -39,13 +41,17 @@ test('synthetic retrieve renders grounded sources and records a sanitized local 
   await expect(page.locator('.detail-panel')).toContainText('tools/call retrieve');
 });
 
-test('read-only mode blocks a write-like tool and approval applies to one call only', async ({ page }) => {
+test('read-only mode blocks a write-like tool and approval applies to one call only', async ({
+  page,
+}) => {
   await openPlayground(page);
   await selectTool(page, 'create_entity');
 
   const run = page.getByRole('button', { name: 'Review & run', exact: true });
   await expect(run).toBeDisabled();
-  await expect(page.locator('.policy-banner--blocked')).toContainText('Read-only mode blocks this tool');
+  await expect(page.locator('.policy-banner--blocked')).toContainText(
+    'Read-only mode blocks this tool',
+  );
   await expect(page.locator('.policy-chip--write').first()).toHaveText('Write-like');
 
   await page.getByRole('switch', { name: 'Read-only execution mode' }).click();
@@ -80,7 +86,9 @@ test('read-only mode blocks a write-like tool and approval applies to one call o
   await expect(page.locator('.response-status')).toHaveText('Success');
 });
 
-test('unclassified ask requires explicit approval even when its server hint claims read-only', async ({ page }) => {
+test('unclassified ask requires explicit approval even when its server hint claims read-only', async ({
+  page,
+}) => {
   await openPlayground(page);
   await selectTool(page, 'ask');
   await expect(page.locator('.policy-chip--unclassified').first()).toHaveText('Unclassified');
@@ -131,7 +139,9 @@ test('in-flight synthetic call can be cancelled and leaves a cancelled trace', a
   await page.getByRole('button', { name: 'Cancel call', exact: true }).click();
   await expect(page.locator('.response-state--cancelled')).toBeVisible();
   await expect(page.locator('.response-state--cancelled')).toContainText('Call cancelled');
-  await expect(page.locator('.response-state--cancelled')).toContainText('will not retry it automatically');
+  await expect(page.locator('.response-state--cancelled')).toContainText(
+    'will not retry it automatically',
+  );
 
   const stored = await readLocalDocuments<TraceRecord>(page, 'traces');
   const trace = Object.values(stored)[0]!.document;
@@ -168,7 +178,9 @@ test('connection dialog offers demo plus desktop-only real transports', async ({
   await expect(dialog.locator('.mode-card--active')).toContainText('Offline demo workspace');
 
   await dialog.getByRole('button', { name: /Remote MCP · Streamable HTTP/ }).click();
-  await expect(dialog.locator('#mcp-endpoint')).toHaveValue('https://workiq.svc.cloud.microsoft/mcp');
+  await expect(dialog.locator('#mcp-endpoint')).toHaveValue(
+    'https://workiq.svc.cloud.microsoft/mcp',
+  );
   await expect(dialog.getByRole('button', { name: 'Connect', exact: true })).toBeDisabled();
   await expect(dialog).toContainText('available only in the desktop app');
 

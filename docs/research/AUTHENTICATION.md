@@ -61,7 +61,7 @@ In the current alpha, Work IQ MCP connects to the Work IQ endpoint only. Graph s
 | OS keychain storage | Unit tests use an in-memory store | No live Keychain round-trip test in the app binary |
 | Token confidentiality across IPC | Type/status design; tokens never in serialized status | Not penetration-tested |
 | Single-resource scope selection | 7 Vitest scope-helper tests; Rust `rejects_mixed_resource_or_missing_resource_scopes`; E2E switches a profile from Work IQ to Graph scopes and checks capabilities | n/a (design rule; live Entra error not observed) |
-| Graph Retrieval authorisation path | Ignored live Rust probe using a delegated Graph token from Graph Explorer (not a Studio sign-in); exact endpoint returned 403 `Forbidden — User does not have valid license`, mapped to `graph_forbidden` | Tenant lacks/does not expose a qualifying entitlement; no Studio PKCE round trip was run |
+| Graph Retrieval authorisation path | Ignored live Rust probe using a delegated Graph token from Graph Explorer on a test account (not a Studio sign-in); exact endpoint returned 403 `Forbidden — User does not have valid license`, mapped to `graph_forbidden` | Tenant lacks/does not expose a qualifying entitlement; no Studio PKCE round trip was run |
 | Conditional Access / MFA claims challenge | Not implemented | Not tested |
 
 ## 4. Authorization design in Studio

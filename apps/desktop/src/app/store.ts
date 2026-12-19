@@ -35,6 +35,8 @@ export interface AppSettings {
   traceRetention: number;
   layouts: Record<string, Record<string, number>>;
   layoutEpoch: number;
+  /** Left menu as an icon rail; null lets the window width decide. */
+  sidebarCollapsed: boolean | null;
   lastMcpTransport: McpTransportConfig;
 }
 
@@ -56,6 +58,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   traceRetention: 0,
   layouts: {},
   layoutEpoch: 0,
+  sidebarCollapsed: null,
   lastMcpTransport: { kind: 'demo', label: 'Offline demo' },
 };
 
@@ -99,7 +102,9 @@ export const useAppStore = create<AppState>()(
           const exists = state.profiles.some((candidate) => candidate.id === profile.id);
           return {
             profiles: exists
-              ? state.profiles.map((candidate) => (candidate.id === profile.id ? profile : candidate))
+              ? state.profiles.map((candidate) =>
+                  candidate.id === profile.id ? profile : candidate,
+                )
               : [...state.profiles, profile],
           };
         }),
@@ -151,7 +156,10 @@ export const useAppStore = create<AppState>()(
       version: 1,
       partialize: (state) => ({ profiles: state.profiles, settings: state.settings }),
       merge: (persisted, current) => {
-        const saved = (persisted ?? {}) as { profiles?: ConnectionProfile[]; settings?: Partial<AppSettings> };
+        const saved = (persisted ?? {}) as {
+          profiles?: ConnectionProfile[];
+          settings?: Partial<AppSettings>;
+        };
         return {
           ...current,
           profiles: Array.isArray(saved.profiles) ? saved.profiles : current.profiles,
@@ -170,5 +178,7 @@ export function activeProfileForTransport(
   profiles: ConnectionProfile[],
   transport: McpTransportConfig,
 ): ConnectionProfile | undefined {
-  return transport.profileId ? profiles.find((profile) => profile.id === transport.profileId) : undefined;
+  return transport.profileId
+    ? profiles.find((profile) => profile.id === transport.profileId)
+    : undefined;
 }

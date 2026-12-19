@@ -2,7 +2,7 @@
 
 **Direction:** an authentic Microsoft Fluent 2 developer workbench — warm-neutral, crisp and quietly capable. Work IQ Studio is an independent open-source project, not a Microsoft product; this document describes the design system it uses, not affiliation.
 
-The implementation lives in `apps/desktop/src/styles/studio/` and `apps/desktop/src/theme.ts`. The old single-file CSS is archived under `.unslopovich/reference/global-v0.css` and is not shipped.
+The implementation lives in `apps/desktop/src/styles/studio/` and `apps/desktop/src/theme.ts`. The studio stylesheet is split by purpose under `styles/studio/` and loaded through `index.css`.
 
 ## Design principles
 
@@ -16,9 +16,9 @@ The implementation lives in `apps/desktop/src/styles/studio/` and `apps/desktop/
 
 ## Theme foundation
 
-- **Theme source:** Fluent UI React v9 `createLightTheme` / `createDarkTheme` built from the studio **petrol** brand ramp in `apps/desktop/src/theme.ts` (OKLCH hue 200), with faintly cool-tinted neutral backgrounds and strokes; default preference **Follow system**. `tokens.css` copies the theme values (regenerate them from `theme.ts` when it changes).
-- **Light:** cool-tinted neutrals — `#f2f6f7` canvas, `#ffffff` surface, `#242424` primary text; brand fill `#02797f` (white text 5.19:1), brand text and icons `#076b6f`, soft fill `#e0f5f6`.
-- **Dark:** ink-tinted neutrals — `#0f1517` canvas, `#242a2c` surface, `#ffffff` primary text; brand fill `#047279`, brand text and icons `#48b7bd`, soft fill `#00282a`.
+- **Theme source:** stock Fluent UI React v9 `webLightTheme` / `webDarkTheme` in `apps/desktop/src/theme.ts`, plus a Windows-first Segoe UI Variable / system typography stack and Cascadia Code. Studio identity lives in layout (`styles/studio/ledger.css`) and evidence presentation, not a custom palette; default preference **Follow system**. `tokens.css` copies the Fluent values used by the studio stylesheet — keep it in sync when `theme.ts` changes.
+- **Light:** Fluent neutral surfaces — `#f5f5f5` canvas, `#fafafa` chrome, `#ffffff` surface, `#242424` primary text; `#0f6cbd` brand fill with white text, `#115ea3` brand hover/strong, `#ebf3fc` soft brand tint.
+- **Dark:** Fluent dark neutrals — `#141414` canvas, `#1f1f1f` chrome, `#292929` surface, `#ffffff` primary text; `#479ef5` brand foreground, `#115ea3` solid brand fill, `#0c3b5e` selection/pressed.
 - **Brand colour means** action, selection and measured evidence (score gauges, timeline spans). Status colours remain Fluent red/orange/green.
 - **Semantic colour:** Fluent status tokens for success, warning and danger. They are never used as decoration.
 - **Borders:** Fluent neutral strokes. Selection uses a restrained brand or neutral fill plus a 2 px inset trace.
@@ -31,11 +31,11 @@ Every CSS role funnels through `tokens.css`; components should not introduce new
 
 | Role | Face | Size / weight | Use |
 |---|---|---|---|
-| Page title | Segoe UI Variable Display, system display fallback | 26–30 px / 650 | One per page |
-| Section title | Segoe UI Variable Display | 18–22 px / 630 | Detail and major section heads |
-| Body UI | Segoe UI Variable Text, system UI fallback | 14 px / 400–550 | Default interface text |
-| Dense metadata | Segoe UI Variable Text | 11.5–12.5 px / 450–600 | Timestamps, hints, tags |
-| Stamp / chip | Segoe UI Variable Text | 10.5–11 px / 620 | Literal status only |
+| Page title | Segoe UI Variable Display, system display fallback | 26–28 px / 600 | One per page |
+| Section title | Segoe UI Variable Display | 18–22 px / 600 | Detail and major section heads |
+| Body UI | Segoe UI Variable Text, system UI fallback | 14 px / 400–600 | Default interface text |
+| Dense metadata | Segoe UI Variable Text | 11.5–12.5 px / 500–600 | Timestamps, hints, tags |
+| Stamp / chip | Segoe UI Variable Text | 11.5 px / 600 | Literal status only |
 | Code / identifier | Cascadia Code, ui-monospace fallback | 12–12.5 px / 500–600 | JSON, IDs, tool names |
 
 Numbers use tabular figures. Titles and labels are sentence case; tracked uppercase is reserved for literal status values required by existing copy/tests. Essential text does not fall below 11.5 px.
@@ -46,7 +46,7 @@ Numbers use tabular figures. Titles and labels are sentence case; tracked upperc
 - **Radius ladder:** 4 px stamps → 6 px controls → 8 px rows → 12 px panes → 16 px overlays.
 - **Shell:** 248 px sidebar at ≥1440 px; 64 px icon rail from 761–1439 px; two-row horizontal navigation at ≤760 px. 48 px top bar; it tightens on narrow screens.
 - **Pages:** max 1280 px content (1120 px for Settings); generous gutters at 1920 px.
-- **MCP Playground:** one resizable work surface — catalog, request, response, and a measured timeline below. At ≤1140 px the surface becomes a single reading column. Every resizable panel has a visible, keyboard-focusable separator.
+- **MCP Playground:** one resizable work surface with three columns at desktop width — the tool index, one scrolling reading column holding the request above the response, and the measured timeline margin. Narrower widths reflow to a single scrolling workspace. Every resizable panel has a visible, keyboard-focusable separator.
 - **Master-detail pages:** Traces and Connections use one bordered master-detail surface. At narrow widths the list becomes a horizontal rail above detail.
 - **Density:** Settings exposes **Comfortable** and **Compact**. Compact tightens row heights and padding; it never hides labels or actions.
 
@@ -88,17 +88,9 @@ Fluent UI React v9 supplies `Button`, `Input`, `Textarea`, `Checkbox`, `Switch`,
 
 ## Validation on the 0.1 alpha build
 
-An independent visual critic and an independent QA verifier reviewed the production build on 2026-12-19. After one repair round they reported:
+Development-time visual and QA reviews informed the 0.1 alpha design; their raw working screenshots, scripts and reports were temporary working evidence and are not shipped in the repository. Those reviews ran on earlier builds during development and do not certify later UI changes.
 
-- **16-metric review: PASS — every metric ≥ 9.0, mean 9.06** (round 1: 5/16 ≥ 9.0, mean 8.65). Full evidence: `.unslopovich/reviews/16-metric-round2.md`.
-- **Axe: 164/164 contexts pass** — 84 baseline (7 routes × 6 viewports × 2 themes) and 80 stateful (20 states × 1440/375 × light/dark); 0 violations. Round 1 was 144/164.
-- **Keyboard and focus:** dialog focus returns to the opener for all 4 dialogs and the command palette; tab order reaches every route; mobile active navigation is scrolled into view on all 7 routes.
-- **Responsive:** 49 route × viewport rows have no document or primary-scroller horizontal overflow (375, 768, 1024, 1280, 1440, 1920, 720×450 reflow equivalent); all 375 px targets ≥ 32 px.
-- **Typographic floor:** no visible text below 11.5 px; body/prose classes are 14 px.
-- **Performance, Chromium 161 headless on localhost:** median FCP/LCP 88–92 ms; 0 unthrottled long tasks; 446 DOM nodes; 7.3 MiB JS heap; 242,890 B initial transfer; click → painted response 195.6–197.5 ms. The 779 kB entry chunk remains a recorded warning; 4× CPU measurements were host-contended and are not claimed as clean. Exact numbers: `.unslopovich/qa/qa-report-round2.md`.
-- **Gates:** typecheck, lint, 70 Vitest tests, 19 Playwright tests, docs gate and production build all pass.
-
-Residual non-blocking polish is recorded in the round-2 review: the 1152–1200 px three-column workspace is tight though it does not overflow; MCP uses underlined tabs while Retrieval uses a filled mode switch for Results/Raw JSON; 38 responsive `!important` overrides and two similar stacking blocks remain in `responsive.css`. No functional blocker was left open.
+The merged tree is verified by the automated gates and accessibility checks recorded in [QUALITY_SCORECARD.md](QUALITY_SCORECARD.md): typecheck, lint, unit tests, Rust tests, Playwright functional tests and axe scans, the docs gate and the production build. Manual screen-reader passes, real browser 200% zoom UI tests, Windows/Linux packaged builds and live Microsoft 365 calls remain unverified.
 
 ## 16-metric review rubric
 

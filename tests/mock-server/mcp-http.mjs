@@ -45,21 +45,35 @@ function callTool(response, id, params) {
       return reply(response, id, { content });
     case 'get_stream':
       response.writeHead(200, { 'content-type': 'text/event-stream' });
-      return response.end(`event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id, result: { content } })}\n\n`);
+      return response.end(
+        `event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id, result: { content } })}\n\n`,
+      );
     case 'get_throttled':
       return send(response, 429, { error: 'synthetic throttling' }, { 'retry-after': '7' });
     case 'get_forbidden':
-      return send(response, 403, { error: 'synthetic refusal' }, {
-        'www-authenticate': 'Bearer error="insufficient_scope"',
-      });
+      return send(
+        response,
+        403,
+        { error: 'synthetic refusal' },
+        {
+          'www-authenticate': 'Bearer error="insufficient_scope"',
+        },
+      );
     case 'get_failed':
-      return reply(response, id, { content: [{ type: 'text', text: 'synthetic tool failure' }], isError: true });
+      return reply(response, id, {
+        content: [{ type: 'text', text: 'synthetic tool failure' }],
+        isError: true,
+      });
     case 'get_slow': {
       const timer = setTimeout(() => reply(response, id, { content }), 30_000);
       return response.on('close', () => clearTimeout(timer));
     }
     default:
-      return send(response, 200, { jsonrpc: '2.0', id, error: { code: -32602, message: 'Unknown tool' } });
+      return send(response, 200, {
+        jsonrpc: '2.0',
+        id,
+        error: { code: -32602, message: 'Unknown tool' },
+      });
   }
 }
 
@@ -88,19 +102,29 @@ export function createMockServer({ legacy = false, unsupportedVersion = false } 
             return send(response, 400, {
               jsonrpc: '2.0',
               id,
-              error: { code: -32022, message: 'Unsupported protocol version', data: { supported: ['2024-11-05'] } },
+              error: {
+                code: -32022,
+                message: 'Unsupported protocol version',
+                data: { supported: ['2024-11-05'] },
+              },
             });
           }
           return reply(response, id, {
             supportedVersions: [MODERN],
             capabilities: { tools: {} },
-            _meta: { 'io.modelcontextprotocol/serverInfo': { name: 'studio-mock', version: '1.0.0' } },
+            _meta: {
+              'io.modelcontextprotocol/serverInfo': { name: 'studio-mock', version: '1.0.0' },
+            },
           });
         case 'initialize':
           return reply(
             response,
             id,
-            { protocolVersion: LEGACY, capabilities: { tools: {} }, serverInfo: { name: 'studio-mock', version: '1.0.0' } },
+            {
+              protocolVersion: LEGACY,
+              capabilities: { tools: {} },
+              serverInfo: { name: 'studio-mock', version: '1.0.0' },
+            },
             { 'mcp-session-id': 'mock-session' },
           );
         case 'tools/list':
@@ -108,7 +132,11 @@ export function createMockServer({ legacy = false, unsupportedVersion = false } 
         case 'tools/call':
           return callTool(response, id, params);
         default:
-          return send(response, 200, { jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found' } });
+          return send(response, 200, {
+            jsonrpc: '2.0',
+            id,
+            error: { code: -32601, message: 'Method not found' },
+          });
       }
     });
   });

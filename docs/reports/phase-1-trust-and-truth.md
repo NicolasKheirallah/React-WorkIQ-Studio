@@ -44,7 +44,7 @@ Branch `phase-1/trust-and-truth`. Nothing was pushed. No live tenant, Windows or
 
 ## Evidence
 
-Run on macOS: fast gate (77 Vitest), Rust gate (75 tests, 1 live probe ignored), end-to-end gate (19 Playwright), `pnpm audit` clean, `cargo audit` no vulnerabilities (four unmaintained-crate warnings). The automated tests reach the native dialogs only through a fake.
+Run on macOS: fast gate (80 Vitest at final verification; 77 at the time of the manual test), Rust gate (75 tests, 1 live probe ignored), end-to-end gate (19 Playwright), `pnpm audit` clean, `cargo audit` no vulnerabilities (four unmaintained-crate warnings). The automated tests reach the native dialogs only through a fake.
 
 Manual test on macOS, 19 December 2026, debug bundle against the local mock server and stdio fixture:
 

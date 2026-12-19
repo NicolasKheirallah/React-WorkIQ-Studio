@@ -56,7 +56,9 @@ describe('redaction', () => {
   });
 
   it('preserves URL structure while replacing sensitive query values', () => {
-    const output = redactValue('https://graph.microsoft.com/v1.0/me?access_token=abc123&$select=displayName');
+    const output = redactValue(
+      'https://graph.microsoft.com/v1.0/me?access_token=abc123&$select=displayName',
+    );
     expect(output).toBe(
       'https://graph.microsoft.com/v1.0/me?access_token=%5BREDACTED%5D&%24select=displayName',
     );
@@ -66,7 +68,9 @@ describe('redaction', () => {
     expect(redactText('mail alex@contoso.example', { redactEmails: true })).toContain(
       '[REDACTED_EMAIL]',
     );
-    expect(redactValue({ xTrace: 'visible', apiKey: 'secret' }, { extraSensitiveKeys: ['x-trace'] })).toEqual({
+    expect(
+      redactValue({ xTrace: 'visible', apiKey: 'secret' }, { extraSensitiveKeys: ['x-trace'] }),
+    ).toEqual({
       xTrace: REDACTED,
       apiKey: REDACTED,
     });
@@ -103,7 +107,9 @@ describe('redaction', () => {
     expect(redactText('AccountName=demo;AccountKey=abc123==;Region=x')).toBe(
       `AccountName=demo;AccountKey=${REDACTED};Region=x`,
     );
-    expect(redactText('server --api-key hunter2 --verbose')).toBe(`server --api-key ${REDACTED} --verbose`);
+    expect(redactText('server --api-key hunter2 --verbose')).toBe(
+      `server --api-key ${REDACTED} --verbose`,
+    );
   });
 
   it('masks unexplained random values in exports but keeps identifiers and ordinary text', () => {

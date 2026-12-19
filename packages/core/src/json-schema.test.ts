@@ -27,12 +27,20 @@ describe('buildDefaultArguments', () => {
       type: 'object',
       properties: {
         mode: { type: 'string', enum: ['safe', 'fast'] },
-        flags: { type: 'object', properties: { dryRun: { type: 'boolean' } }, required: ['dryRun'] },
+        flags: {
+          type: 'object',
+          properties: { dryRun: { type: 'boolean' } },
+          required: ['dryRun'],
+        },
         limit: { type: 'integer', minimum: 1 },
       },
       required: ['mode', 'flags', 'limit'],
     };
-    expect(buildDefaultArguments(schema)).toEqual({ mode: 'safe', flags: { dryRun: false }, limit: 1 });
+    expect(buildDefaultArguments(schema)).toEqual({
+      mode: 'safe',
+      flags: { dryRun: false },
+      limit: 1,
+    });
   });
 
   it('handles schemas with no object type or properties', () => {
@@ -43,7 +51,9 @@ describe('buildDefaultArguments', () => {
 
 describe('validateJsonSchema', () => {
   it('accepts a valid arguments object', () => {
-    expect(validateJsonSchema(askSchema, { question: 'What meetings do I have?' }).valid).toBe(true);
+    expect(validateJsonSchema(askSchema, { question: 'What meetings do I have?' }).valid).toBe(
+      true,
+    );
   });
 
   it('reports required, type, enum, additional property and length issues by path', () => {
@@ -97,7 +107,9 @@ describe('validateJsonSchema', () => {
     };
     const result = validateJsonSchema(schema, 'definitely not an email');
     expect(result.valid).toBe(true);
-    expect(result.unvalidatedKeywords).toEqual(expect.arrayContaining(['format', 'contentEncoding']));
+    expect(result.unvalidatedKeywords).toEqual(
+      expect.arrayContaining(['format', 'contentEncoding']),
+    );
   });
 
   it('flags unresolved external refs as unvalidated', () => {

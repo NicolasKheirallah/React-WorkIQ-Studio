@@ -12,16 +12,22 @@ import { darkTheme, lightTheme, resolveTheme } from '@/theme';
 const DARK_MEDIA = '(prefers-color-scheme: dark)';
 
 const RetrievalPage = lazy(() =>
-  import('@/features/retrieval/RetrievalPage').then((module) => ({ default: module.RetrievalPage })),
+  import('@/features/retrieval/RetrievalPage').then((module) => ({
+    default: module.RetrievalPage,
+  })),
 );
 const TracesPage = lazy(() =>
   import('@/features/traces/TracesPage').then((module) => ({ default: module.TracesPage })),
 );
 const CollectionsPage = lazy(() =>
-  import('@/features/collections/CollectionsPage').then((module) => ({ default: module.CollectionsPage })),
+  import('@/features/collections/CollectionsPage').then((module) => ({
+    default: module.CollectionsPage,
+  })),
 );
 const ConnectionsPage = lazy(() =>
-  import('@/features/connections/ConnectionsPage').then((module) => ({ default: module.ConnectionsPage })),
+  import('@/features/connections/ConnectionsPage').then((module) => ({
+    default: module.ConnectionsPage,
+  })),
 );
 const SettingsPage = lazy(() =>
   import('@/features/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })),
@@ -112,7 +118,10 @@ export default function App() {
   };
 
   return (
-    <FluentProvider theme={actualTheme === 'dark' ? darkTheme : lightTheme} style={{ height: '100%' }}>
+    <FluentProvider
+      theme={actualTheme === 'dark' ? darkTheme : lightTheme}
+      style={{ height: '100%' }}
+    >
       <div className="app-shell" data-theme={actualTheme} data-density={density}>
         <button type="button" className="skip-link" onClick={skipToWorkspace}>
           Skip to workspace
@@ -125,7 +134,11 @@ export default function App() {
               <span>
                 <strong>Local storage warning.</strong> {storageError}
               </span>
-              <button type="button" className="storage-warning__dismiss" onClick={dismissStorageError}>
+              <button
+                type="button"
+                className="storage-warning__dismiss"
+                onClick={dismissStorageError}
+              >
                 Dismiss
               </button>
             </div>

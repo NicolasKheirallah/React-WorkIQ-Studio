@@ -47,7 +47,10 @@ describe('retrieval form and payload helpers', () => {
     expect(
       retrievalDraftProblem({
         ...DEFAULT_RETRIEVAL_DRAFT,
-        resourceMetadata: Array.from({ length: MAX_METADATA_FIELDS + 1 }, (_, i) => `field${i}`).join(','),
+        resourceMetadata: Array.from(
+          { length: MAX_METADATA_FIELDS + 1 },
+          (_, i) => `field${i}`,
+        ).join(','),
       }),
     ).toContain('at most 25');
     expect(
@@ -112,7 +115,10 @@ describe('retrieval form and payload helpers', () => {
       connectionIds: ['ContosoITServiceNowKB', 'ContosoHRServiceNowKB'],
     });
     expect(requiredScopesForDataSource('sharePoint')).toEqual(['Files.Read.All', 'Sites.Read.All']);
-    expect(requiredScopesForDataSource('oneDriveBusiness')).toEqual(['Files.Read.All', 'Sites.Read.All']);
+    expect(requiredScopesForDataSource('oneDriveBusiness')).toEqual([
+      'Files.Read.All',
+      'Sites.Read.All',
+    ]);
     expect(requiredScopesForDataSource('externalItem')).toEqual(['ExternalItem.Read.All']);
   });
 });
@@ -144,10 +150,7 @@ describe('defensive retrieval response parsing', () => {
       resourceType: 'driveItem',
       sensitivityLabelDisplayName: 'Synthetic — Internal',
       resourceMetadata: { title: 'Design guide', author: 'Synthetic author' },
-      extracts: [
-        { text: 'First extract', relevanceScore: 0.87 },
-        { text: 'No score extract' },
-      ],
+      extracts: [{ text: 'First extract', relevanceScore: 0.87 }, { text: 'No score extract' }],
     });
   });
 
@@ -190,7 +193,8 @@ describe('defensive retrieval response parsing', () => {
     expect(connector.hits[1]?.extracts[0]?.relevanceScore).toBeUndefined();
 
     const oneDrive = readRetrievalHits(
-      buildSyntheticRetrievalResult({ ...DEFAULT_RETRIEVAL_DRAFT, dataSource: 'oneDriveBusiness' }).result,
+      buildSyntheticRetrievalResult({ ...DEFAULT_RETRIEVAL_DRAFT, dataSource: 'oneDriveBusiness' })
+        .result,
     );
     expect(oneDrive.hits).toHaveLength(2);
   });

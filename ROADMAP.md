@@ -4,7 +4,7 @@ Last updated: 2026-12-19. This roadmap states intended phases and exit criteria;
 
 ## Current position: 0.1 alpha
 
-Delivered in this working tree: Phase 0 research/architecture documents; Phase 1 shell, theming, local storage, routing, tests; Phase 2 connection profiles + Rust PKCE/auth/keychain implementation (not live-verified); Phase 3 MCP Playground + Trace Inspector + Collections + Settings + capability map; Rust MCP transports (modern+legacy) with mock/fixture tests; Playwright functional + axe E2E; Tauri debug binary build. **Added 2026-12-19:** Copilot Retrieval Inspector (offline synthetic demo + desktop Graph v1.0 client wired, mock-tested, **not live-verified**), plus single-resource profile correction and Graph retrieval scopes.
+Delivered in this working tree: Phase 0 research/architecture documents; Phase 1 shell, theming, local storage, routing, tests; Phase 2 connection profiles + Rust PKCE/auth/keychain implementation (not live-verified); Phase 3 MCP Playground + Trace Inspector + Collections + Settings + capability map; Rust MCP transports (modern+legacy) with mock/fixture tests; Playwright functional + axe E2E; Tauri debug binary build. **Added 2026-12-19:** Copilot Retrieval Inspector (offline synthetic demo + desktop Graph v1.0 client wired, mock-tested, **not live-verified**), plus single-resource profile correction and Graph retrieval scopes; **trust-and-truth pass** ([report](docs/reports/phase-1-trust-and-truth.md)): Rust-side read-only/approval and local-command confirmation, token audience pinning, stronger redaction, versioned storage and trace retention, sanitized diagnostics, mock MCP fault server, dependency audits/SBOM in CI; **final design pass:** stock Fluent 2 themes, ledger-style evidence layout, responsive Playwright/axe coverage.
 
 **Blocked:** live tenant verification (G5) and all live-tenant-dependent assertions. **Not delivered:** Work IQ Explorer UI, Graph Explorer, Copilot Chat API, A2A/REST playgrounds, evaluation lab UI/batch runner, release signing/packaging, Windows/Linux verification; Retrieval Inspector remains without live verification, batching, beta thumbnails, comparison or report export.
 
@@ -12,7 +12,7 @@ Delivered in this working tree: Phase 0 research/architecture documents; Phase 1
 
 **Goal:** know what Microsoft actually documents, where official sources conflict, what is feasible and what is unknown; make decisions visible.
 
-Deliverables: API capability matrix, limitations/conflicts, authentication, licensing/cost, competitive analysis, feasibility, architecture, UX spec, threat model, ADRs 0001–0005, roadmap, feature inventory, quality scorecard, phase reports.
+Deliverables: API capability matrix, limitations/conflicts, authentication, licensing/cost, competitive analysis, feasibility, architecture, UX spec, threat model, ADRs 0001–0007, roadmap, feature inventory, quality scorecard, phase reports.
 
 **Exit criteria (met with caveat):** sourced docs exist; architecture decisions accepted for alpha; one real tenant request would normally be needed to retire assumptions but is blocked. See [phase-0 report](docs/reports/phase-0.md).
 
@@ -38,11 +38,11 @@ Delivered: profile CRUD/validation; scope picker with warnings; system-browser P
 
 Delivered: synthetic 12-tool demo catalog with labelled fixtures; real desktop Streamable HTTP + stdio transports (modern 2026-07-28 / legacy 2025-11-25 fallback) with mock/fixture tests; JSON Schema subset form + JSON editor; bounded validator; read-only default; write-like/unclassified per-call approval; backend enforcement; cancellation; no auto retries; structured retrieval/answer rendering; sanitized Trace Inspector (search/filter/export/delete); Collections (save/load/copy/import/export); live-tenant warnings; capability map.
 
-**Exit criteria:** all functional Playwright tests and axe scans pass; the current full Rust suite (61 tests) passes; Tauri debug binary builds. **Live Work IQ MCP** not exercised → alpha, not verified.
+**Exit criteria:** all functional Playwright tests and axe scans pass; the current full Rust suite (75 tests) passes; Tauri debug binary builds. **Live Work IQ MCP** not exercised → alpha, not verified.
 
 ## Phase 4 — Work IQ intelligence workflows (partially delivered)
 
-**Delivered 2026-12-19 — Copilot Retrieval Inspector (v1.0 only, live-unverified):** dedicated page with offline synthetic fixtures; query/data-source/max-results/resource-metadata/KQL-filter/connector-ID fields; hit cards with extract text, cosine similarity (missing scores shown as absent), sensitivity label display name and requested metadata; raw JSON/copy; Graph-profile scope gating; Rust fixed-endpoint Graph client with all-required scopes, validation, bounded response/error bodies, timeout, no redirects/retries, sanitized error mapping. Tested with Rust unit + in-process mock HTTP tests, 8 TS helper tests and Playwright synthetic + mocked-IPC tests. **No live Graph call was made.** No batching, beta thumbnails/page numbers, comparison, trace recording or export.
+**Delivered 2026-12-19 — Copilot Retrieval Inspector (v1.0 only, live-unverified):** dedicated page with offline synthetic fixtures; query/data-source/max-results/resource-metadata/KQL-filter/connector-ID fields; hit cards with extract text, cosine similarity (missing scores shown as absent), sensitivity label display name and requested metadata; raw JSON/copy; Graph-profile scope gating; Rust fixed-endpoint Graph client with all-required scopes, validation, bounded response/error bodies, timeout, no redirects/retries, sanitized error mapping. Tested with Rust unit + in-process mock HTTP tests, 8 TS helper tests and Playwright synthetic + mocked-IPC tests. The only live Graph call returned **HTTP 403 licensing refused** (see [Phase 4 report](docs/reports/phase-4-retrieval.md)); the successful live path remains unverified. No batching, beta thumbnails/page numbers, comparison, trace recording or export.
 
 Still planned:
 - Work IQ Explorer: first-class ask/retrieve workflows, strategy/capability presets, conversation handling, source/citation explorer, schema/path discovery browser.

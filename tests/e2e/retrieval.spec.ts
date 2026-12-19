@@ -1,9 +1,15 @@
 import { expect, test } from '@playwright/test';
 
-test('synthetic Retrieval Inspector returns labelled grounding hits, cosine scores and raw JSON', async ({ page }) => {
+test('synthetic Retrieval Inspector returns labelled grounding hits, cosine scores and raw JSON', async ({
+  page,
+}) => {
   await page.goto('/#/retrieval');
-  await expect(page.getByRole('heading', { name: 'Copilot Retrieval Inspector', level: 1 })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Live Graph (desktop)', exact: true })).toBeDisabled();
+  await expect(
+    page.getByRole('heading', { name: 'Copilot Retrieval Inspector', level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Live Graph (desktop)', exact: true }),
+  ).toBeDisabled();
   await expect(page.locator('.retrieval-results')).toContainText('No retrieval request yet');
 
   const run = page.getByRole('button', { name: 'Run synthetic retrieval', exact: true });
@@ -11,20 +17,31 @@ test('synthetic Retrieval Inspector returns labelled grounding hits, cosine scor
   await run.click();
 
   await expect(page.locator('.retrieval-hit')).toHaveCount(3);
-  await expect(page.locator('.retrieval-badge')).toContainText('SYNTHETIC DEMO — NOT MICROSOFT 365');
-  await expect(page.locator('.retrieval-results')).toContainText('Design system contribution guide (synthetic)');
+  await expect(page.locator('.retrieval-badge')).toContainText(
+    'SYNTHETIC DEMO — NOT MICROSOFT 365',
+  );
+  await expect(page.locator('.retrieval-results')).toContainText(
+    'Design system contribution guide (synthetic)',
+  );
   await expect(page.locator('.retrieval-results')).toContainText('Synthetic — Internal');
   await expect(page.locator('.retrieval-score').first()).toContainText('cosine similarity 0.91');
-  await expect(page.locator('.retrieval-score').first()).toHaveAttribute('title', /cosine similarity/i);
+  await expect(page.locator('.retrieval-score').first()).toHaveAttribute(
+    'title',
+    /cosine similarity/i,
+  );
   await expect(page.locator('.retrieval-citation-note')).toContainText('Retrieval schema has no');
 
   await page.getByRole('button', { name: 'Raw JSON', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Raw retrieval response JSON' })).toContainText('"retrievalHits"');
+  await expect(page.getByRole('region', { name: 'Raw retrieval response JSON' })).toContainText(
+    '"retrievalHits"',
+  );
   await page.getByRole('button', { name: 'Results', exact: true }).click();
   await expect(page.locator('.retrieval-hit')).toHaveCount(3);
 });
 
-test('retrieval form enforces query/result bounds and shows connector fields and missing scores', async ({ page }) => {
+test('retrieval form enforces query/result bounds and shows connector fields and missing scores', async ({
+  page,
+}) => {
   await page.goto('/#/retrieval');
   const query = page.locator('#retrieval-query');
   const formError = page.locator('.retrieval-form .inline-error');
@@ -64,10 +81,14 @@ test('retrieval form enforces query/result bounds and shows connector fields and
   await expect(run).toBeEnabled();
   await run.click();
   await expect(page.locator('.retrieval-hit')).toHaveCount(2);
-  await expect(page.locator('.retrieval-results')).toContainText('Design system onboarding notes (synthetic)');
+  await expect(page.locator('.retrieval-results')).toContainText(
+    'Design system onboarding notes (synthetic)',
+  );
 });
 
-test('live mode uses a saved Graph profile and posts a validated, token-free request through IPC', async ({ page }) => {
+test('live mode uses a saved Graph profile and posts a validated, token-free request through IPC', async ({
+  page,
+}) => {
   // First create a Graph profile in the ordinary browser preview (metadata is stored in localStorage).
   await page.goto('/#/connections');
   await page.getByRole('button', { name: 'New connection', exact: true }).click();
@@ -77,7 +98,10 @@ test('live mode uses a saved Graph profile and posts a validated, token-free req
   await page.locator('#profile-name').fill('Synthetic Graph profile');
   await page.locator('#profile-tenant').fill('contoso.onmicrosoft.com');
   await page.locator('#profile-client-id').fill('33333333-3333-3333-3333-333333333333');
-  await page.locator('.connection-form').getByRole('button', { name: 'Save profile', exact: true }).click();
+  await page
+    .locator('.connection-form')
+    .getByRole('button', { name: 'Save profile', exact: true })
+    .click();
   await expect(page.getByRole('heading', { name: 'Synthetic Graph profile' })).toBeVisible();
 
   // Reload into a fake desktop runtime that implements only the IPC boundaries this page uses.
@@ -86,7 +110,8 @@ test('live mode uses a saved Graph profile and posts a validated, token-free req
     internals.__mockRetrievalCalls = [];
     internals.__TAURI_INTERNALS__ = {
       invoke: async (cmd: string, args: unknown) => {
-        if (cmd === 'documents_list' || cmd === 'documents_clear') return cmd === 'documents_list' ? [] : 0;
+        if (cmd === 'documents_list' || cmd === 'documents_clear')
+          return cmd === 'documents_list' ? [] : 0;
         if (cmd === 'copilot_retrieval_run') {
           internals.__mockRetrievalCalls.push(args);
           return {
@@ -115,7 +140,9 @@ test('live mode uses a saved Graph profile and posts a validated, token-free req
     };
   });
   await page.goto('/?mockDesktop=1#/retrieval');
-  await expect(page.getByRole('heading', { name: 'Copilot Retrieval Inspector', level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Copilot Retrieval Inspector', level: 1 }),
+  ).toBeVisible();
 
   const liveMode = page.getByRole('button', { name: 'Live Graph (desktop)', exact: true });
   await expect(liveMode).toBeEnabled();
@@ -127,13 +154,19 @@ test('live mode uses a saved Graph profile and posts a validated, token-free req
 
   // The profile has Files.Read.All + Sites.Read.All but not ExternalItem.Read.All.
   await page.locator('#retrieval-data-source').selectOption('externalItem');
-  await expect(page.locator('.retrieval-form .callout--warning')).toContainText('missing ExternalItem.Read.All');
-  await expect(page.getByRole('button', { name: 'Run live Graph request', exact: true })).toBeDisabled();
+  await expect(page.locator('.retrieval-form .callout--warning')).toContainText(
+    'missing ExternalItem.Read.All',
+  );
+  await expect(
+    page.getByRole('button', { name: 'Run live Graph request', exact: true }),
+  ).toBeDisabled();
   await page.locator('#retrieval-data-source').selectOption('sharePoint');
 
   await page.getByRole('button', { name: 'Run live Graph request', exact: true }).click();
   await expect(page.locator('.retrieval-hit')).toHaveCount(1);
-  await expect(page.locator('.retrieval-badge')).toContainText('LIVE PATH (UNVERIFIED IN THIS BUILD)');
+  await expect(page.locator('.retrieval-badge')).toContainText(
+    'LIVE PATH (UNVERIFIED IN THIS BUILD)',
+  );
   await expect(page.locator('.retrieval-badge')).not.toContainText('SYNTHETIC');
   await expect(page.locator('.retrieval-hit')).toContainText('Mock live path hit');
   await expect(page.locator('.retrieval-hit')).toContainText('cosine similarity 0.50');
@@ -144,7 +177,13 @@ test('live mode uses a saved Graph profile and posts a validated, token-free req
   expect(calls).toHaveLength(1);
   const request = calls[0].request;
   expect(request.auth.scopes).toEqual(
-    expect.arrayContaining(['Files.Read.All', 'Sites.Read.All', 'openid', 'profile', 'offline_access']),
+    expect.arrayContaining([
+      'Files.Read.All',
+      'Sites.Read.All',
+      'openid',
+      'profile',
+      'offline_access',
+    ]),
   );
   expect(request.auth.scopes).not.toContain('WorkIQ.Read');
   expect(request.queryString).toBe('How do I request access to the Contoso design system?');

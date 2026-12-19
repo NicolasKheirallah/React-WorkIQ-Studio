@@ -391,7 +391,8 @@ export function McpPlayground() {
       } else {
         responseStatus = 'error';
         errorMessage = apiError.message;
-        refused = apiError.code === 'write_approval_declined' || apiError.code === 'read_only_violation';
+        refused =
+          apiError.code === 'write_approval_declined' || apiError.code === 'read_only_violation';
       }
     }
 
@@ -511,6 +512,16 @@ export function McpPlayground() {
   const layoutFor = (id: string): Record<string, number> | undefined => layoutGroups[id];
 
   const idle = connection === null;
+
+  // Bring the result into view when a run starts and again when it lands; the request
+  // sits above it in the same column. Skipped on first render so the page opens on the request.
+  const responseRef = useRef<HTMLDivElement>(null);
+  const seenOutcome = useRef(outcome);
+  useEffect(() => {
+    if (!isRunning && seenOutcome.current === outcome) return;
+    seenOutcome.current = outcome;
+    responseRef.current?.scrollIntoView({ block: 'start' });
+  }, [isRunning, outcome]);
 
   return (
     <div className="mcp-page">
@@ -636,138 +647,129 @@ export function McpPlayground() {
         </div>
       ) : (
         <div className="workspace-fill">
-          <Group
-            key={`mcp-root-${layoutEpoch}`}
-            id="mcp-workspace"
-            orientation="vertical"
-            className="mcp-workspace"
-            defaultLayout={layoutFor('mcp-workspace')}
-            onLayoutChanged={(layout, meta) => {
-              if (meta.isUserInteraction) saveLayout('mcp-workspace', layout);
-            }}
-          >
-            <Panel id="workspace-main" defaultSize="77%" minSize="45%">
-              <Group
-                id="mcp-main"
-                orientation="horizontal"
-                className="mcp-main-group"
-                defaultLayout={layoutFor('mcp-main')}
-                onLayoutChanged={(layout, meta) => {
-                  if (meta.isUserInteraction) saveLayout('mcp-main', layout);
-                }}
-              >
-                <Panel
-                  id="catalog"
-                  defaultSize="23%"
-                  minSize="190px"
-                  maxSize="40%"
-                  collapsible
-                  collapsedSize="0%"
-                  className="panel-pane"
-                >
-                  <ToolCatalogPane
-                    key={connection?.connectedAt ?? 'none'}
-                    tools={tools}
-                    selectedName={selectedName}
-                    onSelect={selectTool}
-                    synthetic={connection?.synthetic ?? false}
-                  />
-                </Panel>
-                <Separator className="separator" aria-label="Resize tool catalog" />
-                <Panel id="request" defaultSize="42%" minSize="360px" className="panel-pane">
-                  <RequestPane
-                    tool={selectedTool}
-                    argsText={argsText}
-                    onArgsTextChange={updateArgsText}
-                    parsedArgs={parsedState.args}
-                    parseError={parsedState.error}
-                    validation={validation}
-                    editorMode={editorMode}
-                    onEditorModeChange={setEditorMode}
-                    readOnlyMode={settings.readOnlyMode}
-                    isRunning={isRunning}
-                    cancelRequested={cancelRequested}
-                    onRun={runReadOrApprove}
-                    onCancel={cancelCurrent}
-                    onSave={() => setSaveOpen(true)}
-                    canSave={!!selectedTool && parsedState.args !== null}
-                  />
-                </Panel>
-                <Separator className="separator" aria-label="Resize request and response panes" />
-                <Panel id="response" defaultSize="35%" minSize="300px" className="panel-pane">
-                  <ResponsePane
-                    toolName={selectedTool?.name ?? null}
-                    outcome={outcome}
-                    isRunning={isRunning}
-                    cancelRequested={cancelRequested}
-                  />
-                </Panel>
-              </Group>
-            </Panel>
-            <Separator
-              className="separator separator--horizontal"
-              aria-label="Resize timeline panel"
-            />
-            <Panel
-              id="timeline"
-              defaultSize="150px"
-              minSize="112px"
-              maxSize="45%"
-              collapsible
-              collapsedSize="0%"
-              className="panel-pane"
+          {/* Three columns: tool index, one reading column (request, then response), timeline margin. */}
+          <div className="mcp-workspace">
+            <Group
+              key={`mcp-columns-${layoutEpoch}`}
+              id="mcp-columns"
+              orientation="horizontal"
+              className="mcp-main-group"
+              defaultLayout={layoutFor('mcp-columns')}
+              onLayoutChanged={(layout, meta) => {
+                if (meta.isUserInteraction) saveLayout('mcp-columns', layout);
+              }}
             >
-              <div className="pane timeline-pane">
-                <div className="pane-header">
-                  <div className="pane-title">
-                    <SignalSpine className="signal-spine" />
-                    <span>Execution timeline</span>
-                    <span className="pane-context">client-observed only</span>
-                    {latestTrace?.synthetic ? (
-                      <span className="synthetic-pill synthetic-pill--small">SYNTHETIC</span>
-                    ) : null}
+              <Panel
+                id="catalog"
+                defaultSize="20%"
+                minSize="190px"
+                maxSize="40%"
+                collapsible
+                collapsedSize="0%"
+                className="panel-pane"
+              >
+                <ToolCatalogPane
+                  key={connection?.connectedAt ?? 'none'}
+                  tools={tools}
+                  selectedName={selectedName}
+                  onSelect={selectTool}
+                  synthetic={connection?.synthetic ?? false}
+                />
+              </Panel>
+              <Separator className="separator" aria-label="Resize tool catalog" />
+              <Panel id="sheet" defaultSize="56%" minSize="420px" className="panel-pane">
+                <div className="sheet-scroll">
+                  <div id="request" className="panel-pane">
+                    <RequestPane
+                      tool={selectedTool}
+                      argsText={argsText}
+                      onArgsTextChange={updateArgsText}
+                      parsedArgs={parsedState.args}
+                      parseError={parsedState.error}
+                      validation={validation}
+                      editorMode={editorMode}
+                      onEditorModeChange={setEditorMode}
+                      readOnlyMode={settings.readOnlyMode}
+                      isRunning={isRunning}
+                      cancelRequested={cancelRequested}
+                      onRun={runReadOrApprove}
+                      onCancel={cancelCurrent}
+                      onSave={() => setSaveOpen(true)}
+                      canSave={!!selectedTool && parsedState.args !== null}
+                    />
                   </div>
-                  <div className="pane-header__actions">
-                    {latestTrace ? (
-                      <>
-                        <span className="duration-chip">
-                          {latestTrace.toolName ?? latestTrace.operation} ·{' '}
-                          {formatDuration(latestTrace.response.durationMs)}
-                        </span>
-                        <Button
-                          appearance="subtle"
-                          icon={<ArrowRight16Regular />}
-                          onClick={() => navigate('traces')}
-                          iconPosition="after"
-                        >
-                          Trace Inspector
-                        </Button>
-                      </>
-                    ) : null}
+                  <div id="response" className="panel-pane" ref={responseRef}>
+                    <ResponsePane
+                      toolName={selectedTool?.name ?? null}
+                      outcome={outcome}
+                      isRunning={isRunning}
+                      cancelRequested={cancelRequested}
+                    />
                   </div>
                 </div>
-                <div
-                  className="pane-body timeline-body"
-                  role="region"
-                  aria-label="Execution timeline"
-                  tabIndex={0}
-                >
-                  {latestTrace ? (
-                    <TraceTimeline trace={latestTrace} dense />
-                  ) : (
-                    <div className="timeline-empty">
-                      <ArrowClockwise20Regular aria-hidden="true" />
-                      <span>
-                        Run a tool to record the first client-observed timeline. Only stages Studio
-                        can actually measure are shown; internal Microsoft execution steps are never
-                        fabricated.
-                      </span>
+              </Panel>
+              <Separator className="separator" aria-label="Resize timeline panel" />
+              <Panel
+                id="timeline"
+                defaultSize="24%"
+                minSize="240px"
+                maxSize="40%"
+                collapsible
+                collapsedSize="0%"
+                className="panel-pane"
+              >
+                <div className="pane timeline-pane">
+                  <div className="pane-header">
+                    <div className="pane-title">
+                      <SignalSpine className="signal-spine" />
+                      <span>Execution timeline</span>
+                      <span className="pane-context">client-observed only</span>
+                      {latestTrace?.synthetic ? (
+                        <span className="synthetic-pill synthetic-pill--small">SYNTHETIC</span>
+                      ) : null}
                     </div>
-                  )}
+                    <div className="pane-header__actions">
+                      {latestTrace ? (
+                        <>
+                          <span className="duration-chip">
+                            {latestTrace.toolName ?? latestTrace.operation} ·{' '}
+                            {formatDuration(latestTrace.response.durationMs)}
+                          </span>
+                          <Button
+                            appearance="subtle"
+                            icon={<ArrowRight16Regular />}
+                            onClick={() => navigate('traces')}
+                            iconPosition="after"
+                          >
+                            Trace Inspector
+                          </Button>
+                        </>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div
+                    className="pane-body timeline-body"
+                    role="region"
+                    aria-label="Execution timeline"
+                    tabIndex={0}
+                  >
+                    {latestTrace ? (
+                      <TraceTimeline trace={latestTrace} dense />
+                    ) : (
+                      <div className="timeline-empty">
+                        <ArrowClockwise20Regular aria-hidden="true" />
+                        <span>
+                          Run a tool to record the first client-observed timeline. Only stages
+                          Studio can actually measure are shown; internal Microsoft execution steps
+                          are never fabricated.
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </Panel>
-          </Group>
+              </Panel>
+            </Group>
+          </div>
         </div>
       )}
 

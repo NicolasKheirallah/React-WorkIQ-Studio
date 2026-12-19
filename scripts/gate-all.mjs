@@ -21,4 +21,6 @@ for (const gate of gates) {
 }
 
 console.log('\nALL RUNNABLE GATES PASSED (fast, rust, e2e, docs).');
-console.log('G5 live-tenant verification remains explicitly abandoned; no live Microsoft 365 claim is made.');
+console.log(
+  'G5 live-tenant verification remains explicitly abandoned; no live Microsoft 365 claim is made.',
+);

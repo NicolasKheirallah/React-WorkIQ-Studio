@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import {
   Dialog,
   DialogBody,
@@ -26,6 +34,8 @@ import {
   History20Regular,
   Info20Regular,
   Key20Regular,
+  PanelLeftContract20Regular,
+  PanelLeftExpand20Regular,
   Search20Regular,
   Settings20Regular,
   WeatherMoon20Regular,
@@ -37,6 +47,7 @@ import { requestReadOnly } from '@/lib/read-only';
 import { useAppStore, type ToastTone } from '@/app/store';
 import { navigate, ROUTE_META, routeHref, useRoute, type RouteId } from '@/app/routes';
 import { openExternalUrl } from '@/lib/ipc';
+import { useSidebar } from '@/components/useSidebar';
 import { useDialogFocusReturn } from '@/components/useDialogFocusReturn';
 import type { ThemePreference } from '@/theme';
 
@@ -85,17 +96,46 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Playgrounds',
     items: [
       { id: 'mcp', label: 'MCP Playground', icon: <WindowDevTools20Regular />, route: 'mcp' },
-      { id: 'workiq-explorer', label: 'Work IQ Explorer', icon: <BrainCircuit20Regular />, focus: 'workiq-explorer', planned: true },
-      { id: 'graph-explorer', label: 'Graph Explorer', icon: <CompassNorthwest20Regular />, focus: 'graph-explorer', planned: true },
-      { id: 'retrieval-inspector', label: 'Retrieval Inspector', icon: <DataUsage20Regular />, route: 'retrieval' },
-      { id: 'copilot-chat', label: 'Copilot Chat', icon: <Flow20Regular />, focus: 'copilot-chat', planned: true },
+      {
+        id: 'workiq-explorer',
+        label: 'Work IQ Explorer',
+        icon: <BrainCircuit20Regular />,
+        focus: 'workiq-explorer',
+        planned: true,
+      },
+      {
+        id: 'graph-explorer',
+        label: 'Graph Explorer',
+        icon: <CompassNorthwest20Regular />,
+        focus: 'graph-explorer',
+        planned: true,
+      },
+      {
+        id: 'retrieval-inspector',
+        label: 'Retrieval Inspector',
+        icon: <DataUsage20Regular />,
+        route: 'retrieval',
+      },
+      {
+        id: 'copilot-chat',
+        label: 'Copilot Chat',
+        icon: <Flow20Regular />,
+        focus: 'copilot-chat',
+        planned: true,
+      },
     ],
   },
   {
     label: 'Observability',
     items: [
       { id: 'traces', label: 'Trace Inspector', icon: <History20Regular />, route: 'traces' },
-      { id: 'evaluations', label: 'Evaluations', icon: <Beaker20Regular />, focus: 'evaluations', planned: true },
+      {
+        id: 'evaluations',
+        label: 'Evaluations',
+        icon: <Beaker20Regular />,
+        focus: 'evaluations',
+        planned: true,
+      },
     ],
   },
   {
@@ -114,9 +154,19 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-const PLANNED_ITEMS: NavItem[] = NAV_GROUPS.flatMap((group) => group.items.filter((item) => item.planned));
+const PLANNED_ITEMS: NavItem[] = NAV_GROUPS.flatMap((group) =>
+  group.items.filter((item) => item.planned),
+);
 
-function NavLink({ item, active, profileCount }: { item: NavItem; active: boolean; profileCount: number }) {
+function NavLink({
+  item,
+  active,
+  profileCount,
+}: {
+  item: NavItem;
+  active: boolean;
+  profileCount: number;
+}) {
   const title = item.planned
     ? `${item.label} — planned. View capability map.`
     : `${item.label}${item.id === 'connections' ? ` (${profileCount} saved)` : ''}`;
@@ -173,6 +223,8 @@ export function Sidebar({ onOpenCommand }: { onOpenCommand: () => void }) {
   const location = useRoute();
   const profileCount = useAppStore((state) => state.profiles.length);
   const navRef = useRef<HTMLElement | null>(null);
+  const { collapsed, toggle } = useSidebar();
+  const toggleLabel = collapsed ? 'Expand menu' : 'Collapse menu';
 
   // On the horizontal phone/tablet bar the active route can sit outside the visible
   // range. Bring it into the middle of the scroller without moving the page itself.
@@ -198,6 +250,19 @@ export function Sidebar({ onOpenCommand }: { onOpenCommand: () => void }) {
           <span className="brand-edition">Local workbench · v0.1</span>
         </span>
       </a>
+      <button
+        type="button"
+        className="sidebar-toggle"
+        onClick={toggle}
+        aria-label={toggleLabel}
+        title={`${toggleLabel} (⌘B / Ctrl B)`}
+      >
+        {collapsed ? (
+          <PanelLeftExpand20Regular aria-hidden="true" />
+        ) : (
+          <PanelLeftContract20Regular aria-hidden="true" />
+        )}
+      </button>
 
       <nav ref={navRef} className="nav-scroll" aria-label="Primary navigation">
         {NAV_GROUPS.map((group) => {
@@ -207,7 +272,12 @@ export function Sidebar({ onOpenCommand }: { onOpenCommand: () => void }) {
             <div className="nav-group" key={group.label}>
               <div className="nav-group__label">{group.label}</div>
               {shipped.map((item) => (
-                <NavLink key={item.id} item={item} active={location.route === item.route} profileCount={profileCount} />
+                <NavLink
+                  key={item.id}
+                  item={item}
+                  active={location.route === item.route}
+                  profileCount={profileCount}
+                />
               ))}
             </div>
           );
@@ -227,7 +297,8 @@ export function Sidebar({ onOpenCommand }: { onOpenCommand: () => void }) {
       <div className="sidebar-footer">
         <div className="sidebar-footnote">
           <span>
-            <strong>Local-first.</strong> No telemetry. Requests leave this machine only when you send them.
+            <strong>Local-first.</strong> No telemetry. Requests leave this machine only when you
+            send them.
           </span>
         </div>
         <button
@@ -259,7 +330,10 @@ export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
   const readOnlyMode = useAppStore((state) => state.settings.readOnlyMode);
   const setTheme = useAppStore((state) => state.setTheme);
   const addToast = useAppStore((state) => state.addToast);
-  const isDesktop = typeof window !== 'undefined' && typeof window.__TAURI_INTERNALS__ === 'object' && window.__TAURI_INTERNALS__ !== null;
+  const isDesktop =
+    typeof window !== 'undefined' &&
+    typeof window.__TAURI_INTERNALS__ === 'object' &&
+    window.__TAURI_INTERNALS__ !== null;
 
   return (
     <header className="topbar" ref={setHeaderNode}>
@@ -288,7 +362,11 @@ export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
               if (effective !== data.checked) return;
               addToast(
                 effective
-                  ? { tone: 'success', title: 'Read-only mode on', body: 'Write-like and unclassified tools are blocked.' }
+                  ? {
+                      tone: 'success',
+                      title: 'Read-only mode on',
+                      body: 'Write-like and unclassified tools are blocked.',
+                    }
                   : {
                       tone: 'warning',
                       title: 'Read-only mode off',
@@ -325,7 +403,12 @@ export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
           <MenuPopover>
             <MenuList>
               {THEME_OPTIONS.map((option) => (
-                <MenuItemRadio key={option.id} name="theme" value={option.id} icon={themeIcon(option.id)}>
+                <MenuItemRadio
+                  key={option.id}
+                  name="theme"
+                  value={option.id}
+                  icon={themeIcon(option.id)}
+                >
                   {option.label}
                 </MenuItemRadio>
               ))}
@@ -350,16 +433,18 @@ export function ToastStack() {
 
   useEffect(() => {
     if (toasts.length === 0) return undefined;
-    const timers = toasts.map((toast) =>
-      window.setTimeout(() => dismissToast(toast.id), 6500),
-    );
+    const timers = toasts.map((toast) => window.setTimeout(() => dismissToast(toast.id), 6500));
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [toasts, dismissToast]);
 
   return (
     <div className="toast-stack" role="status" aria-live="polite" aria-atomic="false">
       {toasts.map((toast) => (
-        <div key={toast.id} className={`toast toast--${toast.tone}`} role={toast.tone === 'error' ? 'alert' : undefined}>
+        <div
+          key={toast.id}
+          className={`toast toast--${toast.tone}`}
+          role={toast.tone === 'error' ? 'alert' : undefined}
+        >
           <span className="toast__icon" aria-hidden="true">
             {TOAST_ICON[toast.tone]}
           </span>
@@ -428,7 +513,11 @@ export function CommandPalette({
     });
     return [
       go('mcp', 'Open MCP Playground', 'Inspect tools and call them'),
-      go('retrieval', 'Open Retrieval Inspector', 'Copilot Retrieval API (Graph): synthetic demo or live desktop'),
+      go(
+        'retrieval',
+        'Open Retrieval Inspector',
+        'Copilot Retrieval API (Graph): synthetic demo or live desktop',
+      ),
       go('traces', 'Open Trace Inspector', 'Review client-observed timings'),
       go('collections', 'Open Collections', 'Saved MCP requests'),
       go('connections', 'Open Connections', 'Entra ID profiles and scopes'),
@@ -444,7 +533,9 @@ export function CommandPalette({
         id: 'toggle-readonly',
         label: `${readOnlyMode ? 'Turn read-only mode off' : 'Turn read-only mode on'}`,
         group: 'Actions',
-        hint: readOnlyMode ? 'Write calls will still require per-call approval' : 'Blocks write-like tools',
+        hint: readOnlyMode
+          ? 'Write calls will still require per-call approval'
+          : 'Blocks write-like tools',
         run: async () => {
           const next = !useAppStore.getState().settings.readOnlyMode;
           if ((await requestReadOnly(next)) !== next) return;
@@ -480,7 +571,10 @@ export function CommandPalette({
         label: 'Open Work IQ MCP documentation',
         group: 'Documentation',
         hint: 'learn.microsoft.com',
-        run: () => openExternalUrl('https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/mcp/overview'),
+        run: () =>
+          openExternalUrl(
+            'https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/mcp/overview',
+          ),
       },
       {
         id: 'docs-mcp-spec',
@@ -500,7 +594,8 @@ export function CommandPalette({
     );
   }, [commands, query]);
 
-  const safeIndex = filtered.length === 0 ? -1 : Math.min(Math.max(activeIndex, 0), filtered.length - 1);
+  const safeIndex =
+    filtered.length === 0 ? -1 : Math.min(Math.max(activeIndex, 0), filtered.length - 1);
 
   const runCommand = (command: PaletteCommand | undefined) => {
     if (!command) return;
@@ -511,10 +606,16 @@ export function CommandPalette({
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      setActiveIndex((index) => (filtered.length === 0 ? 0 : (Math.min(index, filtered.length - 1) + 1) % filtered.length));
+      setActiveIndex((index) =>
+        filtered.length === 0 ? 0 : (Math.min(index, filtered.length - 1) + 1) % filtered.length,
+      );
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      setActiveIndex((index) => (filtered.length === 0 ? 0 : (Math.min(index, filtered.length - 1) - 1 + filtered.length) % filtered.length));
+      setActiveIndex((index) =>
+        filtered.length === 0
+          ? 0
+          : (Math.min(index, filtered.length - 1) - 1 + filtered.length) % filtered.length,
+      );
     } else if (event.key === 'Enter') {
       event.preventDefault();
       runCommand(filtered[safeIndex]);
@@ -557,12 +658,24 @@ export function CommandPalette({
             />
             <kbd>Esc</kbd>
           </div>
-          <div className="command-results" id="command-palette-results" role="listbox" aria-label="Commands">
+          <div
+            className="command-results"
+            id="command-palette-results"
+            role="listbox"
+            aria-label="Commands"
+          >
             {filtered.length === 0 ? (
-              <div className="command-empty">No commands match “{query}”. Try “trace”, “connection” or “theme”.</div>
+              <div className="command-empty">
+                No commands match “{query}”. Try “trace”, “connection” or “theme”.
+              </div>
             ) : (
               grouped.map(([group, items], groupIndex) => (
-                <div className="command-group" key={group} role="group" aria-labelledby={`command-group-${groupIndex}`}>
+                <div
+                  className="command-group"
+                  key={group}
+                  role="group"
+                  aria-labelledby={`command-group-${groupIndex}`}
+                >
                   <div className="command-group__label" id={`command-group-${groupIndex}`}>
                     {group}
                   </div>
@@ -578,7 +691,9 @@ export function CommandPalette({
                       onClick={() => runCommand(command)}
                     >
                       <span className="command-option__label">{command.label}</span>
-                      {command.hint ? <span className="command-option__hint">{command.hint}</span> : null}
+                      {command.hint ? (
+                        <span className="command-option__hint">{command.hint}</span>
+                      ) : null}
                       <ChevronRight20Regular aria-hidden="true" />
                     </button>
                   ))}
