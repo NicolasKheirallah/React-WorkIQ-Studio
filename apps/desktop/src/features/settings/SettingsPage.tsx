@@ -13,6 +13,9 @@ import {
   Folder20Regular,
 } from '@fluentui/react-icons';
 import { requestReadOnly } from '@/lib/read-only';
+import { buildDiagnostics } from '@/lib/diagnostics';
+import { copyText } from '@/lib/download';
+import { desktop } from '@/lib/ipc';
 import { useAppStore } from '@/app/store';
 import { useLibraryStore } from '@/app/library-store';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -41,7 +44,8 @@ export function SettingsPage() {
   const resetLayouts = useAppStore((state) => state.resetLayouts);
   const traces = useLibraryStore((state) => state.traces);
   const savedRequests = useLibraryStore((state) => state.savedRequests);
-  const profileCount = useAppStore((state) => state.profiles.length);
+  const profiles = useAppStore((state) => state.profiles);
+  const profileCount = profiles.length;
   const clearTraces = useLibraryStore((state) => state.clearTraces);
   const clearSavedRequests = useLibraryStore((state) => state.clearSavedRequests);
   const [clearTracesOpen, setClearTracesOpen] = useState(false);
@@ -52,6 +56,15 @@ export function SettingsPage() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const navLockRef = useRef<number | null>(null);
   const isDesktop = typeof window !== 'undefined' && typeof window.__TAURI_INTERNALS__ === 'object';
+  const copyDiagnostics = async () => {
+    const app = isDesktop ? await desktop.appInfo().catch(() => null) : null;
+    const report = buildDiagnostics({ app, userAgent: navigator.userAgent, settings, profiles, traces });
+    addToast(
+      (await copyText(report))
+        ? { tone: 'success', title: 'Diagnostics copied', body: 'Read it through before pasting it into an issue.' }
+        : { tone: 'error', title: 'Clipboard unavailable' },
+    );
+  };
   const jumpTo = (id: SettingsSectionId) => {
     setActiveSection(id);
     if (navLockRef.current !== null) window.clearTimeout(navLockRef.current);
@@ -371,6 +384,9 @@ export function SettingsPage() {
               <span><Folder20Regular aria-hidden="true" /> Apache-2.0</span>
               <span><ShieldCheckmark20Regular aria-hidden="true" /> No default telemetry</span>
             </div>
+            <Button appearance="secondary" onClick={() => void copyDiagnostics()}>
+              Copy diagnostics
+            </Button>
           </div>
         </section>
           </div>
