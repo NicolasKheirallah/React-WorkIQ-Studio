@@ -1,6 +1,6 @@
 # Quality scorecard — 0.1 alpha
 
-**Measured:** 2026-12-19 on the development host (macOS arm64, Node 22.23.2, pnpm 12.29.0, Rust 1.98); initial alpha gate run 2026-12-18. Results below come from actual command runs in this working tree, not from plans. Re-run after changes. **No live Microsoft 365 tenant was available**, so any "live" path is unverified regardless of local checks.
+**Measured:** 2026-12-19 on the development host (macOS arm64, Node 22.23.2, pnpm 12.29.0, Rust 1.98); initial alpha gate run 2026-12-18. Results below come from actual command runs in this working tree, not from plans. Re-run after changes. **No licensed Microsoft 365 tenant was available for a successful live verification** (one live probe returned a 403 licensing refusal; see below), so any successful "live" path remains unverified regardless of local checks.
 
 ## 1. Gate results
 
@@ -9,7 +9,7 @@
 | G1 Fast | `node scripts/gate-fast.mjs` | PASS | typecheck, ESLint (0 errors after two React Compiler advisory rules disabled), **80** Vitest tests in 11 files, production Vite build |
 | G2 Rust | `node scripts/gate-rust.mjs` | PASS | `cargo clippy --all-targets -D warnings` + **75** Rust tests, 1 ignored live probe (including MCP in-process mock HTTP tests and 5 Graph Retrieval client tests) |
 | G3 E2E | `node scripts/gate-e2e.mjs` | PASS | build + **19** Playwright tests incl. 17 axe scans (Chromium 1.66 build) |
-| G4 Docs | `node scripts/gate-docs.mjs` | PASS | 34 required deliverable files exist, non-trivial, no placeholders; 674 relative Markdown links resolve (includes ADR-0006 and Phase 4 report) |
+| G4 Docs | `node scripts/gate-docs.mjs` | PASS | 34 required deliverable files exist, non-trivial, no placeholders; 675 relative Markdown links resolve (includes ADR-0006 and Phase 4 report) |
 | G5 Live tenant | manual | **ABANDONED / BLOCKED** | no tenant, registration, admin consent or billing available |
 | Tauri debug binary | `pnpm --filter @workiq-studio/desktop tauri build --debug --no-bundle` | PASS | built `target/debug/workiq-studio` (macOS arm64); no bundle/signing; runtime not UI-tested |
 
@@ -102,7 +102,7 @@ The historical QA sweep recorded 164/164 axe contexts passing, 26/26 targeted co
 | Live Work IQ client | **No / unverified** — no tenant round trip; G5 abandoned |
 | Live Copilot Retrieval (Graph) client | **No / unverified** — path wired and mock-tested; no tenant round trip; G5 abandoned |
 | Production-ready release | **No** — no signing/bundles, live verification, CAE, cross-platform runs, independent security/accessibility review or performance evidence |
-| Ready to publish | **No** — user authorization to publish was not requested; no commit/push/publish was done |
+| Ready to publish | **Prepared for commit** — working tree cleaned, secrets/tenant identifiers removed from docs, internal working directories excluded; no remote is configured and no push or GitHub release has been performed |
 
 ## 7. Reproduce
 

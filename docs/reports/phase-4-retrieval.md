@@ -30,7 +30,7 @@
 | Vitest | **65 passed / 6 files** — 50 core, 7 scope helpers, 8 retrieval helpers |
 | Rust (`cargo check --all-targets` + `cargo test`) | **61 passed** — includes 5 Graph client tests and all-required scope regression test; compiler warnings only |
 | Playwright Chromium | **19 passed** after design-spec tests were added (16 at the Retrieval addition) — includes 3 Retrieval tests; axe 17 contexts, 0 violations |
-| Docs gate | 34 required docs present, non-empty, no placeholders; 674 relative Markdown links resolve at final cleanup |
+| Docs gate | 34 required docs present, non-empty, no placeholders; 675 relative Markdown links resolve at final cleanup |
 | Gate ledger checker | G1–G4 met; **G5 abandoned** |
 | Core coverage (`pnpm test:coverage`) | unchanged numbers (scoped to `packages/core/src` only); UI is not instrumented |
 | Tauri debug binary | rebuilt from this tree via `tauri build --debug --no-bundle` (macOS arm64, no bundle/signing) |
@@ -68,5 +68,5 @@ To unblock the successful path: a work/school tenant with a qualifying Microsoft
 - Rust: `apps/desktop/src-tauri/src/graph.rs`; command in `lib.rs`; `access_token_requiring_all` in `auth/mod.rs`; auth/graph tests inline
 - Routing/nav: `app/routes.ts`, `components/Chrome.tsx`, `App.tsx`, `features/roadmap/RoadmapPage.tsx`
 - E2E: `tests/e2e/retrieval.spec.ts`, `tests/e2e/a11y.spec.ts`
-- Styling: `apps/desktop/src/styles/global.css` (retrieval-* rules)
+- Styling: `apps/desktop/src/styles/studio/retrieval.css`, `ledger.css`, `responsive.css` and shared tokens
 - ADR: `docs/adr/0006-copilot-retrieval-inspector.md`
