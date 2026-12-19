@@ -1,6 +1,7 @@
 import type {
-  CopilotRetrievalRequest,
+  CopilotRetrievalPayload,
   CopilotRetrievalResult,
+  GraphApiVersion,
   RetrievalDataSource,
 } from './ipc-types';
 
@@ -11,6 +12,9 @@ export const MAX_METADATA_FIELDS = 25;
 export const MAX_METADATA_FIELD_LENGTH = 256;
 export const MAX_CONNECTION_IDS = 50;
 export const MAX_CONNECTION_ID_LENGTH = 256;
+export const MAX_BATCH_REQUESTS = 20;
+const MAX_THUMBNAIL_BASE64_CHARS = 2_000_000;
+const SAFE_THUMBNAIL_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 
 export const RETRIEVAL_DATA_SOURCES: ReadonlyArray<{
   id: RetrievalDataSource;
@@ -116,7 +120,17 @@ export function retrievalDraftProblem(draft: RetrievalDraft): string | null {
  * Build the request fields that the Rust backend validates again. Explicit undefined
  * fields are omitted so optional Graph properties are not sent as null.
  */
-export function retrievalPayload(draft: RetrievalDraft): Omit<CopilotRetrievalRequest, 'auth'> {
+/**
+ * Reported thumbnail page from the beta surface. Graph documents `mediaType` on the
+ * resource page but its example spells the same field `mimeType`; accept either.
+ */
+export interface RetrievalThumbnailView {
+  pageNumber?: number;
+  mediaType: string;
+  dataUrl: string;
+}
+
+export function retrievalPayload(draft: RetrievalDraft): CopilotRetrievalPayload {
   const filter = draft.filterExpression.trim();
   const metadata = parseList(draft.resourceMetadata);
   const connections = parseList(draft.connectionIds);
@@ -135,6 +149,7 @@ export function retrievalPayload(draft: RetrievalDraft): Omit<CopilotRetrievalRe
 export interface RetrievalExtractView {
   text: string;
   relevanceScore?: number;
+  pageNumbers?: number[];
 }
 
 export interface RetrievalHitView {
@@ -143,6 +158,8 @@ export interface RetrievalHitView {
   sensitivityLabelDisplayName?: string;
   resourceMetadata: Record<string, string>;
   extracts: RetrievalExtractView[];
+  thumbnails?: RetrievalThumbnailView[];
+  thumbnailWarnings?: string[];
 }
 
 export interface RetrievalHitsRead {
@@ -152,6 +169,75 @@ export interface RetrievalHitsRead {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readPageNumbers(value: unknown): number[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const seen = new Set<number>();
+  for (const raw of value) {
+    const parsed = typeof raw === 'number' ? raw : null;
+    if (parsed !== null && Number.isInteger(parsed) && parsed >= 1 && parsed <= 100_000) {
+      seen.add(parsed);
+    }
+  }
+  return seen.size > 0 ? [...seen].slice(0, 100) : undefined;
+}
+
+function readThumbnails(rawThumbnails: unknown): {
+  thumbnails: RetrievalThumbnailView[];
+  warnings: string[];
+} {
+  if (!Array.isArray(rawThumbnails)) return { thumbnails: [], warnings: [] };
+  const thumbnails: RetrievalThumbnailView[] = [];
+  const warnings: string[] = [];
+  let skippedUnsafe = 0;
+  let skippedTooMany = 0;
+  for (const raw of rawThumbnails) {
+    if (thumbnails.length >= 25) {
+      skippedTooMany += 1;
+      continue;
+    }
+    if (!isRecord(raw) || typeof raw.content !== 'string') {
+      skippedUnsafe += 1;
+      continue;
+    }
+    const declaredType =
+      typeof raw.mediaType === 'string'
+        ? raw.mediaType
+        : typeof raw.mimeType === 'string'
+          ? raw.mimeType
+          : '';
+    const mediaType = declaredType.split(';')[0]?.trim().toLowerCase() ?? '';
+    const content = raw.content.replace(/\s+/g, '');
+    if (
+      !SAFE_THUMBNAIL_TYPES.has(mediaType) ||
+      content.length < 16 ||
+      content.length > MAX_THUMBNAIL_BASE64_CHARS ||
+      content.length % 4 === 1 ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(content)
+    ) {
+      skippedUnsafe += 1;
+      continue;
+    }
+    const pageNumber =
+      typeof raw.pageNumber === 'number' && Number.isInteger(raw.pageNumber) && raw.pageNumber > 0
+        ? raw.pageNumber
+        : undefined;
+    thumbnails.push({
+      ...(pageNumber !== undefined ? { pageNumber } : {}),
+      mediaType,
+      dataUrl: `data:${mediaType};base64,${content}`,
+    });
+  }
+  if (skippedUnsafe > 0) {
+    warnings.push(
+      `${skippedUnsafe} thumbnail${skippedUnsafe === 1 ? '' : 's'} omitted: unsupported image type, invalid base64 or over the local size cap.`,
+    );
+  }
+  if (skippedTooMany > 0) {
+    warnings.push(`${skippedTooMany} thumbnail${skippedTooMany === 1 ? '' : 's'} over the 25-per-hit display cap were omitted.`);
+  }
+  return { thumbnails, warnings };
 }
 
 /**
@@ -187,13 +273,16 @@ export function readRetrievalHits(result: unknown): RetrievalHitsRead {
       for (const rawExtract of item.extracts) {
         if (!isRecord(rawExtract) || typeof rawExtract.text !== 'string') continue;
         const score = rawExtract.relevanceScore;
+        const pageNumbers = readPageNumbers(rawExtract.pageNumbers);
         extracts.push({
           text: rawExtract.text,
           ...(typeof score === 'number' && Number.isFinite(score) ? { relevanceScore: score } : {}),
+          ...(pageNumbers ? { pageNumbers } : {}),
         });
       }
     }
     const label = isRecord(item.sensitivityLabel) ? item.sensitivityLabel : null;
+    const thumbnailRead = readThumbnails(item.thumbnails);
     hits.push({
       ...(typeof item.webUrl === 'string' ? { webUrl: item.webUrl } : {}),
       ...(typeof item.resourceType === 'string' ? { resourceType: item.resourceType } : {}),
@@ -202,6 +291,8 @@ export function readRetrievalHits(result: unknown): RetrievalHitsRead {
         : {}),
       resourceMetadata,
       extracts,
+      ...(thumbnailRead.thumbnails.length > 0 ? { thumbnails: thumbnailRead.thumbnails } : {}),
+      ...(thumbnailRead.warnings.length > 0 ? { thumbnailWarnings: thumbnailRead.warnings } : {}),
     });
   }
   return {
@@ -212,6 +303,22 @@ export function readRetrievalHits(result: unknown): RetrievalHitsRead {
         : null,
   };
 }
+
+export function retrievalHitTitle(hit: RetrievalHitView): string {
+  for (const wanted of ['title', 'filename', 'name']) {
+    const match = Object.entries(hit.resourceMetadata).find(
+      ([key]) => key.toLowerCase() === wanted,
+    );
+    if (match?.[1]) return match[1];
+  }
+  return (
+    Object.values(hit.resourceMetadata).find(Boolean) ?? hit.webUrl ?? 'Untitled retrieval hit'
+  );
+}
+
+/** Synthetic 96x64 page thumbnails for the offline beta demo; not a Microsoft 365 image. */
+const SYNTHETIC_THUMBNAIL_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAKAAAABoCAIAAAD5FmyjAAABR0lEQVR42u3aMQ4BQRiA0SGOIJHQ6YhKoVFxA73KNdSuodJrVVQaEpXYTjQkEodwA7HBWuO9G+x8+e3MrMJiewrEqxRC6DRqFiJKm+RctApxE1hgBEZgBEZgBEZggREYgREYgQmvfi58Um88y+czrCZDIU2wwAiMwAiMwHzhmOQ0YoIRGIERGIERWGAEJsRy0TGdL61XHowGfROMwAIjMBFtslK92zHBCIzACCwwAhP/MWm9O1ivT+u2myYYgRFYYP5sk/X29z8mGIERWGAERmDcRRMyvp02wX6iERiBcReNCUZgBBYYgRGY3zomXa436/VYtVI2wQiMwAhMyk1WDncQmGCBERiBERiB+eYxaX+8/O5ztupVE4zACIzA5HKT9bf7FBOMwAiMwAiMwAIjMAIjMAIjMAILjMAIjMCEzP/RsUnOFiJWd2QrH0U1sopWAAAAAElFTkSuQmCC';
 
 interface SyntheticSource {
   title: string;
@@ -322,11 +429,15 @@ const SYNTHETIC_SOURCES: Record<RetrievalDataSource, SyntheticSource[]> = {
 };
 
 /** Build a Graph-shaped synthetic retrieval response honoring requested metadata. */
-export function buildSyntheticRetrievalResult(draft: RetrievalDraft): CopilotRetrievalResult {
+export function buildSyntheticRetrievalResult(
+  draft: RetrievalDraft,
+  options: { apiVersion?: GraphApiVersion; includeThumbnails?: boolean } = {},
+): CopilotRetrievalResult {
   const payload = retrievalPayload(draft);
   const requested = payload.resourceMetadata ?? [];
   const sources = SYNTHETIC_SOURCES[payload.dataSource];
-  const hits = sources.map((source) => {
+  const beta = options.apiVersion === 'beta';
+  const hits = sources.map((source, hitIndex) => {
     const metadata: Record<string, string> = {};
     for (const field of requested) {
       const lookup = field.toLowerCase();
@@ -343,7 +454,19 @@ export function buildSyntheticRetrievalResult(draft: RetrievalDraft): CopilotRet
       extracts: source.extracts.map((extract) => ({
         text: extract.text,
         ...(extract.relevanceScore !== undefined ? { relevanceScore: extract.relevanceScore } : {}),
+        ...(beta ? { pageNumbers: [Math.min(hitIndex + 1, 3)] } : {}),
       })),
+      ...(beta && options.includeThumbnails
+        ? {
+            thumbnails: [
+              {
+                pageNumber: 1,
+                mediaType: 'image/png',
+                content: SYNTHETIC_THUMBNAIL_BASE64,
+              },
+            ],
+          }
+        : {}),
     };
   });
   return {
@@ -356,9 +479,10 @@ export function buildSyntheticRetrievalResult(draft: RetrievalDraft): CopilotRet
 /** Offline-only synthetic run used by browser preview and demo mode. */
 export async function runSyntheticRetrieval(
   draft: RetrievalDraft,
+  options: { apiVersion?: GraphApiVersion; includeThumbnails?: boolean } = {},
 ): Promise<CopilotRetrievalResult> {
   const problem = retrievalDraftProblem(draft);
   if (problem) throw new Error(problem);
   await new Promise((resolve) => setTimeout(resolve, 240));
-  return buildSyntheticRetrievalResult(draft);
+  return buildSyntheticRetrievalResult(draft, options);
 }

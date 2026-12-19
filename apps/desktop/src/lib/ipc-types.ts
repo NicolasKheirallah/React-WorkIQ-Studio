@@ -138,16 +138,32 @@ export interface SavedRequest {
 }
 
 export type RetrievalDataSource = 'sharePoint' | 'oneDriveBusiness' | 'externalItem';
+export type GraphApiVersion = 'v1.0' | 'beta';
 
-/** Request sent to the fixed Microsoft Graph v1.0 Copilot Retrieval endpoint via Rust. */
-export interface CopilotRetrievalRequest {
-  auth: AuthRequest;
+/** One retrieval body. Shared by a single request and each item in a Graph `$batch`. */
+export interface CopilotRetrievalPayload {
   queryString: string;
   dataSource: RetrievalDataSource;
   connectionIds?: string[];
   filterExpression?: string;
   resourceMetadata?: string[];
   maximumNumberOfResults?: number;
+}
+
+/** Request sent to a fixed Microsoft Graph Copilot Retrieval endpoint via Rust. */
+export interface CopilotRetrievalRequest extends CopilotRetrievalPayload {
+  auth: AuthRequest;
+  /** Omitted means v1.0. Beta is a preview surface. */
+  apiVersion?: GraphApiVersion;
+  /** Beta only. Requests per-hit thumbnails and extract page numbers. */
+  includeThumbnails?: boolean;
+}
+
+export interface CopilotRetrievalBatchRequest {
+  auth: AuthRequest;
+  apiVersion?: GraphApiVersion;
+  includeThumbnails?: boolean;
+  requests: CopilotRetrievalPayload[];
 }
 
 /**
@@ -157,6 +173,19 @@ export interface CopilotRetrievalRequest {
  */
 export interface CopilotRetrievalResult {
   result: Record<string, unknown>;
+  durationMs: number;
+  status: number;
+}
+
+export interface CopilotRetrievalBatchItemResult {
+  id: string;
+  status: number;
+  body: unknown;
+  requestId?: string;
+}
+
+export interface CopilotRetrievalBatchResult {
+  responses: CopilotRetrievalBatchItemResult[];
   durationMs: number;
   status: number;
 }

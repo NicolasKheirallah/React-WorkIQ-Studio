@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Copilot Retrieval Inspector depth — 2026-12-20
+- **Comparison and Graph `$batch`:** add a second query with its own data source, KQL filter and connector IDs; run both in one desktop Graph `$batch` through `copilot_retrieval_batch_run`. Rust validates 1–20 subrequests, requires the union of their scopes, preserves per-item HTTP status/request ID and exposes no bearer token. The UI compares hits by normalized `webUrl` (title/extract fallback) with rank, best cosine similarity, rank movement and score deltas; shared / only-A / only-B counts; mocked-IPC and offline Playwright coverage.
+- **Graph beta preview:** opt-in `Graph beta (preview)` sends beta retrieval requests. `includeThumbnails` adds safe PNG/JPEG/WebP/GIF thumbnails and extract page numbers; the parser accepts documented `mediaType` or example `mimeType`, caps thumbnail count/size and omits unsafe payloads with a warning. The synthetic beta demo returns labelled synthetic PNG thumbnails and page numbers. Beta remains preview and live-unverified.
+- **Evidence, reports and traces:** per-run measured latency with whole-batch scope clearly labelled; usage/cost shown only from fields the response reports (never estimated); sanitized Markdown/JSON retrieval reports with redaction and comparison; every run records a sanitized local trace (`protocol: graph`, `surface: retrieval`) visible in Trace Inspector.
+- **Boundaries:** the successful live Graph Retrieval path, live beta and live `$batch` remain unverified; the 2026-12-19 live probe still returned HTTP 403 licensing. No automatic retries, background refresh or beta `sharePointEmbedded` support.
+- **Checks:** 93 Vitest tests (13 files), 78 Rust tests (+1 ignored live probe), 21 Playwright tests; focused axe contexts for beta evidence, comparison and mocked live batch.
+
 ### Repository cleanup — 2026-12-19
 - Removed internal scorecards, gate ledgers, audit reviews, planning/product-strategy records and phase reports from the public repository.
 - Removed temporary tool state, design sketches, generated test/build output and user-specific tenant details from docs. Kept product documentation, research, ADRs, screenshots and automated checks.
@@ -61,6 +68,6 @@ First working alpha. **Not production-ready; no live Microsoft 365 tenant verifi
 
 ### Known limitations / not included
 - No successful live tenant sign-in, refresh, Work IQ MCP discovery/call or Copilot API verification. (The one live Graph Retrieval probe returned HTTP 403 licensing refusal; see above.)
-- Not implemented: Work IQ Explorer UI, Graph Explorer, Graph-hosted Copilot Chat API, A2A/REST playgrounds, evaluation lab UI/batch runner, trace comparison, protocol comparison, tenant policy admin, billing/cost display. Copilot Retrieval Inspector is implemented for synthetic demo + wired Graph v1.0 path but not live-verified; batching, beta thumbnails, comparison and export are not implemented.
+- Not implemented at the 0.1.0-alpha snapshot: Work IQ Explorer UI, Graph Explorer, Graph-hosted Copilot Chat API, A2A/REST playgrounds, evaluation lab UI/batch runner, trace comparison, protocol comparison, tenant policy admin, billing/cost display. Copilot Retrieval Inspector is implemented for synthetic demo + wired Graph v1.0 path but not live-verified; comparison, beta thumbnails, batching, export and retrieval traces were added on 2026-12-20 (see Unreleased).
 - No packaged/signed/notarized installers; no Windows/Linux runtime verification; no independent security review; no screen-reader audit; bundle >500 kB warning; two React Compiler advisory lint rules disabled; no releases or publishing performed (local commits only).
 - Copilot licence prerequisite conflict, CLI EULA conflict, API schema/tool-count conflicts are documented, not resolved.

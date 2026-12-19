@@ -1,22 +1,32 @@
 import { useState } from 'react';
-import { Button, Input, Textarea, ToggleButton } from '@fluentui/react-components';
+import { Button, Checkbox, Input, Textarea, ToggleButton } from '@fluentui/react-components';
 import {
+  Add16Regular,
   ArrowClockwise20Regular,
+  ArrowDownload20Regular,
   ChevronDown16Regular,
   Copy20Regular,
   DataUsage20Regular,
+  Dismiss16Regular,
   Info20Regular,
   Open16Regular,
   Play20Regular,
   ShieldCheckmark20Regular,
   Warning20Regular,
 } from '@fluentui/react-icons';
+import { newId } from '@workiq-studio/core';
 import { useAppStore, type ConnectionProfile } from '@/app/store';
+import { useLibraryStore } from '@/app/library-store';
 import { navigate } from '@/app/routes';
 import { JsonView } from '@/components/JsonView';
-import { copyText } from '@/lib/download';
+import { copyText, downloadText } from '@/lib/download';
 import { desktop, isTauriRuntime, openExternalUrl, toApiError } from '@/lib/ipc';
-import type { AuthRequest, CopilotRetrievalResult, RetrievalDataSource } from '@/lib/ipc-types';
+import type {
+  AuthRequest,
+  CopilotRetrievalBatchItemResult,
+  GraphApiVersion,
+  RetrievalDataSource,
+} from '@/lib/ipc-types';
 import {
   DEFAULT_RETRIEVAL_DRAFT,
   MAX_FILTER_CHARS,
@@ -24,6 +34,7 @@ import {
   QUERY_MAX_CHARS,
   RETRIEVAL_DATA_SOURCES,
   readRetrievalHits,
+  retrievalHitTitle,
   requiredScopesForDataSource,
   retrievalDraftProblem,
   retrievalPayload,
@@ -31,26 +42,29 @@ import {
   type RetrievalDraft,
   type RetrievalHitView,
 } from '@/lib/retrieval';
+import {
+  bestHitScore,
+  buildRetrievalJsonReport,
+  buildRetrievalMarkdownReport,
+  compareRetrievalHits,
+  reportedUsageFields,
+  type RetrievalRun,
+  type RetrievalRunError,
+  type RetrievalSlot,
+} from '@/lib/retrieval-report';
+import { createTraceRecord, roundMs, traceSpan } from '@/lib/trace';
 import { ensureOidcScopes, profileCapabilities, shortScope } from '@/lib/scopes';
 import { ScoreGauge } from '@/components/ScoreGauge';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type RunMode = 'demo' | 'live';
+type ResultView = 'results' | 'raw' | 'compare';
 
-interface RunError {
-  message: string;
-  code?: string;
-  retryable?: boolean;
-  details?: unknown;
-}
-
-interface RetrievalOutcome {
-  mode: RunMode;
-  query: string;
-  dataSource: RetrievalDataSource;
-  payload: ReturnType<typeof retrievalPayload>;
-  result: CopilotRetrievalResult;
+// Kept outside the component so the React purity lint can see that clocks are only read
+// from the click handler's async run, never while rendering.
+function nowMs(): number {
+  return performance.now();
 }
 
 function readyGraphProfile(profile: ConnectionProfile): boolean {
@@ -74,28 +88,522 @@ function dataSourceLabel(id: RetrievalDataSource): string {
   return RETRIEVAL_DATA_SOURCES.find((source) => source.id === id)?.label ?? id;
 }
 
-function hitTitle(hit: RetrievalHitView): string {
-  for (const wanted of ['title', 'filename', 'name']) {
-    const match = Object.entries(hit.resourceMetadata).find(
-      ([key]) => key.toLowerCase() === wanted,
-    );
-    if (match?.[1]) return match[1];
-  }
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function detailValue(details: unknown, key: string): string | number | undefined {
+  if (!isPlainRecord(details)) return undefined;
+  const value = details[key];
+  return typeof value === 'string' || typeof value === 'number' ? value : undefined;
+}
+
+function errorFromCaught(caught: unknown): RetrievalRunError {
+  const api = toApiError(caught);
+  const status = detailValue(api.details, 'status');
+  const requestId = detailValue(api.details, 'requestId');
+  return {
+    message: api.message,
+    code: api.code,
+    ...(api.retryable !== undefined ? { retryable: api.retryable } : {}),
+    ...(api.details !== undefined ? { details: api.details } : {}),
+    ...(typeof status === 'number' ? { status } : {}),
+    ...(typeof requestId === 'string' ? { requestId } : {}),
+  };
+}
+
+function batchItemError(item: CopilotRetrievalBatchItemResult): RetrievalRunError {
+  const errorRecord =
+    isPlainRecord(item.body) && isPlainRecord(item.body.error) ? item.body.error : null;
+  const graphCode =
+    errorRecord && typeof errorRecord.code === 'string'
+      ? errorRecord.code
+      : 'graph_batch_item_error';
+  const graphMessage =
+    errorRecord && typeof errorRecord.message === 'string'
+      ? errorRecord.message
+      : `The batch subrequest returned HTTP ${item.status}. No automatic retry was made.`;
+  return {
+    message: `${graphMessage} (HTTP ${item.status})`,
+    code: graphCode,
+    status: item.status,
+    ...(item.requestId ? { requestId: item.requestId } : {}),
+    details: item.body,
+  };
+}
+
+function runBadgeText(run: RetrievalRun): string {
+  return run.mode === 'demo'
+    ? 'SYNTHETIC DEMO — NOT MICROSOFT 365'
+    : `MICROSOFT GRAPH ${run.apiVersion === 'beta' ? 'beta (PREVIEW)' : 'v1.0'} · LIVE PATH (UNVERIFIED IN THIS BUILD)`;
+}
+
+function highestScore(run: RetrievalRun): number | undefined {
+  if (!run.result) return undefined;
+  const scores = readRetrievalHits(run.result.result)
+    .hits.map(bestHitScore)
+    .filter((value): value is number => value !== undefined);
+  return scores.length > 0 ? Math.max(...scores) : undefined;
+}
+
+function RetrievalHitCard({ hit, index }: { hit: RetrievalHitView; index: number }) {
   return (
-    Object.values(hit.resourceMetadata).find(Boolean) ?? hit.webUrl ?? 'Untitled retrieval hit'
+    <article className="retrieval-hit">
+      <header className="retrieval-hit__head">
+        <span className="retrieval-hit__rank" aria-hidden="true">
+          {String(index + 1).padStart(2, '0')}
+        </span>
+        <div className="retrieval-hit__title">
+          <h3>{retrievalHitTitle(hit)}</h3>
+          <div className="retrieval-hit__facts">
+            {hit.resourceType ? <span>{hit.resourceType}</span> : null}
+            {hit.sensitivityLabelDisplayName ? (
+              <span className="retrieval-label">{hit.sensitivityLabelDisplayName}</span>
+            ) : null}
+          </div>
+        </div>
+        {hit.webUrl ? (
+          <button
+            type="button"
+            className="retrieval-open"
+            onClick={() => openExternalUrl(hit.webUrl!)}
+            title={hit.webUrl}
+          >
+            Open source <Open16Regular aria-hidden="true" />
+          </button>
+        ) : null}
+      </header>
+
+      {hit.extracts.length > 0 ? (
+        <div className="retrieval-extracts">
+          {hit.extracts.map((extract, extractIndex) => (
+            <div className="retrieval-extract" key={extractIndex}>
+              <p>{extract.text}</p>
+              <div className="retrieval-extract__meta">
+                {extract.relevanceScore !== undefined ? (
+                  <span
+                    className="retrieval-score"
+                    title="relevanceScore is documented as a cosine similarity from 0 to 1. It is a relative similarity value, not a calibrated probability."
+                  >
+                    cosine similarity <strong>{extract.relevanceScore.toFixed(2)}</strong>
+                    <ScoreGauge value={extract.relevanceScore} />
+                  </span>
+                ) : (
+                  <span className="retrieval-score retrieval-score--missing">
+                    no relevanceScore returned
+                  </span>
+                )}
+                {extract.pageNumbers?.length ? (
+                  <span className="retrieval-page-chip">
+                    page{extract.pageNumbers.length === 1 ? '' : 's'}{' '}
+                    {extract.pageNumbers.join(', ')}
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="retrieval-hit__no-extract">This hit contains no extract text.</p>
+      )}
+
+      {hit.thumbnails?.length ? (
+        <div className="retrieval-thumbnails" aria-label="Retrieval page thumbnails">
+          {hit.thumbnails.map((thumbnail, thumbnailIndex) => (
+            <figure className="retrieval-thumbnail" key={thumbnailIndex}>
+              <img
+                src={thumbnail.dataUrl}
+                alt={`Untrusted retrieval thumbnail${thumbnail.pageNumber ? ` for page ${thumbnail.pageNumber}` : ''}`}
+                loading="lazy"
+              />
+              <figcaption>
+                {thumbnail.pageNumber ? `Page ${thumbnail.pageNumber} · ` : ''}
+                {thumbnail.mediaType} · server-supplied image
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      ) : null}
+      {hit.thumbnailWarnings?.map((warning) => (
+        <p className="retrieval-thumbnail-warning" role="status" key={warning}>
+          {warning}
+        </p>
+      ))}
+
+      {Object.keys(hit.resourceMetadata).length > 0 ? (
+        <dl className="retrieval-hit__metadata">
+          {Object.entries(hit.resourceMetadata).map(([key, value]) => (
+            <div key={key}>
+              <dt>{key}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="retrieval-hit__no-extract">
+          No resource metadata returned (none requested or unavailable).
+        </p>
+      )}
+    </article>
+  );
+}
+
+function RunResults({ run }: { run: RetrievalRun }) {
+  const result = run.result;
+  const reading = result ? readRetrievalHits(result.result) : null;
+  const usage = reportedUsageFields(result?.result);
+  const payload = run.payload;
+  const latencyLabel = run.latencyScope === 'batch' ? 'whole batch' : 'single request';
+
+  return (
+    <>
+      <div className="retrieval-result-meta">
+        <span
+          className={`retrieval-badge ${
+            run.mode === 'demo' ? 'retrieval-badge--synthetic' : 'retrieval-badge--live'
+          }`}
+        >
+          {runBadgeText(run)}
+        </span>
+        {result ? <span className="retrieval-meta-chip">HTTP {result.status}</span> : null}
+        <span className="retrieval-meta-chip">
+          {run.durationMs} ms{run.latencyScope === 'batch' ? ' whole batch' : ''}
+        </span>
+        {reading ? (
+          <span className="retrieval-meta-chip">
+            {reading.hits.length} {reading.hits.length === 1 ? 'hit' : 'hits'}
+          </span>
+        ) : null}
+        <span className="retrieval-meta-chip">
+          {run.apiVersion === 'beta' ? 'Graph beta (preview)' : 'Graph v1.0'}
+        </span>
+        {run.includeThumbnails ? (
+          <span className="retrieval-meta-chip">Thumbnails requested</span>
+        ) : null}
+      </div>
+
+      <div className="retrieval-request-summary">
+        <div>
+          <span>Query</span>
+          <p>{payload.queryString}</p>
+        </div>
+        <dl>
+          <div>
+            <dt>Data source</dt>
+            <dd>{dataSourceLabel(payload.dataSource)}</dd>
+          </div>
+          <div>
+            <dt>API surface</dt>
+            <dd>{run.apiVersion === 'beta' ? 'Microsoft Graph beta' : 'Microsoft Graph v1.0'}</dd>
+          </div>
+          {payload.maximumNumberOfResults !== undefined ? (
+            <div>
+              <dt>Max results</dt>
+              <dd>{payload.maximumNumberOfResults}</dd>
+            </div>
+          ) : null}
+          {payload.resourceMetadata?.length ? (
+            <div>
+              <dt>Metadata</dt>
+              <dd>{payload.resourceMetadata.join(', ')}</dd>
+            </div>
+          ) : null}
+          {payload.filterExpression ? (
+            <div>
+              <dt>Filter</dt>
+              <dd>
+                <code>{payload.filterExpression}</code>
+              </dd>
+            </div>
+          ) : null}
+          {payload.connectionIds?.length ? (
+            <div>
+              <dt>Connector IDs</dt>
+              <dd>{payload.connectionIds.join(', ')}</dd>
+            </div>
+          ) : null}
+        </dl>
+      </div>
+
+      <div className="retrieval-telemetry" aria-label="Latency and reported usage">
+        <div className="retrieval-telemetry__item">
+          <span className="retrieval-telemetry__label">Client-observed latency</span>
+          <strong>{run.durationMs} ms</strong>
+          <span className="retrieval-telemetry__note">
+            {run.latencyScope === 'batch'
+              ? 'Whole $batch latency. Graph did not expose per-query timing.'
+              : 'One request round trip.'}
+          </span>
+        </div>
+        <div className="retrieval-telemetry__item">
+          <span className="retrieval-telemetry__label">Reported usage and cost</span>
+          {usage.length > 0 ? (
+            <dl className="retrieval-usage">
+              {usage.map((field) => (
+                <div key={field.path}>
+                  <dt>{field.path}</dt>
+                  <dd>{field.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <span className="retrieval-telemetry__note">
+              Not reported in this response. Studio does not estimate cost.
+            </span>
+          )}
+        </div>
+      </div>
+
+      {run.error ? (
+        <div className="callout callout--warning" role="alert">
+          <Warning20Regular aria-hidden="true" />
+          <span>
+            <strong>{run.error.message}</strong>
+            {run.error.code ? (
+              <span className="retrieval-error-code">
+                {' '}
+                · {run.error.code}
+                {run.error.retryable ? ' · retryable after a pause' : ''}
+                {run.error.status ? ` · HTTP ${run.error.status}` : ''}
+              </span>
+            ) : null}
+            {run.error.details !== undefined ? (
+              <details className="retrieval-error-details">
+                <summary>Error details</summary>
+                <pre>{JSON.stringify(run.error.details, null, 2)}</pre>
+              </details>
+            ) : null}
+          </span>
+        </div>
+      ) : null}
+
+      {!result ? null : (
+        <>
+          {reading?.shapeWarning ? (
+            <div className="callout callout--warning" role="status">
+              <Warning20Regular aria-hidden="true" />
+              <span>{reading.shapeWarning}</span>
+            </div>
+          ) : null}
+
+          {reading && reading.hits.length === 0 && !reading.shapeWarning ? (
+            <div className="retrieval-empty retrieval-empty--compact">
+              <Info20Regular aria-hidden="true" />
+              <h3>No retrieval hits returned</h3>
+              <p>
+                Graph returned an empty <code>retrievalHits</code> array. That means no relevant
+                results for this query/data source — not that no content exists. Try a
+                single-sentence query, a broader filter (or none), or another data source.
+              </p>
+            </div>
+          ) : null}
+
+          {reading?.hits.map((hit, index) => (
+            <RetrievalHitCard key={`${hit.webUrl ?? 'hit'}-${index}`} hit={hit} index={index} />
+          ))}
+
+          {reading && reading.hits.length > 0 ? (
+            <p className="retrieval-citation-note">
+              <Info20Regular aria-hidden="true" />
+              <span>
+                Citation fields are exactly what this API returns: <code>webUrl</code>, requested{' '}
+                <code>resourceMetadata</code>, <code>sensitivityLabel</code> and extract text. The
+                reviewed Retrieval schema has no <code>citations</code> or <code>attributions</code>{' '}
+                object, so this inspector does not invent one. Hits are unordered; scores are
+                cosine similarity (0–1), not a probability, and may be missing (especially for
+                connector extracts). {latencyLabel} latency is shown above; cost appears only when
+                the response reports usage.
+              </span>
+            </p>
+          ) : null}
+        </>
+      )}
+    </>
+  );
+}
+
+function formatScore(value: number | undefined): string {
+  return value === undefined ? '—' : value.toFixed(2);
+}
+
+function formatDelta(value: number | undefined): string {
+  if (value === undefined) return '—';
+  return `${value >= 0 ? '+' : ''}${value.toFixed(2)}`;
+}
+
+function comparisonStatusLabel(status: 'shared' | 'only-a' | 'only-b'): string {
+  return status === 'shared' ? 'Shared' : status === 'only-a' ? 'Only A' : 'Only B';
+}
+
+function comparisonMovement(row: { rankMovement?: number; status: string }): string {
+  if (row.status !== 'shared' || row.rankMovement === undefined) return '—';
+  if (row.rankMovement === 0) return 'same rank';
+  return row.rankMovement > 0 ? `up ${row.rankMovement}` : `down ${Math.abs(row.rankMovement)}`;
+}
+
+function ComparisonPanel({ runs }: { runs: RetrievalRun[] }) {
+  const a = runs.find((run) => run.slot === 'A');
+  const b = runs.find((run) => run.slot === 'B');
+  if (!a || !b) {
+    return (
+      <div className="retrieval-empty retrieval-empty--compact">
+        <Info20Regular aria-hidden="true" />
+        <p>Run requests A and B to compare their hits.</p>
+      </div>
+    );
+  }
+  const aRead = a.result ? readRetrievalHits(a.result.result) : null;
+  const bRead = b.result ? readRetrievalHits(b.result.result) : null;
+  const comparison = compareRetrievalHits(aRead?.hits ?? [], bRead?.hits ?? []);
+  const bothSucceeded = Boolean(a.result && b.result);
+  return (
+    <div className="retrieval-comparison">
+      <div className="retrieval-comparison-summary">
+        {[a, b].map((run) => (
+          <article className="retrieval-comparison-summary__item" key={run.id}>
+            <span className="retrieval-comparison-summary__slot">Query {run.slot}</span>
+            <p className="retrieval-comparison-summary__query">{run.payload.queryString}</p>
+            <dl>
+              <div>
+                <dt>Data source</dt>
+                <dd>{dataSourceLabel(run.payload.dataSource)}</dd>
+              </div>
+              <div>
+                <dt>Hits</dt>
+                <dd>{run.result ? (run.slot === 'A' ? aRead?.hits.length : bRead?.hits.length) ?? 0 : '—'}</dd>
+              </div>
+              <div>
+                <dt>Best score</dt>
+                <dd>{formatScore(highestScore(run))}</dd>
+              </div>
+              <div>
+                <dt>Latency</dt>
+                <dd>
+                  {run.durationMs} ms{run.latencyScope === 'batch' ? ' (batch)' : ''}
+                </dd>
+              </div>
+            </dl>
+            {run.error ? (
+              <p className="retrieval-comparison-summary__error" role="alert">
+                {run.error.message}
+              </p>
+            ) : null}
+          </article>
+        ))}
+      </div>
+
+      {bothSucceeded ? (
+        <>
+          <div className="retrieval-comparison-counts" aria-label="Hit diff summary">
+            <span>
+              <strong>{comparison.shared}</strong> shared
+            </span>
+            <span>
+              <strong>{comparison.onlyA}</strong> only in A
+            </span>
+            <span>
+              <strong>{comparison.onlyB}</strong> only in B
+            </span>
+            <span>{comparison.identicalOrder ? 'Same order' : 'Order differs'}</span>
+          </div>
+
+          {comparison.rows.length === 0 ? (
+            <div className="retrieval-empty retrieval-empty--compact">
+              <Info20Regular aria-hidden="true" />
+              <h3>No hits to compare</h3>
+              <p>Both responses contained zero retrieval hits.</p>
+            </div>
+          ) : (
+            <div
+              className="retrieval-comparison-scroll"
+              role="region"
+              aria-label="Side-by-side hit comparison"
+              tabIndex={0}
+            >
+              <table className="retrieval-comparison-table">
+                <caption>
+                  Hit diff by normalized URL (title/extract fallback when no URL exists). Missing
+                  scores are shown as a dash; Studio does not estimate them.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Presence</th>
+                    <th scope="col">Hit</th>
+                    <th scope="col">A rank</th>
+                    <th scope="col">B rank</th>
+                    <th scope="col">Movement</th>
+                    <th scope="col">A score</th>
+                    <th scope="col">B score</th>
+                    <th scope="col">Δ score</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {comparison.rows.map((row) => (
+                    <tr key={row.key}>
+                      <td>
+                        <span className={`retrieval-presence retrieval-presence--${row.status}`}>
+                          {comparisonStatusLabel(row.status)}
+                        </span>
+                      </td>
+                      <td className="retrieval-comparison-hit">
+                        <strong>{row.title}</strong>
+                        {row.webUrl ? <span>{row.webUrl}</span> : null}
+                      </td>
+                      <td>{row.aRank ?? '—'}</td>
+                      <td>{row.bRank ?? '—'}</td>
+                      <td>{comparisonMovement(row)}</td>
+                      <td>{formatScore(row.aScore)}</td>
+                      <td>{formatScore(row.bScore)}</td>
+                      <td>{formatDelta(row.scoreDelta)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="retrieval-citation-note">
+            <Info20Regular aria-hidden="true" />
+            <span>
+              Rows are matched by normalized <code>webUrl</code>; a missing URL falls back to
+              title and first-extract text. Rank movement compares each query&apos;s unsorted
+              result array order. A positive Δ means query B returned a higher cosine similarity.
+              Scores can be absent, and absent is not zero.
+            </span>
+          </p>
+        </>
+      ) : (
+        <div className="callout callout--warning" role="status">
+          <Warning20Regular aria-hidden="true" />
+          <span>
+            Both queries must succeed before their hits can be compared. Review each query&apos;s
+            error above; no automatic retry was made.
+          </span>
+        </div>
+      )}
+    </div>
   );
 }
 
 export function RetrievalPage() {
   const profiles = useAppStore((state) => state.profiles);
   const addToast = useAppStore((state) => state.addToast);
+  const addTrace = useLibraryStore((state) => state.addTrace);
+  const redactEmails = useAppStore((state) => state.settings.redactEmails);
   const [draft, setDraft] = useState<RetrievalDraft>(DEFAULT_RETRIEVAL_DRAFT);
+  const [draftB, setDraftB] = useState<RetrievalDraft>(() => ({
+    ...DEFAULT_RETRIEVAL_DRAFT,
+    queryString: '',
+  }));
   const [mode, setMode] = useState<RunMode>('demo');
   const [chosenProfileId, setChosenProfileId] = useState('');
+  const [version, setVersion] = useState<GraphApiVersion>('v1.0');
+  const [includeThumbnails, setIncludeThumbnails] = useState(false);
+  const [compareEnabled, setCompareEnabled] = useState(false);
   const [running, setRunning] = useState(false);
-  const [outcome, setOutcome] = useState<RetrievalOutcome | null>(null);
-  const [error, setError] = useState<RunError | null>(null);
-  const [view, setView] = useState<'results' | 'raw'>('results');
+  const [runs, setRuns] = useState<RetrievalRun[]>([]);
+  const [error, setError] = useState<RetrievalRunError | null>(null);
+  const [view, setView] = useState<ResultView>('results');
+  const [activeSlot, setActiveSlot] = useState<RetrievalSlot>('A');
   // On phones the live-result limits start as one short, expandable caption.
   // Closed by default so the question leads the page. The summary line stays visible and
   // the complete text is always in the DOM inside the disclosure.
@@ -105,29 +613,48 @@ export function RetrievalPage() {
   const graphProfiles = profiles.filter(readyGraphProfile);
   const selectedProfile =
     graphProfiles.find((profile) => profile.id === chosenProfileId) ?? graphProfiles[0] ?? null;
-  const problem = retrievalDraftProblem(draft);
+  const problemA = retrievalDraftProblem(draft);
+  const problemB = compareEnabled ? retrievalDraftProblem(draftB) : null;
+  const problem = problemA ?? (problemB ? `Query B: ${problemB}` : null);
   const queryLength = Array.from(draft.queryString.trim()).length;
   const queryOverLimit = queryLength > QUERY_MAX_CHARS;
+  const queryLengthB = Array.from(draftB.queryString.trim()).length;
+  const queryOverLimitB = queryLengthB > QUERY_MAX_CHARS;
   const requiredScopes = requiredScopesForDataSource(draft.dataSource);
+  const requiredScopesB = requiredScopesForDataSource(draftB.dataSource);
   const grantedShortScopes = new Set((selectedProfile?.scopes ?? []).map(shortScope));
-  const missingScopes =
-    mode === 'live' && selectedProfile
-      ? requiredScopes.filter((scope) => !grantedShortScopes.has(scope))
-      : [];
+  const blockerForDraft = (candidate: RetrievalDraft): string | null => {
+    if (mode !== 'live') return null;
+    if (!isDesktop) {
+      return 'Live Microsoft Graph calls require the Work IQ Studio desktop app. The browser preview is limited to the offline synthetic demo.';
+    }
+    if (!selectedProfile) {
+      return 'No ready Microsoft Graph profile. Create one in Connections with a valid tenant, application (client) ID, and Files.Read.All + Sites.Read.All (or ExternalItem.Read.All for connectors).';
+    }
+    const missing = requiredScopesForDataSource(candidate.dataSource).filter(
+      (scope) => !grantedShortScopes.has(scope),
+    );
+    if (missing.length > 0) {
+      return `The selected profile is missing ${missing.join(', ')} for ${dataSourceLabel(candidate.dataSource)}. Edit the profile in Connections to grant the required Graph scopes, then sign in again.`;
+    }
+    return null;
+  };
+  const liveBlockerA = blockerForDraft(draft);
+  const liveBlockerB = compareEnabled ? blockerForDraft(draftB) : null;
   const liveBlocker =
-    mode !== 'live'
-      ? null
-      : !isDesktop
-        ? 'Live Microsoft Graph calls require the Work IQ Studio desktop app. The browser preview is limited to the offline synthetic demo.'
-        : !selectedProfile
-          ? 'No ready Microsoft Graph profile. Create one in Connections with a valid tenant, application (client) ID, and Files.Read.All + Sites.Read.All (or ExternalItem.Read.All for connectors).'
-          : missingScopes.length > 0
-            ? `The selected profile is missing ${missingScopes.join(', ')} for ${dataSourceLabel(draft.dataSource)}. Edit the profile in Connections to grant the required Graph scopes, then sign in again.`
-            : null;
+    liveBlockerA ?? (liveBlockerB ? `Query B: ${liveBlockerB}` : null);
   const canRun = !running && !problem && !liveBlocker;
+  const hasComparison = runs.length > 1;
+  const selectedRun =
+    runs.find((run) => run.slot === activeSlot) ?? runs[0] ?? null;
 
   const updateDraft = (patch: Partial<RetrievalDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
+    setError(null);
+  };
+
+  const updateDraftB = (patch: Partial<RetrievalDraft>) => {
+    setDraftB((current) => ({ ...current, ...patch }));
     setError(null);
   };
 
@@ -140,10 +667,86 @@ export function RetrievalPage() {
     });
   };
 
+  const chooseDataSourceB = (next: RetrievalDataSource) => {
+    updateDraftB({
+      dataSource: next,
+      ...(next === 'externalItem' ? {} : { connectionIds: '' }),
+    });
+  };
+
   const chooseMode = (next: RunMode) => {
     if (next === 'live' && !isDesktop) return;
     setMode(next);
     setError(null);
+  };
+
+  const toggleCompare = () => {
+    const next = !compareEnabled;
+    setCompareEnabled(next);
+    setRuns([]);
+    setView('results');
+    setActiveSlot('A');
+    setError(null);
+    if (next && !draftB.queryString.trim()) {
+      setDraftB({ ...DEFAULT_RETRIEVAL_DRAFT, queryString: '' });
+    }
+  };
+
+  const recordTraces = (nextRuns: RetrievalRun[]) => {
+    const settingsNow = useAppStore.getState().settings;
+    const batch = nextRuns.length > 1;
+    for (const item of nextRuns) {
+      const apiLabel = item.apiVersion === 'beta' ? 'beta' : 'v1.0';
+      const endpoint =
+        item.mode === 'demo'
+          ? undefined
+          : `https://graph.microsoft.com/${apiLabel}/${batch ? '$batch' : 'copilot/retrieval'}`;
+      const detail =
+        item.mode === 'demo'
+          ? 'local synthetic fixture; no network'
+          : item.latencyScope === 'batch'
+            ? 'Graph $batch returns only whole-batch latency; no per-item timing is exposed'
+            : 'client → Microsoft Graph → client; server internals not observable';
+      const trace = createTraceRecord({
+        operation: batch
+          ? `POST ${apiLabel}/$batch → copilot/retrieval (query ${item.slot})`
+          : `POST ${apiLabel}/copilot/retrieval`,
+        protocol: 'graph',
+        surface: 'retrieval',
+        provider:
+          item.mode === 'demo'
+            ? 'Copilot Retrieval · synthetic demo'
+            : 'Microsoft Graph · Copilot Retrieval',
+        connectionLabel:
+          item.mode === 'demo'
+            ? 'Offline synthetic demo'
+            : `Graph profile · ${selectedProfile?.name ?? 'unknown'}`,
+        synthetic: item.mode === 'demo',
+        requestArguments: item.payload,
+        endpoint,
+        responseStatus: item.error ? 'error' : 'success',
+        durationMs: item.durationMs,
+        result: item.result?.result ?? item.error?.details,
+        error: item.error?.message,
+        includeResponseBody: settingsNow.persistResponseBodies,
+        redactEmails: settingsNow.redactEmails,
+        spans: [
+          traceSpan(
+            item.latencyScope === 'batch'
+              ? 'Graph $batch round trip'
+              : item.mode === 'demo'
+                ? 'Simulated retrieval'
+                : 'Graph retrieval round trip',
+            0,
+            item.durationMs,
+            'transport',
+            item.error ? 'error' : 'ok',
+            detail,
+          ),
+        ],
+      });
+      void addTrace(trace);
+    }
   };
 
   const run = async () => {
@@ -157,43 +760,151 @@ export function RetrievalPage() {
         return;
       }
     }
-    const payload = retrievalPayload(draft);
+    const slots: RetrievalSlot[] = compareEnabled ? ['A', 'B'] : ['A'];
+    const draftsToRun = compareEnabled ? [draft, draftB] : [draft];
+    const payloads = draftsToRun.map((candidate) => retrievalPayload(candidate));
+    const beta = version === 'beta';
+    const wantThumbnails = beta && includeThumbnails;
+    const started = nowMs();
     setRunning(true);
     setError(null);
     try {
-      let result: CopilotRetrievalResult;
+      let nextRuns: RetrievalRun[];
       if (mode === 'demo') {
-        result = await runSyntheticRetrieval(draft);
-      } else {
-        result = await desktop.copilotRetrievalRun({
-          ...payload,
-          auth: buildAuthRequest(selectedProfile!),
+        const results = await Promise.all(
+          draftsToRun.map((candidate) =>
+            runSyntheticRetrieval(candidate, {
+              apiVersion: version,
+              includeThumbnails: wantThumbnails,
+            }),
+          ),
+        );
+        nextRuns = payloads.map((payload, index) => ({
+          id: newId('run'),
+          slot: slots[index]!,
+          mode,
+          payload,
+          apiVersion: version,
+          includeThumbnails: wantThumbnails,
+          result: results[index]!,
+          durationMs: results[index]!.durationMs,
+          latencyScope: 'request' as const,
+        }));
+      } else if (compareEnabled) {
+        const profile = selectedProfile;
+        if (!profile) throw new Error('Select a ready Microsoft Graph profile.');
+        const batch = await desktop.copilotRetrievalBatchRun({
+          auth: buildAuthRequest(profile),
+          apiVersion: version,
+          includeThumbnails: wantThumbnails,
+          requests: payloads,
         });
+        nextRuns = payloads.map((payload, index) => {
+          const slot = slots[index]!;
+          const item = batch.responses.find((candidate) => candidate.id === String(index + 1)) ??
+            batch.responses[index];
+          if (!item) {
+            return {
+              id: newId('run'),
+              slot,
+              mode,
+              payload,
+              apiVersion: version,
+              includeThumbnails: wantThumbnails,
+              error: {
+                message: 'Microsoft Graph returned no response for this $batch item.',
+                code: 'graph_response_invalid',
+              },
+              durationMs: batch.durationMs,
+              latencyScope: 'batch' as const,
+            };
+          }
+          if (item.status >= 200 && item.status < 300 && isPlainRecord(item.body)) {
+            return {
+              id: newId('run'),
+              slot,
+              mode,
+              payload,
+              apiVersion: version,
+              includeThumbnails: wantThumbnails,
+              result: {
+                result: item.body,
+                durationMs: batch.durationMs,
+                status: item.status,
+              },
+              durationMs: batch.durationMs,
+              latencyScope: 'batch' as const,
+            };
+          }
+          return {
+            id: newId('run'),
+            slot,
+            mode,
+            payload,
+            apiVersion: version,
+            includeThumbnails: wantThumbnails,
+            error: batchItemError(item),
+            durationMs: batch.durationMs,
+            latencyScope: 'batch' as const,
+          };
+        });
+      } else {
+        const profile = selectedProfile;
+        if (!profile) throw new Error('Select a ready Microsoft Graph profile.');
+        const result = await desktop.copilotRetrievalRun({
+          ...payloads[0]!,
+          auth: buildAuthRequest(profile),
+          apiVersion: version,
+          includeThumbnails: wantThumbnails,
+        });
+        nextRuns = [
+          {
+            id: newId('run'),
+            slot: 'A',
+            mode,
+            payload: payloads[0]!,
+            apiVersion: version,
+            includeThumbnails: wantThumbnails,
+            result,
+            durationMs: result.durationMs,
+            latencyScope: 'request',
+          },
+        ];
       }
-      setOutcome({
-        mode,
-        query: payload.queryString,
-        dataSource: payload.dataSource,
-        payload,
-        result,
-      });
-      setView('results');
+      setRuns(nextRuns);
+      setActiveSlot('A');
+      setView(nextRuns.length > 1 ? 'compare' : 'results');
+      recordTraces(nextRuns);
     } catch (caught) {
-      const api = toApiError(caught);
-      setError({
-        message: api.message,
-        code: api.code,
-        retryable: api.retryable,
-        details: api.details,
-      });
+      const failure = errorFromCaught(caught);
+      const elapsed = roundMs(nowMs() - started);
+      const nextRuns: RetrievalRun[] = payloads.map((payload, index) => ({
+        id: newId('run'),
+        slot: slots[index]!,
+        mode,
+        payload,
+        apiVersion: version,
+        includeThumbnails: wantThumbnails,
+        error: failure,
+        durationMs: elapsed,
+        latencyScope: compareEnabled && mode === 'live' ? 'batch' : 'request',
+      }));
+      setRuns(nextRuns);
+      setActiveSlot('A');
+      setView(nextRuns.length > 1 ? 'compare' : 'results');
+      recordTraces(nextRuns);
     } finally {
       setRunning(false);
     }
   };
 
   const copyResult = async () => {
-    if (!outcome) return;
-    const copied = await copyText(JSON.stringify(outcome.result.result, null, 2));
+    if (runs.length === 0) return;
+    const value =
+      view === 'compare' && hasComparison
+        ? buildRetrievalJsonReport(runs, { redactEmails })
+        : selectedRun?.result?.result ?? { error: selectedRun?.error };
+    const copied = await copyText(JSON.stringify(value, null, 2));
     addToast(
       copied
         ? { tone: 'success', title: 'Result JSON copied' }
@@ -201,12 +912,29 @@ export function RetrievalPage() {
     );
   };
 
+  const exportReport = (format: 'md' | 'json') => {
+    if (runs.length === 0) return;
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    if (format === 'md') {
+      downloadText(
+        `workiq-retrieval-report-${stamp}.md`,
+        buildRetrievalMarkdownReport(runs, { redactEmails }),
+        'text/markdown',
+      );
+      addToast({ tone: 'success', title: 'Markdown report exported' });
+    } else {
+      downloadText(
+        `workiq-retrieval-report-${stamp}.json`,
+        JSON.stringify(buildRetrievalJsonReport(runs, { redactEmails }), null, 2),
+      );
+      addToast({ tone: 'success', title: 'JSON report exported' });
+    }
+  };
+
   const loadExample = () => {
     setDraft(DEFAULT_RETRIEVAL_DRAFT);
     setError(null);
   };
-
-  const reading = outcome ? readRetrievalHits(outcome.result.result) : null;
 
   return (
     <div className="page-scroll" tabIndex={0}>
@@ -216,7 +944,8 @@ export function RetrievalPage() {
             <h1>Copilot Retrieval Inspector</h1>
             <p className="page-subtitle">
               Inspect the Microsoft Graph Copilot Retrieval API’s grounding hits, extract text,
-              similarity scores and returned metadata. This is not the Work IQ MCP{' '}
+              similarity scores, returned metadata, latency and reported usage. Compare two
+              requests side by side or export a sanitized report. This is not the Work IQ MCP{' '}
               <code>retrieve</code> tool and does not use a Work IQ token.
             </p>
           </div>
@@ -259,7 +988,9 @@ export function RetrievalPage() {
             from Rust with a Graph-resource profile and has not been verified against a live tenant
             in this build. One data source per request; at most 25 results; queries are limited to
             1,500 characters. Graph documents an approximate throughput of 200 requests per user per
-            hour. No automatic retries are made.
+            hour. Comparison mode sends both queries in one Graph JSON <code>$batch</code> (the Rust
+            client accepts up to 20 requests). Graph beta adds preview-only thumbnails and page
+            numbers; the beta surface can change. No automatic retries are made.
           </div>
         </details>
 
@@ -272,7 +1003,8 @@ export function RetrievalPage() {
               <div>
                 <h2 id="retrieval-request-heading">Retrieval request</h2>
                 <p className="retrieval-panel__lede">
-                  Ask for grounding evidence from one Microsoft Graph data source.
+                  Ask for grounding evidence from one Microsoft Graph data source, or compare two
+                  requests in one batch.
                 </p>
               </div>
               <Button appearance="subtle" icon={<ArrowClockwise20Regular />} onClick={loadExample}>
@@ -305,8 +1037,42 @@ export function RetrievalPage() {
             <p className="field-help retrieval-mode-help">
               {mode === 'demo'
                 ? 'Offline fixture data generated in the browser. Every source, name and score is synthetic; no network request is made.'
-                : 'Uses the selected Microsoft Graph profile. The Rust backend obtains a Graph access token with the required scopes, calls only the fixed v1.0 retrieval endpoint, and never sends the token to the webview.'}
+                : 'Uses the selected Microsoft Graph profile. The Rust backend obtains a Graph access token with the required scopes, calls only the fixed Graph retrieval endpoint (or its JSON $batch), and never sends the token to the webview.'}
             </p>
+
+            <div className="retrieval-version-row">
+              <div className="retrieval-mode" role="group" aria-label="Graph API version">
+                <ToggleButton
+                  appearance="subtle"
+                  checked={version === 'v1.0'}
+                  onClick={() => setVersion('v1.0')}
+                >
+                  Graph v1.0
+                </ToggleButton>
+                <ToggleButton
+                  appearance="subtle"
+                  checked={version === 'beta'}
+                  onClick={() => setVersion('beta')}
+                >
+                  Graph beta (preview)
+                </ToggleButton>
+              </div>
+              <Checkbox
+                checked={version === 'beta' && includeThumbnails}
+                disabled={version !== 'beta'}
+                onChange={(_, data) => setIncludeThumbnails(Boolean(data.checked))}
+                label="Include thumbnails and page numbers (beta preview only)"
+              />
+            </div>
+            {version === 'beta' ? (
+              <p className="field-help retrieval-mode-help">
+                Beta is preview and can change or disappear. Thumbnail bytes are displayed only for
+                safe image media types (PNG, JPEG, WebP, GIF). Graph&apos;s example spells the field{' '}
+                <code>mimeType</code> while the resource page documents <code>mediaType</code>;
+                Studio accepts either. Per-query latency is not exposed inside a <code>$batch</code>
+                ; only the whole-batch value is shown.
+              </p>
+            ) : null}
 
             {problem ? (
               <div className="inline-error" role="alert">
@@ -358,6 +1124,12 @@ export function RetrievalPage() {
                     live sign-in and calls require desktop.
                   </p>
                 )}
+              </div>
+            ) : null}
+
+            {compareEnabled ? (
+              <div className="retrieval-part-label" aria-hidden="true">
+                Request A
               </div>
             ) : null}
 
@@ -490,6 +1262,139 @@ export function RetrievalPage() {
               </div>
             ) : null}
 
+            {compareEnabled ? (
+              <section
+                className="retrieval-compare-draft"
+                aria-labelledby="retrieval-compare-b-heading"
+              >
+                <div className="retrieval-compare-draft__head">
+                  <div>
+                    <div className="retrieval-part-label">Request B</div>
+                    <h3 id="retrieval-compare-b-heading">Comparison query</h3>
+                  </div>
+                  <Button
+                    appearance="subtle"
+                    icon={<Dismiss16Regular />}
+                    onClick={toggleCompare}
+                    disabled={running}
+                  >
+                    Remove query B
+                  </Button>
+                </div>
+                <p className="field-help">
+                  Request B shares maximum results, resource metadata and the Graph API version
+                  with request A. Its query, data source, filter and connector IDs are its own.
+                </p>
+
+                <div className="form-field retrieval-field">
+                  <label className="field-label" htmlFor="retrieval-query-b">
+                    Natural-language query B
+                  </label>
+                  <Textarea
+                    id="retrieval-query-b"
+                    value={draftB.queryString}
+                    rows={3}
+                    resize="vertical"
+                    aria-describedby="retrieval-query-b-help"
+                    aria-invalid={queryOverLimitB ? true : undefined}
+                    onChange={(_, data) => updateDraftB({ queryString: data.value })}
+                    placeholder="Second query to compare, for example: Where is the design access form?"
+                  />
+                  <p
+                    className={`field-help retrieval-query-count${queryOverLimitB ? ' retrieval-query-count--over' : ''}`}
+                    id="retrieval-query-b-help"
+                  >
+                    {queryLengthB.toLocaleString()} / {QUERY_MAX_CHARS.toLocaleString()} characters.{' '}
+                    {queryOverLimitB ? 'Shorten the query to run the comparison. ' : ''}
+                    Both queries count as separate retrieval requests toward the documented limit.
+                  </p>
+                </div>
+
+                <div className="form-field retrieval-field">
+                  <label className="field-label" htmlFor="retrieval-data-source-b">
+                    Data source B
+                  </label>
+                  <select
+                    id="retrieval-data-source-b"
+                    className="native-select"
+                    value={draftB.dataSource}
+                    onChange={(event) =>
+                      chooseDataSourceB(event.target.value as RetrievalDataSource)
+                    }
+                  >
+                    {RETRIEVAL_DATA_SOURCES.map((source) => (
+                      <option key={source.id} value={source.id}>
+                        {source.label}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="field-help">
+                    {
+                      RETRIEVAL_DATA_SOURCES.find((source) => source.id === draftB.dataSource)
+                        ?.hint
+                    }{' '}
+                    One source for request B; it does not have to match request A.{' '}
+                    {requiredScopesB.map((scope) => (
+                      <code key={scope}>{scope} </code>
+                    ))}
+                  </p>
+                </div>
+
+                <div className="form-field retrieval-field">
+                  <label className="field-label" htmlFor="retrieval-filter-b">
+                    Filter expression B <span className="retrieval-optional">optional KQL</span>
+                  </label>
+                  <Input
+                    id="retrieval-filter-b"
+                    value={draftB.filterExpression}
+                    onChange={(_, data) => updateDraftB({ filterExpression: data.value })}
+                    placeholder='Path:"/sites/design" AND FileType:"docx"'
+                    spellCheck={false}
+                  />
+                  <p className="field-help">
+                    Invalid KQL may silently run without scoping. Request B has a separate filter;
+                    its length is validated locally against the same {MAX_FILTER_CHARS.toLocaleString()}
+                    -character safety limit.
+                  </p>
+                </div>
+
+                {draftB.dataSource === 'externalItem' ? (
+                  <div className="form-field retrieval-field">
+                    <label className="field-label" htmlFor="retrieval-connections-b">
+                      Connector connection IDs B{' '}
+                      <span className="retrieval-optional">optional</span>
+                    </label>
+                    <Textarea
+                      id="retrieval-connections-b"
+                      value={draftB.connectionIds}
+                      rows={2}
+                      onChange={(_, data) => updateDraftB({ connectionIds: data.value })}
+                      placeholder="ContosoITServiceNowKB, ContosoHRServiceNowKB"
+                    />
+                    <p className="field-help">
+                      Used only when request B&apos;s data source is Copilot connectors. Blank
+                      searches every connector the app can access.
+                    </p>
+                  </div>
+                ) : null}
+              </section>
+            ) : (
+              <div className="retrieval-compare-add">
+                <Button
+                  appearance="secondary"
+                  icon={<Add16Regular />}
+                  onClick={toggleCompare}
+                  disabled={running}
+                >
+                  Compare with another query
+                </Button>
+                <span className="field-help">
+                  Runs request A and B side by side. The desktop path sends both in one Graph{' '}
+                  <code>$batch</code>.
+                </span>
+              </div>
+            )}
+
             {liveBlocker ? (
               <div className="callout callout--warning" role="status">
                 <Warning20Regular aria-hidden="true" />
@@ -527,22 +1432,31 @@ export function RetrievalPage() {
               >
                 {running
                   ? 'Running retrieval…'
-                  : mode === 'demo'
-                    ? 'Run synthetic retrieval'
-                    : 'Run live Graph request'}
+                  : compareEnabled
+                    ? mode === 'demo'
+                      ? 'Run synthetic comparison'
+                      : 'Run live Graph batch'
+                    : mode === 'demo'
+                      ? 'Run synthetic retrieval'
+                      : 'Run live Graph request'}
               </Button>
-              {outcome && !running ? (
+              {runs.length > 0 && !running ? (
                 <span className="retrieval-last-run">
                   Last run:{' '}
-                  {outcome.mode === 'demo' ? 'synthetic demo' : 'live path (unverified here)'} ·{' '}
-                  {outcome.result.durationMs} ms
+                  {selectedRun?.mode === 'demo'
+                    ? 'synthetic demo'
+                    : 'live path (unverified here)'}{' '}
+                  · {selectedRun?.durationMs ?? 0} ms
+                  {selectedRun?.latencyScope === 'batch' ? ' batch total' : ''}
                 </span>
               ) : null}
             </div>
             <p className="field-help">
-              One explicit request per click; no automatic retries, no batching, no background
-              activity. Results are kept in this page only for this alpha and are not written to
-              Trace Inspector. Do not paste secrets or private tenant data into a shared export.
+              One explicit run per click; no automatic retries or background activity. Comparison
+              sends two requests in one Graph <code>$batch</code> (the Rust client accepts up to
+              20). Every run records a sanitized trace in Trace Inspector. Results live in this
+              page for the session; exported reports are sanitized. Do not paste secrets or private
+              tenant data into a shared export.
             </p>
           </section>
 
@@ -555,16 +1469,48 @@ export function RetrievalPage() {
               <div>
                 <h2 id="retrieval-results-heading">Retrieval results</h2>
               </div>
-              {outcome ? (
+              {runs.length > 0 ? (
                 <div className="retrieval-result-actions">
                   <div className="retrieval-view-switch" role="group" aria-label="Result view">
-                    <ToggleButton
-                      appearance="subtle"
-                      checked={view === 'results'}
-                      onClick={() => setView('results')}
-                    >
-                      Results
-                    </ToggleButton>
+                    {hasComparison ? (
+                      <>
+                        <ToggleButton
+                          appearance="subtle"
+                          checked={view === 'compare'}
+                          onClick={() => setView('compare')}
+                        >
+                          Compare
+                        </ToggleButton>
+                        <ToggleButton
+                          appearance="subtle"
+                          checked={view === 'results' && activeSlot === 'A'}
+                          onClick={() => {
+                            setActiveSlot('A');
+                            setView('results');
+                          }}
+                        >
+                          Query A
+                        </ToggleButton>
+                        <ToggleButton
+                          appearance="subtle"
+                          checked={view === 'results' && activeSlot === 'B'}
+                          onClick={() => {
+                            setActiveSlot('B');
+                            setView('results');
+                          }}
+                        >
+                          Query B
+                        </ToggleButton>
+                      </>
+                    ) : (
+                      <ToggleButton
+                        appearance="subtle"
+                        checked={view === 'results'}
+                        onClick={() => setView('results')}
+                      >
+                        Results
+                      </ToggleButton>
+                    )}
                     <ToggleButton
                       appearance="subtle"
                       checked={view === 'raw'}
@@ -580,198 +1526,62 @@ export function RetrievalPage() {
                   >
                     Copy JSON
                   </Button>
+                  <Button
+                    appearance="secondary"
+                    icon={<ArrowDownload20Regular />}
+                    onClick={() => exportReport('md')}
+                  >
+                    Export MD
+                  </Button>
+                  <Button
+                    appearance="secondary"
+                    icon={<ArrowDownload20Regular />}
+                    onClick={() => exportReport('json')}
+                  >
+                    Export JSON
+                  </Button>
                 </div>
               ) : null}
             </div>
 
-            {!outcome ? (
+            {runs.length === 0 ? (
               <div className="retrieval-empty">
                 <DataUsage20Regular aria-hidden="true" />
                 <h3>No retrieval request yet</h3>
                 <p>
                   The default query is a synthetic demo. Choose{' '}
                   <strong>Live Graph (desktop)</strong> to call Microsoft Graph with a
-                  Graph-resource profile; the browser preview keeps that option disabled.
+                  Graph-resource profile; the browser preview keeps that option disabled. You can
+                  also add a second query and compare both side by side.
                 </p>
               </div>
-            ) : (
-              <>
-                <div className="retrieval-result-meta">
-                  <span
-                    className={`retrieval-badge ${
-                      outcome.mode === 'demo'
-                        ? 'retrieval-badge--synthetic'
-                        : 'retrieval-badge--live'
-                    }`}
-                  >
-                    {outcome.mode === 'demo'
-                      ? 'SYNTHETIC DEMO — NOT MICROSOFT 365'
-                      : 'MICROSOFT GRAPH v1.0 · LIVE PATH (UNVERIFIED IN THIS BUILD)'}
-                  </span>
-                  <span className="retrieval-meta-chip">HTTP {outcome.result.status}</span>
-                  <span className="retrieval-meta-chip">{outcome.result.durationMs} ms</span>
-                  <span className="retrieval-meta-chip">
-                    {reading?.hits.length ?? 0} {reading?.hits.length === 1 ? 'hit' : 'hits'}
-                  </span>
-                </div>
-                <div className="retrieval-request-summary">
-                  <div>
-                    <span>Query</span>
-                    <p>{outcome.query}</p>
-                  </div>
-                  <dl>
-                    <div>
-                      <dt>Data source</dt>
-                      <dd>{dataSourceLabel(outcome.dataSource)}</dd>
-                    </div>
-                    <div>
-                      <dt>Max results</dt>
-                      <dd>{outcome.payload.maximumNumberOfResults}</dd>
-                    </div>
-                    {outcome.payload.resourceMetadata?.length ? (
-                      <div>
-                        <dt>Metadata</dt>
-                        <dd>{outcome.payload.resourceMetadata.join(', ')}</dd>
-                      </div>
-                    ) : null}
-                    {outcome.payload.filterExpression ? (
-                      <div>
-                        <dt>Filter</dt>
-                        <dd>
-                          <code>{outcome.payload.filterExpression}</code>
-                        </dd>
-                      </div>
-                    ) : null}
-                    {outcome.payload.connectionIds?.length ? (
-                      <div>
-                        <dt>Connector IDs</dt>
-                        <dd>{outcome.payload.connectionIds.join(', ')}</dd>
-                      </div>
-                    ) : null}
-                  </dl>
-                </div>
-
-                {view === 'raw' ? (
-                  <div
-                    className="retrieval-raw"
-                    role="region"
-                    aria-label="Raw retrieval response JSON"
-                  >
-                    <JsonView value={outcome.result.result} label="Raw retrieval response JSON" />
-                  </div>
-                ) : (
-                  <>
-                    {reading?.shapeWarning ? (
-                      <div className="callout callout--warning" role="status">
-                        <Warning20Regular aria-hidden="true" />
-                        <span>{reading.shapeWarning}</span>
-                      </div>
-                    ) : null}
-
-                    {reading && reading.hits.length === 0 && !reading.shapeWarning ? (
-                      <div className="retrieval-empty retrieval-empty--compact">
-                        <Info20Regular aria-hidden="true" />
-                        <h3>No retrieval hits returned</h3>
-                        <p>
-                          Graph returned an empty <code>retrievalHits</code> array. That means no
-                          relevant results for this query/data source — not that no content exists.
-                          Try a single-sentence query, a broader filter (or none), or another data
-                          source.
-                        </p>
-                      </div>
-                    ) : null}
-
-                    {reading?.hits.map((hit, index) => (
-                      <article className="retrieval-hit" key={`${hit.webUrl ?? 'hit'}-${index}`}>
-                        <header className="retrieval-hit__head">
-                          <span className="retrieval-hit__rank" aria-hidden="true">
-                            {String(index + 1).padStart(2, '0')}
-                          </span>
-                          <div className="retrieval-hit__title">
-                            <h3>{hitTitle(hit)}</h3>
-                            <div className="retrieval-hit__facts">
-                              {hit.resourceType ? <span>{hit.resourceType}</span> : null}
-                              {hit.sensitivityLabelDisplayName ? (
-                                <span className="retrieval-label">
-                                  {hit.sensitivityLabelDisplayName}
-                                </span>
-                              ) : null}
-                            </div>
-                          </div>
-                          {hit.webUrl ? (
-                            <button
-                              type="button"
-                              className="retrieval-open"
-                              onClick={() => openExternalUrl(hit.webUrl!)}
-                              title={hit.webUrl}
-                            >
-                              Open source <Open16Regular aria-hidden="true" />
-                            </button>
-                          ) : null}
-                        </header>
-
-                        {hit.extracts.length > 0 ? (
-                          <div className="retrieval-extracts">
-                            {hit.extracts.map((extract, extractIndex) => (
-                              <div className="retrieval-extract" key={extractIndex}>
-                                <p>{extract.text}</p>
-                                {extract.relevanceScore !== undefined ? (
-                                  <span
-                                    className="retrieval-score"
-                                    title="relevanceScore is documented as a cosine similarity from 0 to 1. It is a relative similarity value, not a calibrated probability."
-                                  >
-                                    cosine similarity{' '}
-                                    <strong>{extract.relevanceScore.toFixed(2)}</strong>
-                                    <ScoreGauge value={extract.relevanceScore} />
-                                  </span>
-                                ) : (
-                                  <span className="retrieval-score retrieval-score--missing">
-                                    no relevanceScore returned
-                                  </span>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="retrieval-hit__no-extract">
-                            This hit contains no extract text.
-                          </p>
-                        )}
-
-                        {Object.keys(hit.resourceMetadata).length > 0 ? (
-                          <dl className="retrieval-hit__metadata">
-                            {Object.entries(hit.resourceMetadata).map(([key, value]) => (
-                              <div key={key}>
-                                <dt>{key}</dt>
-                                <dd>{value}</dd>
-                              </div>
-                            ))}
-                          </dl>
-                        ) : (
-                          <p className="retrieval-hit__no-extract">
-                            No resource metadata returned (none requested or unavailable).
-                          </p>
-                        )}
-                      </article>
-                    ))}
-
-                    {reading && reading.hits.length > 0 ? (
-                      <p className="retrieval-citation-note">
-                        <Info20Regular aria-hidden="true" />
-                        <span>
-                          Citation fields are exactly what this API returns: <code>webUrl</code>,
-                          requested <code>resourceMetadata</code>, <code>sensitivityLabel</code> and
-                          extract text. The reviewed Retrieval schema has no <code>citations</code>{' '}
-                          or <code>attributions</code> object, so this inspector does not invent
-                          one. Hits are unordered; scores are cosine similarity (0–1), not a
-                          probability, and may be missing (especially for connector extracts).
-                        </span>
+            ) : view === 'raw' ? (
+              <div
+                className="retrieval-raw"
+                role="region"
+                aria-label="Raw retrieval response JSON"
+              >
+                {runs.map((run) => (
+                  <section className="retrieval-raw__run" key={run.id}>
+                    {runs.length > 1 ? <h3>Query {run.slot}</h3> : null}
+                    {run.result ? (
+                      <JsonView
+                        value={run.result.result}
+                        label={`Raw retrieval response JSON${runs.length > 1 ? ` for query ${run.slot}` : ''}`}
+                      />
+                    ) : (
+                      <p className="retrieval-hit__no-extract">
+                        {run.error?.message ?? 'No response was recorded.'}
                       </p>
-                    ) : null}
-                  </>
-                )}
-              </>
-            )}
+                    )}
+                  </section>
+                ))}
+              </div>
+            ) : view === 'compare' && hasComparison ? (
+              <ComparisonPanel runs={runs} />
+            ) : selectedRun ? (
+              <RunResults run={selectedRun} />
+            ) : null}
           </section>
         </div>
       </div>

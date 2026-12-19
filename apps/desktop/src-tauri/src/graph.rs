@@ -13,8 +13,13 @@ use serde_json::{json, Value};
 use std::time::{Duration, Instant};
 
 pub const GRAPH_RETRIEVAL_V1_ENDPOINT: &str = "https://graph.microsoft.com/v1.0/copilot/retrieval";
+pub const GRAPH_RETRIEVAL_BETA_ENDPOINT: &str =
+    "https://graph.microsoft.com/beta/copilot/retrieval";
+pub const GRAPH_BATCH_V1_ENDPOINT: &str = "https://graph.microsoft.com/v1.0/$batch";
+pub const GRAPH_BATCH_BETA_ENDPOINT: &str = "https://graph.microsoft.com/beta/$batch";
 pub const QUERY_MAX_CHARS: usize = 1500;
 pub const MAX_RESULTS_LIMIT: u32 = 25;
+pub const MAX_BATCH_REQUESTS: usize = 20;
 /// Local defensive bound. Microsoft Graph documentation does not publish a filter length
 /// limit; this is clearly a client guard and is reported as such in the UI/docs.
 pub const MAX_FILTER_CHARS: usize = 2000;
@@ -25,6 +30,31 @@ pub const MAX_CONNECTION_ID_LENGTH: usize = 256;
 const MAX_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
 const MAX_ERROR_BODY_BYTES: usize = 64 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum GraphApiVersion {
+    #[default]
+    #[serde(rename = "v1.0")]
+    V1,
+    #[serde(rename = "beta")]
+    Beta,
+}
+
+impl GraphApiVersion {
+    fn retrieval_endpoint(self) -> &'static str {
+        match self {
+            GraphApiVersion::V1 => GRAPH_RETRIEVAL_V1_ENDPOINT,
+            GraphApiVersion::Beta => GRAPH_RETRIEVAL_BETA_ENDPOINT,
+        }
+    }
+
+    fn batch_endpoint(self) -> &'static str {
+        match self {
+            GraphApiVersion::V1 => GRAPH_BATCH_V1_ENDPOINT,
+            GraphApiVersion::Beta => GRAPH_BATCH_BETA_ENDPOINT,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RetrievalDataSource {
@@ -75,12 +105,63 @@ pub struct CopilotRetrievalRequest {
     pub resource_metadata: Option<Vec<String>>,
     #[serde(default)]
     pub maximum_number_of_results: Option<u32>,
+    #[serde(default)]
+    pub api_version: GraphApiVersion,
+    /// Beta only. Graph exposes per-hit thumbnails and extract page numbers on /beta.
+    #[serde(default)]
+    pub include_thumbnails: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CopilotRetrievalResult {
     pub result: Value,
+    pub duration_ms: u64,
+    pub status: u16,
+}
+
+/// One request inside Graph's JSON `$batch` envelope. Fields mirror the single-request body,
+/// while auth/version/thumbnail switches are shared by the batch.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CopilotRetrievalBatchItem {
+    pub query_string: String,
+    pub data_source: RetrievalDataSource,
+    #[serde(default)]
+    pub connection_ids: Option<Vec<String>>,
+    #[serde(default)]
+    pub filter_expression: Option<String>,
+    #[serde(default)]
+    pub resource_metadata: Option<Vec<String>>,
+    #[serde(default)]
+    pub maximum_number_of_results: Option<u32>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CopilotRetrievalBatchRequest {
+    pub auth: AuthRequest,
+    #[serde(default)]
+    pub api_version: GraphApiVersion,
+    #[serde(default)]
+    pub include_thumbnails: bool,
+    pub requests: Vec<CopilotRetrievalBatchItem>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CopilotRetrievalBatchItemResult {
+    pub id: String,
+    pub status: u16,
+    pub body: Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub request_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CopilotRetrievalBatchResult {
+    pub responses: Vec<CopilotRetrievalBatchItemResult>,
     pub duration_ms: u64,
     pub status: u16,
 }
@@ -181,7 +262,79 @@ pub fn build_retrieval_body(request: &CopilotRetrievalRequest) -> Result<Value, 
         }
     }
 
+    if request.include_thumbnails {
+        if request.api_version != GraphApiVersion::Beta {
+            return Err(invalid_request(
+                "includeThumbnails is available only on the beta retrieval endpoint. Choose Graph beta or turn thumbnails off.",
+            ));
+        }
+        body["includeThumbnails"] = json!(true);
+    }
+
     Ok(body)
+}
+
+fn batch_item_request(
+    item: &CopilotRetrievalBatchItem,
+    auth: AuthRequest,
+    api_version: GraphApiVersion,
+    include_thumbnails: bool,
+) -> CopilotRetrievalRequest {
+    CopilotRetrievalRequest {
+        auth,
+        query_string: item.query_string.clone(),
+        data_source: item.data_source,
+        connection_ids: item.connection_ids.clone(),
+        filter_expression: item.filter_expression.clone(),
+        resource_metadata: item.resource_metadata.clone(),
+        maximum_number_of_results: item.maximum_number_of_results,
+        api_version,
+        include_thumbnails,
+    }
+}
+
+/// Validate every item and build the fixed `$batch` envelope plus the union of delegated
+/// scopes needed by all items. Graph accepts at most 20 retrieval requests per batch.
+fn build_batch_request(request: &CopilotRetrievalBatchRequest) -> Result<(Value, Vec<String>), ApiError> {
+    if request.requests.is_empty() {
+        return Err(invalid_request(
+            "Add at least one retrieval request before running the batch.",
+        ));
+    }
+    if request.requests.len() > MAX_BATCH_REQUESTS {
+        return Err(invalid_request(format!(
+            "Microsoft Graph accepts at most {MAX_BATCH_REQUESTS} retrieval requests in one $batch."
+        )));
+    }
+
+    let mut subrequests = Vec::with_capacity(request.requests.len());
+    let mut required: Vec<String> = Vec::new();
+    for (index, item) in request.requests.iter().enumerate() {
+        let single = batch_item_request(
+            item,
+            request.auth.clone(),
+            request.api_version,
+            request.include_thumbnails,
+        );
+        let body = build_retrieval_body(&single).map_err(|mut error| {
+            error.message = format!("Batch request {}: {}", index + 1, error.message);
+            error
+        })?;
+        for scope in item.data_source.required_scopes() {
+            if !required.iter().any(|existing| existing == scope) {
+                required.push((*scope).to_string());
+            }
+        }
+        subrequests.push(json!({
+            "id": (index + 1).to_string(),
+            "method": "POST",
+            "url": "/copilot/retrieval",
+            "headers": { "Content-Type": "application/json" },
+            "body": body,
+        }));
+    }
+
+    Ok((json!({ "requests": subrequests }), required))
 }
 
 /// Execute a Retrieval API request. The endpoint is fixed by this module; tests may call
@@ -201,7 +354,28 @@ pub async fn run_copilot_retrieval(
         .access_token_requiring_all(&request.auth, &required)
         .await?;
     let client = build_client()?;
-    send_retrieval_request(&client, GRAPH_RETRIEVAL_V1_ENDPOINT, &token, &body).await
+    send_retrieval_request(&client, request.api_version.retrieval_endpoint(), &token, &body).await
+}
+
+/// Execute one Graph JSON `$batch` call containing 1–20 Retrieval subrequests. All subrequests
+/// use the same Graph-resource profile; the token must cover every required scope in the batch.
+pub async fn run_copilot_retrieval_batch(
+    request: CopilotRetrievalBatchRequest,
+    auth_service: &AuthService,
+) -> Result<CopilotRetrievalBatchResult, ApiError> {
+    let (body, required) = build_batch_request(&request)?;
+    let token = auth_service
+        .access_token_requiring_all(&request.auth, &required)
+        .await?;
+    let client = build_client()?;
+    send_batch_request(
+        &client,
+        request.api_version.batch_endpoint(),
+        &token,
+        &body,
+        request.requests.len(),
+    )
+    .await
 }
 
 fn build_client() -> Result<reqwest::Client, ApiError> {
@@ -333,6 +507,129 @@ async fn send_retrieval_request(
     })
 }
 
+async fn send_batch_request(
+    client: &reqwest::Client,
+    endpoint: &str,
+    access_token: &str,
+    body: &Value,
+    expected_responses: usize,
+) -> Result<CopilotRetrievalBatchResult, ApiError> {
+    let started = Instant::now();
+    let response = client
+        .post(endpoint)
+        .bearer_auth(access_token)
+        .header(reqwest::header::CONTENT_TYPE, "application/json")
+        .header(reqwest::header::ACCEPT, "application/json")
+        .json(body)
+        .send()
+        .await
+        .map_err(|error| {
+            let message = if error.is_timeout() {
+                "The Microsoft Graph batch request timed out. No automatic retry was made; check whether the request reached Graph before trying again.".to_string()
+            } else {
+                format!("The Microsoft Graph batch request failed: {error}")
+            };
+            ApiError::new("graph_network_error", message)
+        })?;
+
+    let status = response.status().as_u16();
+    let request_id =
+        header_text(response.headers(), "request-id").or_else(|| header_text(response.headers(), "x-ms-request-id"));
+    let retry_after = header_text(response.headers(), "retry-after");
+
+    if !(200..300).contains(&status) {
+        let bytes = bounded_bytes(
+            response,
+            MAX_ERROR_BODY_BYTES,
+            "graph_error_body_too_large",
+            "The Microsoft Graph error response exceeded the 64 KB diagnostic limit.",
+        )
+        .await
+        .unwrap_or_default();
+        let body_text = String::from_utf8_lossy(&bytes);
+        return Err(map_graph_error(status, &body_text, retry_after, request_id));
+    }
+
+    let bytes = bounded_bytes(
+        response,
+        MAX_RESPONSE_BYTES,
+        "graph_response_too_large",
+        "The Microsoft Graph batch response exceeded the 16 MB client safety limit.",
+    )
+    .await?;
+    let value: Value = serde_json::from_slice(&bytes).map_err(|_| {
+        ApiError::new(
+            "graph_response_invalid",
+            "Microsoft Graph returned a success status but the batch body was not valid JSON.",
+        )
+        .details(json!({ "status": status, "requestId": request_id }))
+    })?;
+    let entries = value.get("responses").and_then(Value::as_array).ok_or_else(|| {
+        ApiError::new(
+            "graph_response_invalid",
+            "Microsoft Graph's batch response did not include a responses array.",
+        )
+        .details(json!({ "status": status, "requestId": request_id }))
+    })?;
+
+    let mut responses = Vec::with_capacity(entries.len());
+    for entry in entries {
+        let id = entry
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| {
+                ApiError::new(
+                    "graph_response_invalid",
+                    "A Microsoft Graph batch response entry was missing its id.",
+                )
+            })?;
+        let sub_status = entry
+            .get("status")
+            .and_then(Value::as_u64)
+            .and_then(|value| u16::try_from(value).ok())
+            .filter(|value| *value >= 100)
+            .ok_or_else(|| {
+                ApiError::new(
+                    "graph_response_invalid",
+                    format!("Microsoft Graph batch response {id} had no valid status."),
+                )
+            })?;
+        let sub_request_id = entry
+            .get("headers")
+            .and_then(Value::as_object)
+            .and_then(|headers| {
+                headers.iter().find_map(|(name, value)| {
+                    (name.eq_ignore_ascii_case("request-id")).then(|| value.as_str()).flatten()
+                })
+            })
+            .map(ToString::to_string);
+        responses.push(CopilotRetrievalBatchItemResult {
+            id: id.to_string(),
+            status: sub_status,
+            body: entry.get("body").cloned().unwrap_or(Value::Null),
+            request_id: sub_request_id,
+        });
+    }
+    if responses.len() != expected_responses {
+        return Err(ApiError::new(
+            "graph_response_invalid",
+            format!(
+                "Microsoft Graph returned {} batch responses for {} requests. No automatic retry was made.",
+                responses.len(),
+                expected_responses
+            ),
+        )
+        .details(json!({ "status": status, "requestId": request_id })));
+    }
+
+    Ok(CopilotRetrievalBatchResult {
+        responses,
+        duration_ms: started.elapsed().as_millis() as u64,
+        status,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -354,6 +651,19 @@ mod tests {
     fn request(query: &str, source: RetrievalDataSource) -> CopilotRetrievalRequest {
         CopilotRetrievalRequest {
             auth: auth_fixture(),
+            query_string: query.into(),
+            data_source: source,
+            connection_ids: None,
+            filter_expression: None,
+            resource_metadata: None,
+            maximum_number_of_results: None,
+            api_version: GraphApiVersion::V1,
+            include_thumbnails: false,
+        }
+    }
+
+    fn batch_item(query: &str, source: RetrievalDataSource) -> CopilotRetrievalBatchItem {
+        CopilotRetrievalBatchItem {
             query_string: query.into(),
             data_source: source,
             connection_ids: None,
@@ -392,6 +702,83 @@ mod tests {
         assert_eq!(build_retrieval_body(&zero).unwrap_err().code, "invalid_retrieval_request");
         zero.maximum_number_of_results = Some(25);
         assert_eq!(build_retrieval_body(&zero).unwrap()["maximumNumberOfResults"], 25);
+    }
+
+    #[test]
+    fn beta_thumbnails_are_validated_and_beta_endpoints_are_selected() {
+        let mut beta = request("design system", RetrievalDataSource::SharePoint);
+        beta.api_version = GraphApiVersion::Beta;
+        beta.include_thumbnails = true;
+        let body = build_retrieval_body(&beta).unwrap();
+        assert_eq!(body["includeThumbnails"], true);
+        assert_eq!(GraphApiVersion::Beta.retrieval_endpoint(), GRAPH_RETRIEVAL_BETA_ENDPOINT);
+        assert_eq!(GraphApiVersion::Beta.batch_endpoint(), GRAPH_BATCH_BETA_ENDPOINT);
+        assert_eq!(GraphApiVersion::V1.retrieval_endpoint(), GRAPH_RETRIEVAL_V1_ENDPOINT);
+        assert_eq!(GraphApiVersion::V1.batch_endpoint(), GRAPH_BATCH_V1_ENDPOINT);
+
+        let mut wrong_version = request("design system", RetrievalDataSource::SharePoint);
+        wrong_version.include_thumbnails = true;
+        let error = build_retrieval_body(&wrong_version).unwrap_err();
+        assert_eq!(error.code, "invalid_retrieval_request");
+        assert!(error.message.contains("beta"));
+
+        // Without the beta switch the v1.0 body is unchanged.
+        let plain = build_retrieval_body(&request("design system", RetrievalDataSource::SharePoint)).unwrap();
+        assert!(plain.get("includeThumbnails").is_none());
+    }
+
+    #[test]
+    fn builds_a_bounded_batch_envelope_and_requires_the_union_of_scopes() {
+        let mut sharepoint = batch_item("design system", RetrievalDataSource::SharePoint);
+        sharepoint.maximum_number_of_results = Some(3);
+        let mut connector = batch_item("vpn policy", RetrievalDataSource::ExternalItem);
+        connector.connection_ids = Some(vec!["ContosoITServiceNowKB".into()]);
+        let batch = CopilotRetrievalBatchRequest {
+            auth: auth_fixture(),
+            api_version: GraphApiVersion::Beta,
+            include_thumbnails: true,
+            requests: vec![sharepoint, connector],
+        };
+        let (body, required) = build_batch_request(&batch).unwrap();
+        let subrequests = body["requests"].as_array().unwrap();
+        assert_eq!(subrequests.len(), 2);
+        assert_eq!(subrequests[0]["id"], "1");
+        assert_eq!(subrequests[0]["method"], "POST");
+        assert_eq!(subrequests[0]["url"], "/copilot/retrieval");
+        assert_eq!(subrequests[0]["headers"]["Content-Type"], "application/json");
+        assert_eq!(subrequests[0]["body"]["queryString"], "design system");
+        assert_eq!(subrequests[0]["body"]["maximumNumberOfResults"], 3);
+        assert_eq!(subrequests[0]["body"]["includeThumbnails"], true);
+        assert_eq!(
+            subrequests[1]["body"]["dataSourceConfiguration"]["externalItem"]["connections"][0]
+                ["connectionId"],
+            "ContosoITServiceNowKB"
+        );
+        assert_eq!(
+            required,
+            vec!["Files.Read.All", "Sites.Read.All", "ExternalItem.Read.All"]
+        );
+
+        let empty = CopilotRetrievalBatchRequest { requests: vec![], ..batch.clone() };
+        assert_eq!(build_batch_request(&empty).unwrap_err().code, "invalid_retrieval_request");
+        let too_many = CopilotRetrievalBatchRequest {
+            requests: (0..=MAX_BATCH_REQUESTS)
+                .map(|_| batch_item("query", RetrievalDataSource::SharePoint))
+                .collect(),
+            ..batch.clone()
+        };
+        let error = build_batch_request(&too_many).unwrap_err();
+        assert!(error.message.contains("at most 20"));
+
+        let invalid_second = CopilotRetrievalBatchRequest {
+            requests: vec![
+                batch_item("valid", RetrievalDataSource::SharePoint),
+                batch_item("   ", RetrievalDataSource::SharePoint),
+            ],
+            ..batch
+        };
+        let error = build_batch_request(&invalid_second).unwrap_err();
+        assert!(error.message.starts_with("Batch request 2:"));
     }
 
     #[test]
@@ -614,6 +1001,82 @@ mod tests {
         let unavailable = map_graph_error(503, "", None, None);
         assert_eq!(unavailable.code, "graph_server_error");
         assert_eq!(unavailable.retryable, Some(true));
+    }
+
+    #[tokio::test]
+    async fn sends_batch_envelope_and_preserves_per_item_status_and_request_id() {
+        let reply = json!({
+            "responses": [
+                {
+                    "id": "1",
+                    "status": 200,
+                    "headers": { "request-id": "sub-request-1" },
+                    "body": { "retrievalHits": [{ "webUrl": "https://contoso.example/a" }] }
+                },
+                {
+                    "id": "2",
+                    "status": 429,
+                    "headers": { "Request-Id": "sub-request-2", "Retry-After": "9" },
+                    "body": { "error": { "code": "TooManyRequests", "message": "Slow down" } }
+                }
+            ]
+        })
+        .to_string();
+        let (endpoint, captured) =
+            spawn_once_server(200, vec![("request-id", "batch-root-1".into())], reply).await;
+        let client = build_client().unwrap();
+        let mut first = batch_item("first", RetrievalDataSource::SharePoint);
+        first.maximum_number_of_results = Some(2);
+        let batch = CopilotRetrievalBatchRequest {
+            auth: auth_fixture(),
+            api_version: GraphApiVersion::Beta,
+            include_thumbnails: false,
+            requests: vec![
+                first,
+                batch_item("second", RetrievalDataSource::ExternalItem),
+            ],
+        };
+        let (body, required) = build_batch_request(&batch).unwrap();
+        let result = send_batch_request(
+            &client,
+            &endpoint,
+            "synthetic-bearer-token",
+            &body,
+            batch.requests.len(),
+        )
+        .await
+        .expect("mock batch should return");
+
+        assert_eq!(result.status, 200);
+        assert!(result.duration_ms < 30_000);
+        assert_eq!(result.responses.len(), 2);
+        assert_eq!(result.responses[0].id, "1");
+        assert_eq!(result.responses[0].status, 200);
+        assert_eq!(
+            result.responses[0].body["retrievalHits"][0]["webUrl"],
+            "https://contoso.example/a"
+        );
+        assert_eq!(result.responses[0].request_id.as_deref(), Some("sub-request-1"));
+        assert_eq!(result.responses[1].status, 429);
+        assert_eq!(result.responses[1].request_id.as_deref(), Some("sub-request-2"));
+        assert_eq!(result.responses[1].body["error"]["code"], "TooManyRequests");
+        assert!(!format!("{result:?}").contains("synthetic-bearer-token"));
+        assert!(result.responses.len() == batch.requests.len());
+        assert_eq!(required.len(), 3);
+
+        let captured = captured.lock().unwrap().clone().expect("captured request");
+        assert_eq!(captured.method, "POST");
+        assert_eq!(captured.authorization, "Bearer synthetic-bearer-token");
+        assert_eq!(captured.body["requests"].as_array().unwrap().len(), 2);
+        assert_eq!(captured.body["requests"][1]["id"], "2");
+
+        // A 200 envelope without a responses array is a typed invalid response, not a silent success.
+        let reply = json!({ "unexpected": true }).to_string();
+        let (endpoint, _captured) = spawn_once_server(200, vec![], reply).await;
+        let error = send_batch_request(&client, &endpoint, "synthetic-bearer-token", &body, 2)
+            .await
+            .unwrap_err();
+        assert_eq!(error.code, "graph_response_invalid");
     }
 
     /// Manual live probe (ignored in normal gates). Set `WORKIQ_LIVE_GRAPH_TOKEN` to a

@@ -13,7 +13,10 @@ use auth::{AuthRequest, AuthService, AuthStatus};
 use cli::{detect_workiq_cli, CliDetection};
 use consent::{Authority, Consent, Prompt};
 use error::{storage_error, ApiError};
-use graph::{run_copilot_retrieval, CopilotRetrievalRequest, CopilotRetrievalResult};
+use graph::{
+    run_copilot_retrieval, run_copilot_retrieval_batch, CopilotRetrievalBatchRequest,
+    CopilotRetrievalBatchResult, CopilotRetrievalRequest, CopilotRetrievalResult,
+};
 use mcp::{
     McpCallToolRequest, McpCallToolResult, McpConnectResult, McpHttpConnectRequest, McpManager,
     McpStdioConnectRequest,
@@ -181,14 +184,24 @@ fn documents_clear(state: State<'_, AppState>, collection: String) -> Result<usi
     state.storage.clear(&collection).map_err(map_storage_error)
 }
 
-/// Direct Microsoft Graph Copilot Retrieval (v1.0). Uses a Graph-resource profile/token;
-/// it is not the Work IQ MCP `retrieve` tool and never shares its token audience.
+/// Direct Microsoft Graph Copilot Retrieval (v1.0 or opt-in beta). Uses a Graph-resource
+/// profile/token; it is not the Work IQ MCP `retrieve` tool and never shares its token audience.
 #[tauri::command]
 async fn copilot_retrieval_run(
     state: State<'_, AppState>,
     request: CopilotRetrievalRequest,
 ) -> Result<CopilotRetrievalResult, ApiError> {
     run_copilot_retrieval(request, &state.auth).await
+}
+
+/// Graph JSON `$batch` for 1–20 Copilot Retrieval subrequests. One Graph token must cover the
+/// union of scopes required by every item; the top-level response keeps each item's status.
+#[tauri::command]
+async fn copilot_retrieval_batch_run(
+    state: State<'_, AppState>,
+    request: CopilotRetrievalBatchRequest,
+) -> Result<CopilotRetrievalBatchResult, ApiError> {
+    run_copilot_retrieval_batch(request, &state.auth).await
 }
 
 #[tauri::command]
@@ -290,6 +303,7 @@ pub fn run() {
             mcp_cancel_call,
             mcp_disconnect,
             copilot_retrieval_run,
+            copilot_retrieval_batch_run,
             policy_get_read_only,
             policy_set_read_only,
         ])

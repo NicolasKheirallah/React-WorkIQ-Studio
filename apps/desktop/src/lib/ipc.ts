@@ -5,6 +5,8 @@ import type {
   AuthRequest,
   AuthStatus,
   CliDetection,
+  CopilotRetrievalBatchRequest,
+  CopilotRetrievalBatchResult,
   CopilotRetrievalRequest,
   CopilotRetrievalResult,
   McpCallToolRequest,
@@ -97,6 +99,8 @@ export const desktop = {
   mcpDisconnect: (sessionId: string) => call<boolean>('mcp_disconnect', { sessionId }),
   copilotRetrievalRun: (request: CopilotRetrievalRequest) =>
     call<CopilotRetrievalResult>('copilot_retrieval_run', { request }),
+  copilotRetrievalBatchRun: (request: CopilotRetrievalBatchRequest) =>
+    call<CopilotRetrievalBatchResult>('copilot_retrieval_batch_run', { request }),
 };
 
 export function openExternalUrl(url: string): void {

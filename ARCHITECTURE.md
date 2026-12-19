@@ -8,17 +8,17 @@ Work IQ Studio 0.1 alpha is a **Tauri 2 desktop application** with a React/Fluen
 ┌──────────────────────────── Tauri WebView (React 19 + Fluent v9) ───────────────────────────┐
 │  Sidebar · Topbar · CommandPalette · ToastStack                                              │
 │  MCP Playground: tool catalog · request editor (form/JSON) · response · timeline             │
-│  Copilot Retrieval Inspector (synthetic demo / Graph v1.0) · Trace Inspector · Collections   │
+│  Copilot Retrieval Inspector (demo / Graph v1.0 or beta / compare) · Traces · Collections     │
 │  Connections · Settings · Capability map                                                    │
 │  Zustand preferences/profiles (webview storage) · library store (traces / saved requests)    │
 └───────────────────────────────┬─────────────────────────────────────────────────────────────┘
                                 │ Tauri invoke (typed JSON; sanitized models only)
 ┌───────────────────────────────▼───────────────────────────── Rust backend ──────────────────┐
 │  lib.rs commands: app_info · open_external · auth_* · detect_cli · documents_* · mcp_*        │
-│    · copilot_retrieval_run (fixed Graph v1.0 endpoint only)                                 │
+│    · copilot_retrieval_run · copilot_retrieval_batch_run (fixed Graph endpoints only)        │
 │  auth: PKCE + loopback listener + token exchange/refresh · OS keychain via keyring · claims   │
 │  mcp: tool headers · protocol (modern+legacy) · policy · http (Streamable HTTP) · stdio      │
-│  graph: Copilot Retrieval request validation · all-required scope check · fixed Graph POST     │
+│  graph: Retrieval validation · all-required scope check · fixed Graph POST / $batch            │
 │  storage: rusqlite (traces, saved_requests) · cli: `workiq version` detection                 │
 └───────────────┬──────────────────────────────┬───────────────────────────────┬──────────────┘
                 │ HTTPS (reqwest, rustls)       │ child process stdio           │ local disk
@@ -38,7 +38,7 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 | Rust ↔ Entra | System browser + PKCE S256 + state/nonce; fixed authority host; loopback `127.0.0.1`; redirect `http://localhost:{port}`; no client secret. |
 | Rust ↔ OS | Refresh token stored in OS credential store via `keyring`. Access token only in memory. SQLite under app data dir with 0600 (Unix). |
 | Rust ↔ MCP server | A profile's bearer token is attached only for the API it was issued for (`workiq.svc.cloud.microsoft` or `graph.microsoft.com`, HTTPS 443); other servers are reached without one. TLS validation via rustls; redirects disabled; endpoint must be HTTPS or loopback HTTP; response size caps and timeout. Server output is untrusted data. |
-| Rust ↔ Microsoft Graph Retrieval | Only the fixed `https://graph.microsoft.com/v1.0/copilot/retrieval` endpoint; a Graph-resource token that covers every required scope is attached in Rust. Redirects disabled, 30 s timeout, 16 MB success cap, 64 KB error-body cap, no automatic retry. The bearer token never enters IPC, results or errors. Graph output is untrusted data. |
+| Rust ↔ Microsoft Graph Retrieval | Only the fixed Graph Retrieval endpoints (`/v1.0/copilot/retrieval`, opt-in `/beta/copilot/retrieval`, and their `/…/$batch` counterparts); a Graph-resource token covering every required scope (union across batch items) is attached in Rust. Redirects disabled, 30 s timeout, 16 MB success cap, 64 KB error-body cap, no automatic retry. The bearer token never enters IPC, results or errors. Graph output is untrusted data. |
 | Rust ↔ stdio child | Spawn directly without a shell, only after a native dialog shows the exact command and arguments; allow-listed environment; the process group is stopped on disconnect and exit; stdout reserved for JSON-RPC, stderr tail bounded. |
 | Webview ↔ Rust authority | Rust holds read-only state (on at every launch). Leaving it, each write-like or unclassified call, and each new local command are confirmed in native dialogs the webview cannot open or answer ([ADR-0007](docs/adr/0007-rust-authority.md)). |
 | App ↔ local data | Traces/saved requests/export sanitized; email redaction opt-in; response-body persistence opt-out; no default telemetry. See [THREAT_MODEL.md](docs/THREAT_MODEL.md). |
@@ -57,12 +57,12 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 
 ## 3a. Runtime data flow: Copilot Retrieval Inspector
 
-1. `#/retrieval` opens in **Synthetic demo** mode (the only mode available in browser preview). `runSyntheticRetrieval` validates the draft and returns Graph-shaped synthetic `retrievalHits` after 240 ms, clearly labelled "SYNTHETIC DEMO — NOT MICROSOFT 365". No network request is made.
-2. In the desktop app the user can choose **Live Graph (desktop)** and a saved Graph-resource profile. `readyGraphProfile` requires UUID client ID, non-empty tenant and a capability heuristic (`Files.Read.All` + `Sites.Read.All`, or `ExternalItem.Read.All`). The UI computes the scopes required for the chosen data source, shows any missing scopes and disables Run.
-3. Run sends `copilot_retrieval_run` with the profile's auth metadata (profile id, client id, tenant, scopes) and validated request fields: query, data source, max results, optional filter, metadata and connector IDs. No access token is sent from the webview. The Rust command runs `graph::build_retrieval_body` again, then asks `AuthService.access_token_requiring_all` for a token that covers **every** required scope, then POSTs the fixed v1.0 endpoint from `graph.rs`.
-4. Rust caps response and error bodies, applies timeouts and disables redirects. HTTP 401/403/429/5xx map to typed errors with sanitized details (request ID, Graph code/message truncated, Retry-After); no automatic retry is performed. The parsed success JSON returns to the webview with status and elapsed ms; the bearer token is never returned.
-5. The webview's `readRetrievalHits` defensively reads the JSON and renders hit cards, extract text, cosine similarity (or "no relevanceScore returned"), sensitivity-label display name, requested metadata and a Raw JSON tab. It shows a shape warning if `retrievalHits` is missing and does not invent citations. Results stay in page state only; this alpha does not write Retrieval requests to Trace Inspector.
-6. **Not implemented:** `$batch`, beta thumbnails/page numbers, comparison runs, report export, background refresh, automatic retries or live-tenant validation. The MCP Playground's synthetic `retrieve` tool is unrelated to this Graph client and remains separate.
+1. `#/retrieval` opens in **Synthetic demo** mode (the only mode available in browser preview). `runSyntheticRetrieval` validates the draft and returns Graph-shaped synthetic `retrievalHits` after 240 ms, clearly labelled "SYNTHETIC DEMO — NOT MICROSOFT 365". No network request is made. Graph `v1.0` is the default; `beta` is opt-in and may add synthetic page numbers/thumbnails. The user can add a second query (request B) with its own data source/filter/connector IDs; shared settings are max results, resource metadata and API version.
+2. In the desktop app the user can choose **Live Graph (desktop)** and a saved Graph-resource profile. `readyGraphProfile` requires UUID client ID, non-empty tenant and a capability heuristic (`Files.Read.All` + `Sites.Read.All`, or `ExternalItem.Read.All`). For both drafts the UI computes required scopes, shows missing scopes/blockers and disables Run.
+3. A single run sends `copilot_retrieval_run` with the profile's auth metadata, validated request fields and `apiVersion`/`includeThumbnails`. A comparison sends one `copilot_retrieval_batch_run` with both payloads in a Graph JSON `$batch`; Rust validates 1–20 items, builds the fixed `/copilot/retrieval` subrequests, requires the union of their scopes and keeps per-item status/request ID. No access token or arbitrary endpoint is accepted from the webview. The Rust command re-validates in `graph.rs`, asks `AuthService.access_token_requiring_all` for a token covering every required scope, then POSTs the fixed Graph endpoint.
+4. Rust caps response and error bodies, applies timeouts and disables redirects. Top-level HTTP 401/403/429/5xx map to typed errors with sanitized details (request ID, Graph code/message truncated, Retry-After); per-item non-2xx statuses stay attached to their query. No automatic retry is performed. Success JSON returns to the webview with status and elapsed ms; for `$batch`, Graph exposes only whole-batch latency. The bearer token is never returned.
+5. The webview's `readRetrievalHits` defensively reads the JSON and renders hit cards, extract text, cosine similarity (or "no relevanceScore returned"), sensitivity-label display name, requested metadata and a Raw JSON tab. Beta page numbers are validated; thumbnail bytes are accepted only for PNG/JPEG/WebP/GIF valid base64 (documented `mediaType` or example `mimeType`, 25 per hit, 2 MB chars each) and otherwise omitted with a warning. A shape warning is shown if `retrievalHits` is missing; no citation object is invented. Comparison matches hits by normalized URL (title/extract fallback), and shows shared/only-A/only-B counts, ranks and score deltas. The page shows measured latency and only response-reported usage/cost (never estimates); it exports sanitized Markdown/JSON reports and records each run as a `protocol: graph`, `surface: retrieval` trace in Trace Inspector.
+6. **Not implemented:** background refresh, automatic retries, live-tenant validation, beta `sharePointEmbedded` or other unlisted beta fields, and a UI for more than two comparison requests (the Rust batch path accepts up to 20). The MCP Playground's synthetic `retrieve` tool is unrelated to this Graph client and remains separate.
 
 ## 4. Modules and key files
 
@@ -73,7 +73,7 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 | IPC types/wrappers | `lib/ipc-types.ts`, `lib/ipc.ts` (`desktop.*` wrappers), `lib/storage.ts` (SQLite or browser localStorage) |
 | Policy/redaction/schema/eval | `packages/core/src/{policy,redaction,json-schema,evaluation}.ts` + tests |
 | MCP Playground | `features/mcp/{McpPlayground,ConnectionDialog,ToolCatalogPane,RequestPane,ResponsePane,ApprovalDialog,SaveRequestDialog,mcp-types}.tsx` |
-| Retrieval Inspector | `features/retrieval/RetrievalPage.tsx`, `lib/retrieval.ts` + `retrieval.test.ts`; Rust `src/graph.rs`; command in `src/lib.rs`; E2E `tests/e2e/retrieval.spec.ts` |
+| Retrieval Inspector | `features/retrieval/RetrievalPage.tsx`, `lib/retrieval.ts`, `lib/retrieval-report.ts` + tests; Rust `src/graph.rs`; commands in `src/lib.rs`; E2E `tests/e2e/retrieval.spec.ts` |
 | Traces / collections / connections / settings / roadmap | `features/traces/TracesPage.tsx`, `features/collections/CollectionsPage.tsx`, `features/connections/ConnectionsPage.tsx`, `features/settings/SettingsPage.tsx`, `features/roadmap/RoadmapPage.tsx` |
 | Other libs | `lib/demo.ts` (synthetic 12-tool catalog + fixtures), `lib/mcp-result.ts` (retrieval/ask extraction), `lib/trace.ts`, `lib/scopes.ts`, `lib/format.ts` |
 | Rust commands | `apps/desktop/src-tauri/src/lib.rs`, `error.rs`, `cli.rs`, `storage.rs`, `graph.rs` |
@@ -99,7 +99,7 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 
 | Collection | Document |
 |---|---|
-| `traces` | `TraceRecord`: id, timestamp, correlationId, protocol, operation, toolName, provider, connectionLabel, synthetic, request{arguments,endpoint?,command?}, policy?, response{ok,status,durationMs,result?,error?,toolError?,omitted?}, spans[{id,name,startMs,durationMs,status,kind,detail?}] |
+| `traces` | `TraceRecord`: id, timestamp, correlationId, protocol (`mcp`, `graph`, `a2a`, `rest`, `chat`), optional surface (`mcp`, `retrieval`, …), operation, optional toolName, provider, connectionLabel, synthetic, request{arguments,endpoint?,command?}, policy?, response{ok,status,durationMs,result?,error?,toolError?,omitted?}, spans[{id,name,startMs,durationMs,status,kind,detail?}] |
 | `saved_requests` | `SavedRequest`: id, name, createdAt, toolName, transportKind (demo/http/stdio), endpoint?, command?, args?, arguments, notes? |
 | Preferences | Zustand `workiq-studio.app.v1` persisted: profiles, settings (theme, readOnlyMode as a mirror of the Rust state, persistResponseBodies, redactEmails, traceRetention, layouts, layoutEpoch, lastMcpTransport), toasts (not persisted semantics). |
 
@@ -118,7 +118,7 @@ Desktop documents are stored in SQLite via `documents_put/list/get/delete/clear/
 |---|---|---|
 | Fast | `pnpm gate:fast` / `node scripts/gate-fast.mjs` | typecheck, ESLint, Vitest unit tests, production Vite build |
 | Rust | `pnpm gate:rust` | clippy with warnings as errors + unit, fixture and mock-server tests |
-| E2E | `pnpm gate:e2e` | builds, runs Chromium Playwright suite (19 tests) incl. axe scans against preview |
+| E2E | `pnpm gate:e2e` | builds, runs Chromium Playwright suite (21 tests) incl. axe scans against preview |
 | Docs | `pnpm exec node scripts/gate-docs.mjs` (or `node scripts/gate-docs.mjs`) | mandatory docs exist and have no placeholders |
 | All runnable | `pnpm gate:all` | all of the above sequentially |
 | Live tenant | manual | **blocked** — no consent/entitlement; nothing live is verified |

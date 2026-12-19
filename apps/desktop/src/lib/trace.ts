@@ -14,6 +14,8 @@ export interface TraceSpan {
 }
 
 export type TraceResponseStatus = 'success' | 'tool_error' | 'error' | 'cancelled';
+export type TraceProtocol = 'mcp' | 'graph' | 'a2a' | 'rest' | 'chat';
+export type TraceSurface = 'mcp' | 'retrieval' | 'graph' | 'a2a' | 'rest' | 'chat';
 
 export interface TracePolicySnapshot {
   access: ToolAccess;
@@ -25,7 +27,9 @@ export interface TraceRecord {
   id: string;
   timestamp: string;
   correlationId: string;
-  protocol: 'mcp';
+  protocol: TraceProtocol;
+  /** Optional for traces saved before this field existed; new records set it. */
+  surface?: TraceSurface;
   operation: string;
   toolName?: string;
   provider: string;
@@ -50,7 +54,11 @@ export interface TraceRecord {
 }
 
 export interface CreateTraceInput {
-  toolName: string;
+  toolName?: string;
+  /** Defaults to `tools/call <toolName>`; non-MCP surfaces supply their own operation. */
+  operation?: string;
+  protocol?: TraceProtocol;
+  surface?: TraceSurface;
   provider: string;
   connectionLabel: string;
   synthetic: boolean;
@@ -87,9 +95,12 @@ export function createTraceRecord(input: CreateTraceInput): TraceRecord {
     id: newId('trace'),
     timestamp: new Date().toISOString(),
     correlationId: newId('corr'),
-    protocol: 'mcp',
-    operation: `tools/call ${input.toolName}`,
-    toolName: input.toolName,
+    protocol: input.protocol ?? 'mcp',
+    ...(input.surface ? { surface: input.surface } : {}),
+    operation:
+      input.operation ??
+      (input.toolName ? `tools/call ${input.toolName}` : 'request'),
+    ...(input.toolName ? { toolName: input.toolName } : {}),
     provider: input.provider,
     connectionLabel: input.connectionLabel,
     synthetic: input.synthetic,

@@ -160,6 +160,69 @@ describe('defensive retrieval response parsing', () => {
     expect(readRetrievalHits({ retrievalHits: [] })).toEqual({ hits: [], shapeWarning: null });
   });
 
+  it('reads beta page numbers and only safe, valid thumbnail media types', () => {
+    const read = readRetrievalHits({
+      retrievalHits: [
+        {
+          webUrl: 'https://contoso.example/beta',
+          extracts: [{ text: 'Beta extract', pageNumbers: [2, 2, 'bad', 0, 3] }],
+          thumbnails: [
+            {
+              pageNumber: 2,
+              mediaType: 'image/png',
+              content:
+                'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+            },
+            { pageNumber: 3, mimeType: 'image/jpeg', content: ' /9j/4AAQSkZJRg== ' },
+            { pageNumber: 4, mediaType: 'image/svg+xml', content: 'PHN2Zz48L3N2Zz4=' },
+            { mediaType: 'image/png', content: 'not base64!!' },
+          ],
+        },
+      ],
+    });
+    expect(read.hits[0]?.extracts[0]?.pageNumbers).toEqual([2, 3]);
+    expect(read.hits[0]?.thumbnails).toEqual([
+      {
+        pageNumber: 2,
+        mediaType: 'image/png',
+        dataUrl:
+          'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      },
+      {
+        pageNumber: 3,
+        mediaType: 'image/jpeg',
+        dataUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+      },
+    ]);
+    expect(read.hits[0]?.thumbnailWarnings).toHaveLength(1);
+    expect(read.hits[0]?.thumbnailWarnings?.[0]).toContain('2 thumbnails omitted');
+  });
+
+  it('synthetic beta responses add page numbers and a labelled image only when requested', () => {
+    const v1 = readRetrievalHits(buildSyntheticRetrievalResult(DEFAULT_RETRIEVAL_DRAFT).result);
+    expect(v1.hits[0]?.extracts[0]?.pageNumbers).toBeUndefined();
+    expect(v1.hits[0]?.thumbnails).toBeUndefined();
+
+    const beta = readRetrievalHits(
+      buildSyntheticRetrievalResult(DEFAULT_RETRIEVAL_DRAFT, { apiVersion: 'beta' }).result,
+    );
+    expect(beta.hits[0]?.extracts[0]?.pageNumbers).toEqual([1]);
+    expect(beta.hits[0]?.thumbnails).toBeUndefined();
+
+    const withImages = readRetrievalHits(
+      buildSyntheticRetrievalResult(DEFAULT_RETRIEVAL_DRAFT, {
+        apiVersion: 'beta',
+        includeThumbnails: true,
+      }).result,
+    );
+    expect(withImages.hits).toHaveLength(3);
+    expect(withImages.hits[0]?.thumbnails?.[0]).toMatchObject({
+      pageNumber: 1,
+      mediaType: 'image/png',
+    });
+    expect(withImages.hits[0]?.thumbnails?.[0]?.dataUrl).toMatch(/^data:image\/png;base64,/);
+  });
+
   it('synthetic responses are shaped like Graph responses and honor data source and metadata', () => {
     const sharePoint = buildSyntheticRetrievalResult(DEFAULT_RETRIEVAL_DRAFT);
     const read = readRetrievalHits(sharePoint.result);

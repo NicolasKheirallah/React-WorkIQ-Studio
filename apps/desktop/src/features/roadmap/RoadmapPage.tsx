@@ -128,8 +128,8 @@ const CAPABILITIES: Capability[] = [
     summary:
       'Query the Microsoft 365 Copilot Retrieval API and inspect grounding chunks, source metadata, relevance scores and query comparisons.',
     shipped:
-      'Retrieval Inspector page with offline synthetic fixtures, query/data-source/max-results/resource-metadata/filter/connector-ID fields, extract text, cosine similarity scores (missing scores shown as absent), sensitivity-label display name, metadata, raw JSON and copy JSON. Rust client sends only to the fixed Graph v1.0 /copilot/retrieval endpoint using a Graph-resource profile with all required delegated scopes (Files.Read.All + Sites.Read.All, or ExternalItem.Read.All), validates query/result/filter/metadata/connector limits, caps response size, maps 401/403/429/5xx errors, and never exposes the bearer token to the webview. Tested with an in-process mock HTTP server and mocked desktop IPC; no live tenant call.',
-    gaps: 'No live Microsoft Graph Retrieval call verified (no tenant). No $batch, beta thumbnails/page numbers, comparison runs, trace recording or report export. Only v1.0. The 2,000-character filter limit is a local safety guard, not a documented Graph limit. Does not invent citation objects. The MCP retrieve tool remains a separate public-preview surface.',
+      'Retrieval Inspector page with offline synthetic v1.0/beta fixtures, query/data-source/max-results/resource-metadata/filter/connector-ID fields, extract text, cosine similarity scores (missing scores shown as absent), sensitivity-label display name, metadata, raw JSON and copy JSON. A/B comparison matches by normalized URL with rank/score deltas and uses one Graph JSON $batch (Rust validates 1–20 items and required-scope union). Opt-in beta returns safe PNG/JPEG/WebP/GIF thumbnails and page numbers. Client latency and response-reported usage/cost only are shown; sanitized Markdown/JSON reports and retrieval traces record each run. Rust sends only to fixed Graph endpoints using a Graph-resource profile with all required delegated scopes, validates limits, caps responses, maps errors and never exposes the bearer token to the webview. Mock HTTP and mocked desktop IPC tested.',
+    gaps: 'No live Microsoft Graph Retrieval call verified (no tenant; the one live probe returned HTTP 403 licensing). Live beta and live $batch remain mock-only. No background refresh, automatic retry, saved retrieval queries, beta SharePoint Embedded fields or UI batch beyond two queries. The 2,000-character filter limit is a local safety guard, not a documented Graph limit. Does not invent citation objects. The MCP retrieve tool remains a separate public-preview surface.',
   },
   {
     id: 'copilot-chat',
@@ -255,7 +255,7 @@ const PHASES = [
     id: '4',
     title: 'Phase 4 — Work IQ intelligence workflows',
     status:
-      'Retrieval Inspector added (synthetic + Graph path wired; live unverified); Work IQ Explorer and Chat planned',
+      'Retrieval Inspector depth added (compare, beta evidence, reports, traces; live unverified); Work IQ Explorer and Chat planned',
     tone: 'partial',
   },
   {

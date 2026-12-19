@@ -9,7 +9,7 @@
 | Area | 0.1 alpha reality |
 |---|---|
 | **MCP Playground** | Offline synthetic 12-tool Work IQ-shaped catalog; real desktop MCP clients for Streamable HTTP and stdio (modern `2026-07-28` probe, legacy `2025-11-25` fallback); schema-aware form + raw JSON; bounded validation; client-observed timeline; cancellation; no automatic retries. |
-| **Copilot Retrieval Inspector** | Synthetic offline demo by default; desktop path calls Microsoft Graph v1.0 `POST /copilot/retrieval` from Rust with a Graph-resource profile (all required scopes checked). Query, data source (SharePoint / OneDrive / connectors), max results, metadata, KQL filter and connector IDs; hits with extract text, cosine similarity (missing scores shown as absent), sensitivity label display name, metadata, raw JSON/copy. **The live Graph path is wired and mock-tested but not live-tenant verified.** |
+| **Copilot Retrieval Inspector** | Synthetic offline demo by default; desktop path calls Microsoft Graph Retrieval (v1.0 or opt-in beta) from Rust with a Graph-resource profile (all required scopes checked). Query, data source (SharePoint / OneDrive / connectors), max results, metadata, KQL filter and connector IDs; hits with extract text, cosine similarity (missing scores shown as absent), sensitivity label display name, metadata and raw JSON. Compare query A and B with rank/score deltas (one Graph `$batch` on desktop), inspect beta thumbnails/page numbers, see measured latency and only response-reported usage, export sanitized Markdown/JSON reports, and open recorded retrieval traces. **The live Graph path is wired and mock-tested but not live-tenant verified.** |
 | **Safety** | Read-only on at every launch; write-like and unclassified tools, leaving read-only and starting a local server are confirmed in native dialogs; tokens go only to the API they were issued for; `ask` is review-required even if its server hint claims read-only; secrets stay out of the webview; sanitized traces/exports. |
 | **Connections** | Profile CRUD and scope selection; **one token resource per profile** (Work IQ or Microsoft Graph — never mixed, since a token request can only target one audience); choose the Work IQ delegated scopes or the Graph Copilot Retrieval scopes (`Files.Read.All` + `Sites.Read.All`, or `ExternalItem.Read.All`); Rust PKCE S256 + system browser + loopback callback; refresh token in OS keychain; access token only in Rust memory; sanitized session status; optional local Work IQ CLI detection. **Live Entra/tenant flow not verified.** |
 | **Trace Inspector** | Search/filter local traces, timing, request/response JSON, policy snapshot, copy/export/delete/clear. Only client-observed spans are shown. |
@@ -23,7 +23,7 @@
 
 ## Screenshots
 
-Captured from the current production build on 19 December 2026, in Chromium with the **offline synthetic demo** (light theme — the primary view — reduced motion, 1440×900). Every result, source and organisation shown is generated fixture data — these are not screenshots of Microsoft 365.
+Captured from a production build on 19 December 2026, in Chromium with the **offline synthetic demo** (light theme — the primary view — reduced motion, 1440×900). Every result, source and organisation shown is generated fixture data — these are not screenshots of Microsoft 365. The Retrieval Inspector has since gained comparison, beta evidence and report controls; the screenshot shows the single-request baseline.
 
 ![MCP Playground showing the synthetic retrieve response, source cards and client-observed timeline](docs/images/mcp-playground.png)
 
@@ -75,6 +75,7 @@ The browser preview always starts in the synthetic demo. Real HTTP/stdio and Mic
 5. Fill the `query` field with `TRIGGER_ERROR` and run → tool-level error, no auto-retry. `TRIGGER_SLOW` makes the synthetic call wait 1.5 s so **Cancel call** is observable. These are local demo hooks only.
 6. Press **Save**, then open **Collections** → export sanitized JSON / load the saved request back into the Playground (prefills, never executes).
 7. Open **Capability map** for the honest implemented/partial/planned/blocked list. Press `Ctrl/⌘ K` for navigation and theme/read-only actions. **Settings** has theme and safety defaults.
+8. Open **Retrieval Inspector** → **Compare with another query** to see side-by-side hit differences; switch to **Graph beta (preview)** and request thumbnails; export a sanitized Markdown or JSON report; then open **Trace Inspector** to see the retrieval trace.
 
 ## Development checks
 
