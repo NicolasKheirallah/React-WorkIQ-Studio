@@ -1,3 +1,6 @@
+// ApiError carries structured details; boxing it everywhere would buy nothing for a desktop app.
+#![allow(clippy::result_large_err)]
+
 mod auth;
 mod cli;
 mod consent;

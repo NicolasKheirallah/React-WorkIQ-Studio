@@ -87,8 +87,6 @@ fn kill_tree(pid: Option<u32>) {
 }
 
 pub struct StdioTransport {
-    command: String,
-    args: Vec<String>,
     io: Arc<ProcessIo>,
     era: Era,
     protocol_version: String,
@@ -138,8 +136,6 @@ impl StdioTransport {
         });
 
         let mut transport = Self {
-            command: command.to_string(),
-            args: args.to_vec(),
             io,
             era: Era::Modern,
             protocol_version: MODERN_VERSION.to_string(),
@@ -266,14 +262,6 @@ impl StdioTransport {
                 warnings,
             },
         ))
-    }
-
-    pub fn command(&self) -> &str {
-        &self.command
-    }
-
-    pub fn args(&self) -> &[String] {
-        &self.args
     }
 
     fn new_id(&self) -> String {
@@ -470,25 +458,17 @@ impl StdioTransport {
 fn spawn_stdout_reader(stdout: tokio::process::ChildStdout, tx: UnboundedSender<Value>) {
     tokio::spawn(async move {
         let mut lines = BufReader::new(stdout).lines();
-        loop {
-            match lines.next_line().await {
-                Ok(Some(line)) => {
-                    let trimmed = line.trim();
-                    if trimmed.is_empty() {
-                        continue;
-                    }
-                    if trimmed.len() > MAX_LINE_BYTES {
-                        continue;
-                    }
-                    if let Ok(value) = serde_json::from_str::<Value>(trimmed) {
-                        if tx.send(value).is_err() {
-                            break;
-                        }
-                    }
-                    // Non-JSON stdout is ignored: the spec reserves stdout for protocol messages
-                    // and puts logs on stderr. A broken server will time out with a clear error.
+        while let Ok(Some(line)) = lines.next_line().await {
+            let trimmed = line.trim();
+            if trimmed.is_empty() || trimmed.len() > MAX_LINE_BYTES {
+                continue;
+            }
+            // Non-JSON stdout is ignored: the spec reserves stdout for protocol messages
+            // and puts logs on stderr. A broken server will time out with a clear error.
+            if let Ok(value) = serde_json::from_str::<Value>(trimmed) {
+                if tx.send(value).is_err() {
+                    break;
                 }
-                _ => break,
             }
         }
     });
@@ -549,7 +529,7 @@ pub(crate) fn validate_command(command: &str, args: &[String]) -> Result<(), Api
 }
 
 fn is_recognized_modern_error(error: &JsonRpcError) -> bool {
-    matches!(error.code, -32022 | -32020 | -32021)
+    matches!(error.code, -32022..=-32020)
 }
 
 fn unsupported_versions_error(supported: &[String]) -> ApiError {

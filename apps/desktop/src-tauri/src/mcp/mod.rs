@@ -9,7 +9,7 @@ use crate::consent::{Authority, Consent};
 use crate::error::ApiError;
 use crate::mcp::http::HttpTransport;
 use crate::mcp::policy::{classify_tool, ToolAccess};
-use crate::mcp::protocol::{Era, McpServerInfo, McpTool};
+use crate::mcp::protocol::{McpServerInfo, McpTool};
 use chrono::{SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -84,7 +84,6 @@ pub struct McpCallToolResult {
 
 struct ActiveCall {
     request_id: String,
-    rpc_id: String,
     cancel: CancellationToken,
 }
 
@@ -107,14 +106,7 @@ enum Transport {
 
 struct Session {
     transport: Transport,
-    era: Era,
-    protocol_version: String,
-    server: McpServerInfo,
-    capabilities: Value,
-    instructions: Option<String>,
     tools: HashMap<String, McpTool>,
-    warnings: Vec<String>,
-    connected_at: String,
     /// The endpoint or command line shown when a write call asks for confirmation.
     label: String,
     call_gate: AsyncMutex<()>,
@@ -174,14 +166,7 @@ impl McpManager {
             .collect();
         let session = Session {
             transport: Transport::Http(transport),
-            era: connected.era,
-            protocol_version: connected.protocol_version.clone(),
-            server: connected.server.clone(),
-            capabilities: connected.capabilities.clone(),
-            instructions: connected.instructions.clone(),
             tools,
-            warnings: connected.warnings.clone(),
-            connected_at: Self::now(),
             label: request.endpoint.clone(),
             call_gate: AsyncMutex::new(()),
             active: Mutex::new(None),
@@ -217,14 +202,7 @@ impl McpManager {
             .collect();
         let session = Session {
             transport: Transport::Stdio(transport),
-            era: connected.era,
-            protocol_version: connected.protocol_version.clone(),
-            server: connected.server.clone(),
-            capabilities: connected.capabilities.clone(),
-            instructions: connected.instructions.clone(),
             tools,
-            warnings: connected.warnings.clone(),
-            connected_at: Self::now(),
             label: std::iter::once(&request.command)
                 .chain(&request.args)
                 .cloned()
@@ -299,7 +277,6 @@ impl McpManager {
             }
             *active = Some(ActiveCall {
                 request_id: request.request_id.clone(),
-                rpc_id: rpc_id.clone(),
                 cancel: cancel.clone(),
             });
         }

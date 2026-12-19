@@ -26,6 +26,7 @@ export default defineConfig({
     // manual `pnpm preview` is open; strictPort still guarantees the intended URL.
     command: `pnpm build && pnpm --filter @workiq-studio/desktop preview --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
     url: BASE_URL,
+    env: { VITE_DEMO_HOOKS: 'true' },
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     stdout: 'ignore',

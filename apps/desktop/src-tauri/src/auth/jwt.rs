@@ -7,7 +7,6 @@ use serde_json::Value;
 /// never used as the sole basis for an authorization decision beyond checking granted scopes.
 #[derive(Debug, Clone)]
 pub struct DecodedJwt {
-    pub header: Value,
     pub payload: Value,
 }
 
@@ -22,10 +21,9 @@ pub fn decode_jwt(token: &str) -> Result<DecodedJwt, String> {
     if signature.is_empty() || parts.next().is_some() {
         return Err("JWT must have three non-empty segments".into());
     }
-    let header_value = decode_segment(header).ok_or("JWT header is not valid base64url JSON")?;
+    decode_segment(header).ok_or("JWT header is not valid base64url JSON")?;
     let payload_value = decode_segment(payload).ok_or("JWT payload is not valid base64url JSON")?;
     Ok(DecodedJwt {
-        header: header_value,
         payload: payload_value,
     })
 }

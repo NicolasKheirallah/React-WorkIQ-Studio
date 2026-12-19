@@ -1,6 +1,7 @@
+#[cfg(test)]
 use std::collections::HashMap;
+#[cfg(test)]
 use std::sync::Mutex;
-
 pub const KEYRING_SERVICE: &str = "dev.workiqstudio.credentials";
 
 /// Minimal secret storage abstraction so token-lifecycle logic can be tested without an OS keychain.
@@ -32,7 +33,7 @@ impl SecretStore for KeyringStore {
         let entry = Self::entry(account)?;
         match entry.get_password() {
             Ok(secret) => Ok(Some(secret)),
-            Err(error) if matches!(error, keyring::Error::NoEntry) => Ok(None),
+            Err(keyring::Error::NoEntry) => Ok(None),
             Err(error) => Err(format!("could not read from the OS credential store: {error}")),
         }
     }
@@ -48,18 +49,20 @@ impl SecretStore for KeyringStore {
         let entry = Self::entry(account)?;
         match entry.delete_credential() {
             Ok(()) => Ok(()),
-            Err(error) if matches!(error, keyring::Error::NoEntry) => Ok(()),
+            Err(keyring::Error::NoEntry) => Ok(()),
             Err(error) => Err(format!("could not delete from the OS credential store: {error}")),
         }
     }
 }
 
+#[cfg(test)]
 #[derive(Default)]
 pub struct MemoryStore {
     values: Mutex<HashMap<String, String>>,
     probe_error: Option<String>,
 }
 
+#[cfg(test)]
 impl MemoryStore {
     pub fn new() -> Self {
         Self::default()
@@ -71,13 +74,9 @@ impl MemoryStore {
             probe_error: Some("test store is unavailable".into()),
         }
     }
-
-    #[cfg(test)]
-    pub fn snapshot(&self) -> HashMap<String, String> {
-        self.values.lock().expect("memory store").clone()
-    }
 }
 
+#[cfg(test)]
 impl SecretStore for MemoryStore {
     fn probe(&self) -> Result<(), String> {
         match &self.probe_error {

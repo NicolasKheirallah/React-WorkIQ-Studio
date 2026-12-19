@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Rust gate: all-target compilation and the backend's unit/fixture test suite.
+// Rust gate: all-target lint with warnings as errors, then the backend's unit/fixture test suite.
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +9,10 @@ const manifest = 'apps/desktop/src-tauri/Cargo.toml';
 const cargo = process.env.CARGO ?? 'cargo';
 
 const steps = [
-  ['cargo check --all-targets', [cargo, 'check', '--all-targets', '--manifest-path', manifest]],
+  [
+    'cargo clippy --all-targets -D warnings',
+    [cargo, 'clippy', '--all-targets', '--manifest-path', manifest, '--', '-D', 'warnings'],
+  ],
   [
     'cargo test (unit + transport fixtures)',
     [cargo, 'test', '--manifest-path', manifest, '--', '--test-threads=2'],

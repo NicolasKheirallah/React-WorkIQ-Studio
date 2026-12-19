@@ -195,26 +195,6 @@ pub fn server_info_from_result(result: &Value) -> McpServerInfo {
     McpServerInfo::default()
 }
 
-pub fn capability_warnings(capabilities: &Value) -> Vec<String> {
-    let mut warnings = Vec::new();
-    let tools = capabilities.get("tools").and_then(Value::as_object);
-    if tools.is_none() && capabilities.get("tools") != Some(&Value::Null) {
-        warnings.push("The server did not advertise a `tools` capability; calling tools may fail.".to_string());
-    }
-    warnings
-}
-
-pub fn ensure_object_result(result: &Value, context: &str) -> Result<Value, ApiError> {
-    if result.is_object() {
-        Ok(result.clone())
-    } else {
-        Err(ApiError::new(
-            "mcp_malformed_result",
-            format!("{context} returned a non-object result, which is not a valid MCP response."),
-        ))
-    }
-}
-
 pub fn extract_tools_page(result: &Value) -> Result<(Vec<McpTool>, Option<String>), ApiError> {
     let object = result.as_object().ok_or_else(|| {
         ApiError::new("mcp_malformed_result", "tools/list returned a non-object result.")

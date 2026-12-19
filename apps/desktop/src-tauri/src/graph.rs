@@ -49,6 +49,7 @@ impl RetrievalDataSource {
         }
     }
 
+    #[cfg(test)]
     pub fn label(self) -> &'static str {
         match self {
             RetrievalDataSource::SharePoint => "SharePoint",
@@ -596,8 +597,7 @@ mod tests {
         let body = build_retrieval_body(&request("query", RetrievalDataSource::SharePoint)).unwrap();
         let error = send_retrieval_request(&client, &endpoint, "synthetic-bearer-token", &body)
             .await
-            .err()
-            .expect("429 must produce an error");
+            .expect_err("429 must produce an error");
         assert_eq!(error.code, "rate_limited");
         assert_eq!(error.retryable, Some(true));
         let serialized = serde_json::to_string(&error).unwrap();

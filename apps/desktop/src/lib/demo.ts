@@ -489,9 +489,15 @@ function schemaFor(operationType: string): Record<string, unknown> {
   };
 }
 
+/**
+ * Test hooks, on only in the dev server and the end-to-end build: an argument containing
+ * TRIGGER_ERROR returns a synthetic 429 tool error. Release builds treat it as ordinary text.
+ */
+const DEMO_HOOKS = import.meta.env.DEV || import.meta.env.VITE_DEMO_HOOKS === 'true';
+
 function buildDemoResult(name: string, args: Record<string, unknown>): DemoResult {
   const serializedArguments = JSON.stringify(args);
-  if (serializedArguments.toUpperCase().includes('TRIGGER_ERROR')) {
+  if (DEMO_HOOKS && serializedArguments.toUpperCase().includes('TRIGGER_ERROR')) {
     return toolError(
       'Synthetic upstream failure (429 Too Many Requests). This is an intentional offline demo error; retry delay is unknown. Work IQ Studio did not retry automatically.',
     );
@@ -601,10 +607,8 @@ export async function invokeDemoTool(
   if (!DEMO_TOOLS.some((tool) => tool.name === name)) {
     throw new Error(`The synthetic demo catalog does not contain a tool named "${name}".`);
   }
-  // Test/demo hooks: any stringified argument containing TRIGGER_SLOW takes 1.5 s (so
-  // cancellation is easy to observe) and TRIGGER_ERROR returns a synthetic 429 tool error.
-  // Neither keyword leaves the browser or contacts a real service.
-  const demoDelayMs = JSON.stringify(args).toUpperCase().includes('TRIGGER_SLOW') ? 1500 : 180;
+  // TRIGGER_SLOW takes 1.5 s, so cancellation is easy to observe (see DEMO_HOOKS).
+  const demoDelayMs = DEMO_HOOKS && JSON.stringify(args).toUpperCase().includes('TRIGGER_SLOW') ? 1500 : 180;
   await new Promise<void>((resolve, reject) => {
     if (signal?.aborted) {
       reject(new DOMException('Cancelled', 'AbortError'));

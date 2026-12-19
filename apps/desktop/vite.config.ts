@@ -34,6 +34,7 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
-    sourcemap: true,
+    // Maps are several times the size of the bundle; only debug desktop builds ship them.
+    sourcemap: process.env.TAURI_ENV_DEBUG === 'true',
   },
 });

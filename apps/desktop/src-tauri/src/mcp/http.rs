@@ -76,14 +76,9 @@ impl HttpTransport {
             .build()
             .map_err(|error| ApiError::new("http_client_error", format!("Could not initialize the HTTP client: {error}")))?;
 
-        if auth.is_some() {
+        if let Some(auth) = &auth {
             // Fail before touching the MCP endpoint if the profile cannot obtain a token.
-            auth_service
-                .access_token(
-                    auth.as_ref().expect("checked"),
-                    &required_scopes,
-                )
-                .await?;
+            auth_service.access_token(auth, &required_scopes).await?;
         }
 
         let mut transport = Self {
@@ -410,6 +405,7 @@ impl HttpTransport {
         let _ = builder.send().await;
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn rpc_request_with_id(
         &self,
         id: &str,
@@ -478,7 +474,7 @@ impl HttpTransport {
         let response = if let Some(cancel) = cancel {
             tokio::select! {
                 _ = cancel.cancelled() => return Err(ApiError::new("cancelled", "Cancellation requested.")),
-                result = send => result.map_err(|error| ApiError::from(error))?,
+                result = send => result.map_err(ApiError::from)?,
             }
         } else {
             send.await.map_err(ApiError::from)?
@@ -552,7 +548,7 @@ impl HttpTransport {
                 .auth_service
                 .access_token(auth, &self.required_scopes)
                 .await
-                .map_err(|error| RpcCallError::Transport(error))?;
+                .map_err(RpcCallError::Transport)?;
             builder = builder.bearer_auth(token);
         }
 
@@ -582,7 +578,7 @@ impl HttpTransport {
         if !status.is_success() {
             let bytes = read_bounded(response, MAX_ERROR_BODY_BYTES, cancel)
                 .await
-                .map_err(|error| RpcCallError::Transport(error))?;
+                .map_err(RpcCallError::Transport)?;
             if let Ok(value) = serde_json::from_slice::<Value>(&bytes) {
                 match inspect_reply(&value, expected_id) {
                     Reply::Matched(Err(error)) => return Err(RpcCallError::Rpc(error)),
@@ -906,7 +902,6 @@ fn map_http_error(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
 
     #[test]
     fn endpoint_validation_allows_https_and_loopback_http_only() {
@@ -1385,10 +1380,10 @@ mod http_mock_tests {
             .iter()
             .find(|request| request_method(request) == "initialize")
             .expect("legacy initialize after fallback");
-        assert!(initialize.headers.get("mcp-session-id").is_none(), "initialize precedes the session id");
+        assert!(!initialize.headers.contains_key("mcp-session-id"), "initialize precedes the session id");
         assert_eq!(initialize.body.pointer("/params/protocolVersion"), Some(&json!("2025-11-25")));
         assert!(initialize.body.pointer("/params/_meta").is_none());
-        assert!(initialize.headers.get("mcp-method").is_none());
+        assert!(!initialize.headers.contains_key("mcp-method"));
 
         let initialized = after_connect
             .iter()
@@ -1404,7 +1399,7 @@ mod http_mock_tests {
             .expect("legacy tools/list");
         assert_eq!(header(list, "mcp-session-id"), Some("legacy-session-42"));
         assert_eq!(header(list, "mcp-protocol-version"), Some("2025-11-25"));
-        assert!(list.headers.get("mcp-method").is_none(), "legacy requests do not send modern routing headers");
+        assert!(!list.headers.contains_key("mcp-method"), "legacy requests do not send modern routing headers");
         assert!(list.body.pointer("/params/_meta").is_none());
         assert!(after_connect.iter().all(|request| !request.headers.contains_key("authorization")));
 
@@ -1423,7 +1418,7 @@ mod http_mock_tests {
             .expect("captured legacy tools/call");
         assert_eq!(header(call, "mcp-session-id"), Some("legacy-session-42"));
         assert_eq!(header(call, "mcp-protocol-version"), Some("2025-11-25"));
-        assert!(call.headers.get("mcp-name").is_none());
+        assert!(!call.headers.contains_key("mcp-name"));
 
         transport.notify_cancelled("legacy-call-1", "cancelled by Playwright fixture").await;
         let after_cancel = server.requests();

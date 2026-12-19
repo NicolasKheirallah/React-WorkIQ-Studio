@@ -3,7 +3,6 @@ pub mod pkce;
 pub mod secret_store;
 
 use crate::error::ApiError;
-use base64::Engine;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -273,8 +272,7 @@ impl AuthService {
 
         let result = match exchanged {
             Ok(envelope) => {
-                let snapshot = build_snapshot(auth, envelope, Some(&nonce), Utc::now().timestamp())
-                    .map_err(|error| error);
+                let snapshot = build_snapshot(auth, envelope, Some(&nonce), Utc::now().timestamp());
                 match snapshot {
                     Ok(snapshot) => {
                         if let Some(refresh_token) = snapshot.refresh_token.as_deref() {
@@ -1105,7 +1103,7 @@ async fn write_http_response(
 ) -> std::io::Result<()> {
     let response = format!(
         "HTTP/1.1 {status} {reason}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'\r\nConnection: close\r\n\r\n{body}",
-        body.as_bytes().len()
+        body.len()
     );
     stream.write_all(response.as_bytes()).await?;
     stream.flush().await?;
@@ -1125,6 +1123,7 @@ fn html_escape(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use base64::Engine;
     use crate::auth::secret_store::MemoryStore;
     use base64::engine::general_purpose::URL_SAFE_NO_PAD;
     use serde_json::json;
