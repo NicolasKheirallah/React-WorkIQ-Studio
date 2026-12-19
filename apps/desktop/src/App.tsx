@@ -1,0 +1,142 @@
+import { lazy, Suspense, useEffect, useState, type MouseEvent } from 'react';
+import { FluentProvider } from '@fluentui/react-components';
+import { useAppStore } from '@/app/store';
+import { useLibraryStore } from '@/app/library-store';
+import { ROUTE_META, useRoute } from '@/app/routes';
+import { CommandPalette, Sidebar, ToastStack, Topbar } from '@/components/Chrome';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { McpPlayground } from '@/features/mcp/McpPlayground';
+import { darkTheme, lightTheme, resolveTheme } from '@/theme';
+
+const DARK_MEDIA = '(prefers-color-scheme: dark)';
+
+const RetrievalPage = lazy(() =>
+  import('@/features/retrieval/RetrievalPage').then((module) => ({ default: module.RetrievalPage })),
+);
+const TracesPage = lazy(() =>
+  import('@/features/traces/TracesPage').then((module) => ({ default: module.TracesPage })),
+);
+const CollectionsPage = lazy(() =>
+  import('@/features/collections/CollectionsPage').then((module) => ({ default: module.CollectionsPage })),
+);
+const ConnectionsPage = lazy(() =>
+  import('@/features/connections/ConnectionsPage').then((module) => ({ default: module.ConnectionsPage })),
+);
+const SettingsPage = lazy(() =>
+  import('@/features/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })),
+);
+const RoadmapPage = lazy(() =>
+  import('@/features/roadmap/RoadmapPage').then((module) => ({ default: module.RoadmapPage })),
+);
+
+function pageFor(route: ReturnType<typeof useRoute>['route']) {
+  switch (route) {
+    case 'mcp':
+      return <McpPlayground />;
+    case 'retrieval':
+      return <RetrievalPage />;
+    case 'traces':
+      return <TracesPage />;
+    case 'collections':
+      return <CollectionsPage />;
+    case 'connections':
+      return <ConnectionsPage />;
+    case 'settings':
+      return <SettingsPage />;
+    case 'roadmap':
+      return <RoadmapPage />;
+  }
+}
+
+function RouteLoading() {
+  return (
+    <div className="route-loading" role="status" aria-live="polite">
+      <div className="route-loading__bar route-loading__bar--short" />
+      <div className="route-loading__bar route-loading__bar--title" />
+      <div className="route-loading__bar route-loading__bar--line" />
+      <span className="visually-hidden">Loading workspace</span>
+    </div>
+  );
+}
+
+export default function App() {
+  const themePreference = useAppStore((state) => state.settings.theme);
+  const density = useAppStore((state) => state.settings.density);
+  const storageError = useLibraryStore((state) => state.storageError);
+  const dismissStorageError = useLibraryStore((state) => state.dismissStorageError);
+  const route = useRoute();
+  const [systemDark, setSystemDark] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia(DARK_MEDIA).matches,
+  );
+  const [commandOpen, setCommandOpen] = useState(false);
+
+  useEffect(() => {
+    void useLibraryStore.getState().hydrate();
+  }, []);
+
+  useEffect(() => {
+    const query = window.matchMedia(DARK_MEDIA);
+    const onChange = () => setSystemDark(query.matches);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+
+  const actualTheme = resolveTheme(themePreference, systemDark);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = actualTheme;
+    document.documentElement.style.colorScheme = actualTheme;
+    document.title = `${ROUTE_META[route.route].label} · Work IQ Studio`;
+  }, [actualTheme, route.route]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setCommandOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const skipToWorkspace = (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    const main = document.getElementById('main-content');
+    if (main) {
+      main.focus({ preventScroll: true });
+      main.scrollIntoView({ block: 'start' });
+    }
+  };
+
+  return (
+    <FluentProvider theme={actualTheme === 'dark' ? darkTheme : lightTheme} style={{ height: '100%' }}>
+      <div className="app-shell" data-theme={actualTheme} data-density={density}>
+        <button type="button" className="skip-link" onClick={skipToWorkspace}>
+          Skip to workspace
+        </button>
+        <Sidebar onOpenCommand={() => setCommandOpen(true)} />
+        <div className="content-shell">
+          <Topbar onOpenCommand={() => setCommandOpen(true)} />
+          {storageError ? (
+            <div className="storage-warning" role="alert">
+              <span>
+                <strong>Local storage warning.</strong> {storageError}
+              </span>
+              <button type="button" className="storage-warning__dismiss" onClick={dismissStorageError}>
+                Dismiss
+              </button>
+            </div>
+          ) : null}
+          <main className="main-area" id="main-content" tabIndex={-1}>
+            <ErrorBoundary key={route.route}>
+              <Suspense fallback={<RouteLoading />}>{pageFor(route.route)}</Suspense>
+            </ErrorBoundary>
+          </main>
+        </div>
+        <ToastStack />
+        <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
+      </div>
+    </FluentProvider>
+  );
+}

@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+target
+playwright-report
+test-results
+docs
+pnpm-lock.yaml
+apps/desktop/src-tauri/gen

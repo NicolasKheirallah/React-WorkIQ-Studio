@@ -1,0 +1,204 @@
+export const WORKIQ_RESOURCE = 'api://workiq.svc.cloud.microsoft';
+export const GRAPH_RESOURCE = 'https://graph.microsoft.com';
+
+export const SCOPE = {
+  openid: 'openid',
+  profile: 'profile',
+  offlineAccess: 'offline_access',
+  graphUserRead: 'User.Read',
+  graphFilesRead: 'Files.Read.All',
+  graphSitesRead: 'Sites.Read.All',
+  graphExternalItemRead: 'ExternalItem.Read.All',
+  workiqAsk: `${WORKIQ_RESOURCE}/WorkIQAgent.Ask`,
+  workiqRead: `${WORKIQ_RESOURCE}/WorkIQ.Read`,
+  workiqAct: `${WORKIQ_RESOURCE}/WorkIQ.Act`,
+} as const;
+
+export const OIDC_SCOPES = [SCOPE.openid, SCOPE.profile, SCOPE.offlineAccess] as const;
+
+/**
+ * Microsoft identity platform token requests must target a single resource
+ * (an access token has one audience). A profile therefore selects scopes for
+ * either the Work IQ resource or Microsoft Graph, never both. OIDC scopes are
+ * resource-neutral and accompany whichever resource the profile uses.
+ */
+export type ScopeResource = 'workiq' | 'graph' | 'other' | 'oidc';
+
+export interface ScopeOption {
+  id: string;
+  short: string;
+  resource: 'graph' | 'workiq';
+  label: string;
+  description: string;
+  caution?: string;
+  defaultOn: boolean;
+}
+
+export const SCOPE_OPTIONS: ScopeOption[] = [
+  {
+    id: SCOPE.workiqRead,
+    short: 'WorkIQ.Read',
+    resource: 'workiq',
+    label: 'Work IQ Read',
+    description: 'Read Microsoft 365 data through Work IQ (GET/fetch style operations and read-only paths).',
+    defaultOn: true,
+  },
+  {
+    id: SCOPE.workiqAsk,
+    short: 'WorkIQAgent.Ask',
+    resource: 'workiq',
+    label: 'Work IQ Ask (agents, REST, A2A)',
+    description: 'Ask Work IQ agents and Copilot for synthesized answers and retrieval grounding.',
+    caution:
+      'This grant includes read and write access available to Work IQ agents, not just read access. Use it only when you need ask/retrieve/A2A/REST features.',
+    defaultOn: false,
+  },
+  {
+    id: SCOPE.workiqAct,
+    short: 'WorkIQ.Act',
+    resource: 'workiq',
+    label: 'Work IQ Act (writes)',
+    description: 'Create, update, delete or act on Microsoft 365 data through Work IQ.',
+    caution:
+      'Do not add this until you need writes. Work IQ Studio still defaults to read-only mode and asks for per-call approval, but the OAuth grant itself is broad.',
+    defaultOn: false,
+  },
+  {
+    id: SCOPE.graphUserRead,
+    short: 'User.Read',
+    resource: 'graph',
+    label: 'Graph profile (User.Read)',
+    description: 'Read the signed-in user’s basic profile. Useful for connection health checks and Graph requests.',
+    defaultOn: false,
+  },
+  {
+    id: SCOPE.graphFilesRead,
+    short: 'Files.Read.All',
+    resource: 'graph',
+    label: 'Graph Files (Files.Read.All)',
+    description:
+      'Read all files the signed-in user can access. Together with Sites.Read.All this is needed for the Copilot Retrieval API over SharePoint and OneDrive content.',
+    caution:
+      'Microsoft Graph permission, not a Work IQ permission. It grants broad file read access and needs admin consent. Use a Graph profile; do not add it to a Work IQ profile.',
+    defaultOn: false,
+  },
+  {
+    id: SCOPE.graphSitesRead,
+    short: 'Sites.Read.All',
+    resource: 'graph',
+    label: 'Graph Sites (Sites.Read.All)',
+    description:
+      'Read all site collections the signed-in user can access. Pairs with Files.Read.All for the Copilot Retrieval API over SharePoint and OneDrive content.',
+    caution:
+      'Microsoft Graph permission, not a Work IQ permission. It grants broad site read access and needs admin consent. Use a Graph profile; do not add it to a Work IQ profile.',
+    defaultOn: false,
+  },
+  {
+    id: SCOPE.graphExternalItemRead,
+    short: 'ExternalItem.Read.All',
+    resource: 'graph',
+    label: 'Graph Connector items (ExternalItem.Read.All)',
+    description:
+      'Alternative to Files.Read.All + Sites.Read.All for Copilot Retrieval of Copilot connector content.',
+    caution:
+      'Microsoft Graph permission, not a Work IQ permission. It grants read access to connector items and needs admin consent. Use a Graph profile; do not add it to a Work IQ profile.',
+    defaultOn: false,
+  },
+];
+
+export function defaultScopes(): string[] {
+  return [...OIDC_SCOPES, ...SCOPE_OPTIONS.filter((option) => option.defaultOn).map((option) => option.id)];
+}
+
+export function ensureOidcScopes(scopes: readonly string[]): string[] {
+  return [...new Set([...OIDC_SCOPES, ...scopes])];
+}
+
+export function shortScope(scope: string): string {
+  return scope.split('/').filter(Boolean).at(-1) ?? scope;
+}
+
+/** Classify a scope by the resource whose access token it requires. */
+export function scopeResource(scope: string): ScopeResource {
+  const value = scope.trim();
+  if ((OIDC_SCOPES as readonly string[]).includes(value)) return 'oidc';
+  if (value.startsWith(`${WORKIQ_RESOURCE}/`)) return 'workiq';
+  // Unqualified Graph permission names (User.Read, Files.Read.All, ...) do not contain
+  // slashes. A full custom API URI, a Graph URL or any other slash-form is not one of
+  // the two resources this alpha can safely request.
+  if (value.startsWith('https://') || value.startsWith('api://') || value.includes('/')) return 'other';
+  return 'graph';
+}
+
+/** The single resource a profile targets, or null if no resource scope is selected / mixed. */
+export function activeResource(scopes: readonly string[]): 'workiq' | 'graph' | null {
+  const resources = new Set(scopes.map(scopeResource).filter((resource) => resource !== 'oidc'));
+  if (resources.size !== 1) return null;
+  const [only] = resources;
+  return only === 'workiq' || only === 'graph' ? only : null;
+}
+
+/**
+ * A token request can only contain scopes for one resource; Microsoft identity
+ * platform rejects mixed-resource scope requests. Returns a user-facing
+ * problem description, or null when the selection is a valid single-resource set.
+ */
+export function scopeSelectionProblem(scopes: readonly string[]): string | null {
+  const resources = new Set(scopes.map(scopeResource).filter((resource) => resource !== 'oidc'));
+  if (resources.size === 0) {
+    return 'Select at least one delegated Microsoft Graph or Work IQ scope for this profile. OIDC sign-in scopes alone cannot obtain an access token.';
+  }
+  if (resources.has('other')) {
+    return 'This profile contains a scope for an unsupported resource. Use only Microsoft Graph scopes (for example User.Read, Files.Read.All) or Work IQ scopes (api://workiq.svc.cloud.microsoft/…).';
+  }
+  if (resources.size > 1) {
+    return 'A connection profile can request scopes for only one resource. Remove the Work IQ scopes or the Microsoft Graph scopes — or save a separate profile for the other resource.';
+  }
+  return null;
+}
+
+export function workIqScopesIn(scopes: readonly string[]): string[] {
+  return scopes.filter((scope) => scope.startsWith(`${WORKIQ_RESOURCE}/`)).map(shortScope);
+}
+
+export function requiredWorkIqScopes(scopes: readonly string[]): string[] {
+  return workIqScopesIn(scopes).filter((scope) =>
+    ['WorkIQAgent.Ask', 'WorkIQ.Read', 'WorkIQ.Act'].includes(scope),
+  );
+}
+
+export interface ProfileCapabilities {
+  graph: boolean;
+  copilotRetrieval: boolean;
+  workIqRead: boolean;
+  workIqAsk: boolean;
+  workIqAct: boolean;
+  workIqMcp: boolean;
+}
+
+export function profileCapabilities(scopes: readonly string[]): ProfileCapabilities {
+  const available = new Set(scopes.map(shortScope));
+  const workIqRead = available.has('WorkIQ.Read') || available.has('WorkIQ.Act');
+  const workIqAsk = available.has('WorkIQAgent.Ask');
+  const workIqAct = available.has('WorkIQ.Act');
+  return {
+    graph: available.has('User.Read'),
+    copilotRetrieval:
+      (available.has('Files.Read.All') && available.has('Sites.Read.All')) || available.has('ExternalItem.Read.All'),
+    workIqRead,
+    workIqAsk,
+    workIqAct,
+    workIqMcp: workIqRead || workIqAsk || workIqAct,
+  };
+}
+
+export function capabilityLabels(scopes: readonly string[]): string[] {
+  const caps = profileCapabilities(scopes);
+  const labels: string[] = [];
+  if (caps.workIqRead) labels.push('Work IQ MCP read');
+  if (caps.workIqAsk) labels.push('Ask / retrieval / A2A');
+  if (caps.workIqAct) labels.push('Work IQ writes');
+  if (caps.graph) labels.push('Graph profile');
+  if (caps.copilotRetrieval) labels.push('Copilot Retrieval (Graph)');
+  return labels;
+}

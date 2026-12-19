@@ -1,0 +1,45 @@
+# Contributing
+
+Thanks for helping improve Work IQ Studio. This is a 0.1 alpha; the most valuable contributions right now are honest verification, bug reports with reproductions, test coverage and careful protocol work — not feature volume or marketing claims.
+
+## Ground rules
+
+1. **Be accurate.** If you have not run it, say so. Do not add "supported/live/verified/production-ready" labels without evidence. Keep known official documentation conflicts visible (see [API_LIMITATIONS.md](docs/research/API_LIMITATIONS.md)); do not silently resolve them in our favour.
+2. **No secrets or tenant data.** Never commit tokens, refresh credentials, client secrets, real tenant IDs/domains, user emails, screenshots of enterprise content, HAR files or real work/school content. Use synthetic `contoso.example` fixtures. Redact messages, logs and test artifacts.
+3. **Keep the safety defaults.** Read-only mode on by default, per-call approval for write-like/unclassified tools, `ask` never auto-read, no automatic retries, credentials redacted before display/storage/export, tokens never sent to the webview. Do not weaken these for convenience; discuss in an issue/ADR if a change is needed.
+4. **Follow the [Code of Conduct](CODE_OF_CONDUCT.md).** Be direct about code, kind to people.
+
+## Development workflow
+
+- Install and run per [DEVELOPMENT.md](DEVELOPMENT.md): `pnpm install`, `pnpm dev`, `pnpm tauri dev`.
+- Before opening a change, run at least:
+  ```bash
+  pnpm typecheck
+  pnpm lint
+  pnpm test
+  node scripts/gate-fast.mjs
+  ```
+  If you touched Rust, run `node scripts/gate-rust.mjs`. If you touched UI, run `node scripts/gate-e2e.mjs` (requires Playwright Chromium). If you touched docs, run `node scripts/gate-docs.mjs`. Gates may take a minute or two; report what actually ran and any failures.
+- Add/adjust tests for behavior changes. New pure logic belongs in `packages/core` when possible (shared by UI/tests and mirrored in Rust where policy). Transport changes need mock/fixture tests for both MCP eras. UI changes need Playwright assertions when feasible; do not add axe exclusions without explaining why in the PR.
+- Keep user-facing claims consistent across `README.md`, `FEATURES.md`, `ROADMAP.md`, the in-app capability map and `docs/QUALITY_SCORECARD.md`.
+- If you make an architectural decision (stack, protocol versions, auth model, policy, storage, redaction, new external service), add/update an ADR in `docs/adr/` and link sources.
+- If you update research facts, cite the official URL and page date, say what was read vs tested, and preserve conflicts. Raw notes can go in `docs/research/notes/`.
+
+## Pull requests
+
+- Use the pull request template; keep changes focused and describe what changed, why, how it was tested (exact commands/output), and residual risks or unverified parts.
+- Do not include generated `dist/`, `target/`, coverage, test-results, Playwright reports, secrets, `.env` or personal files. They are gitignored; verify with `git status` before committing.
+- Link an issue for bugs/features. For security issues, follow [SECURITY.md](SECURITY.md) — **not** a public PR/issue with exploit details.
+- No commit, push, release, package publication or deployment happens without maintainer authorization. Maintainers decide the release process.
+
+## Reporting bugs / requesting features
+
+Use the GitHub issue templates. A good bug report includes: version/commit, OS/runtime (browser preview vs Tauri desktop, platform), exact steps, expected vs actual, sanitized error output, and whether the synthetic demo or a live connection was involved. **Do not attach real tokens or tenant data.** For live-only issues, mention tenant configuration generically.
+
+## License
+
+By contributing you agree that your contributions are licensed under the Apache License 2.0 (see [LICENSE](LICENSE)). No contributor license agreement is required at this alpha. Do not add code or assets with incompatible licenses or unclear provenance. Icons come from Fluent UI icons (MIT); fonts are system fonts; research quotations are brief and linked.
+
+## Triage and response expectations
+
+This is an alpha maintained on a best-effort basis; there is no response-time SLA. Maintainers may close proposals that depend on unreleased Microsoft APIs, require unavailable tenant access, or undermine security defaults. "Not verified" is a legitimate status; do not equate it with failure.

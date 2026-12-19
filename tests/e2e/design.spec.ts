@@ -1,0 +1,102 @@
+import { expect, test } from '@playwright/test';
+import { expectNoAxeViolations, openPlayground } from './helpers';
+
+test('command palette keeps a single readable column and supports combobox keyboard semantics', async ({ page }) => {
+  await openPlayground(page);
+  await expect(page.locator('.toast')).toHaveCount(0);
+
+  await page.keyboard.press('Control+K');
+  const surface = page.locator('.command-surface');
+  await expect(surface).toBeVisible();
+
+  const inputRow = await surface.locator('.command-input-row').boundingBox();
+  const results = await surface.locator('.command-results').boundingBox();
+  const footer = await surface.locator('.command-footer').boundingBox();
+  expect(inputRow).not.toBeNull();
+  expect(results).not.toBeNull();
+  expect(footer).not.toBeNull();
+  if (!inputRow || !results || !footer) return;
+
+  // Regression guard for the original three-column DialogBody grid.
+  expect(results.y).toBeGreaterThanOrEqual(inputRow.y + inputRow.height - 1);
+  expect(footer.y).toBeGreaterThanOrEqual(results.y + results.height - 1);
+  expect(results.width).toBeGreaterThan(500);
+  expect(footer.width).toBeGreaterThan(500);
+  expect(inputRow.width).toBeCloseTo(results.width, 0);
+
+  const search = surface.getByRole('combobox', { name: 'Search commands' });
+  await expect(search).toHaveAttribute('aria-expanded', 'true');
+  await expect(search).toHaveAttribute('aria-controls', 'command-palette-results');
+  await search.fill('trace');
+  await expect(surface.locator('.command-option')).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Trace Inspector', level: 1 })).toBeVisible();
+});
+
+test('narrow windows reflow the workspace instead of clipping it', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openPlayground(page);
+  await expectNoAxeViolations(page, 'MCP Playground at 375px');
+
+  const panelBoxes = await page.locator('#catalog, #request, #response, #timeline').evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const rect = node.getBoundingClientRect();
+      return { id: node.id, x: rect.x, y: rect.y, width: rect.width };
+    }),
+  );
+  expect(panelBoxes.map((box) => box.id)).toEqual(['catalog', 'request', 'response', 'timeline']);
+  const byId = new Map(panelBoxes.map((box) => [box.id, box]));
+  expect(byId.get('catalog')!.y).toBeLessThan(byId.get('request')!.y);
+  expect(byId.get('request')!.y).toBeLessThan(byId.get('response')!.y);
+  expect(byId.get('response')!.y).toBeLessThan(byId.get('timeline')!.y);
+  expect(panelBoxes.every((box) => box.x >= 0 && box.x + box.width <= 376)).toBe(true);
+
+  const overflow = await page.evaluate(() => {
+    const root = document.documentElement;
+    const scroller = document.querySelector<HTMLElement>('.mcp-page');
+    return {
+      document: root.scrollWidth - window.innerWidth,
+      scroller: scroller ? scroller.scrollWidth - scroller.clientWidth : 0,
+    };
+  });
+  expect(overflow.document).toBeLessThanOrEqual(1);
+  expect(overflow.scroller).toBeLessThanOrEqual(1);
+
+  for (const route of ['retrieval', 'traces', 'collections', 'connections', 'settings', 'roadmap']) {
+    await page.goto(`/#/${route}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const widthDelta = await page.evaluate(() => {
+      const scroller = document.querySelector<HTMLElement>('.page-scroll');
+      return {
+        document: document.documentElement.scrollWidth - window.innerWidth,
+        scroller: scroller ? scroller.scrollWidth - scroller.clientWidth : 0,
+      };
+    });
+    expect(widthDelta.document, `${route} document overflow`).toBeLessThanOrEqual(1);
+    expect(widthDelta.scroller, `${route} scroller overflow`).toBeLessThanOrEqual(1);
+  }
+});
+
+test('capability status filtering and local density preference are discoverable and persistent', async ({ page }) => {
+  await page.goto('/#/roadmap');
+  await expect(page.getByRole('heading', { name: 'Capability map', level: 1 })).toBeVisible();
+  await expectNoAxeViolations(page, 'Capability map with filters');
+  await page.getByRole('button', { name: /^Planned/ }).click();
+  await expect(page.locator('.capability-card')).toHaveCount(6);
+  await expect(page.locator('#graph-explorer')).toBeVisible();
+  await expect(page.locator('#mcp-playground')).toHaveCount(0);
+  await page.getByRole('button', { name: /^All/ }).click();
+  await expect(page.locator('.capability-card')).toHaveCount(15);
+  await page.locator('#mcp-playground').locator('summary').click();
+  await expect(page.locator('#mcp-playground')).toContainText('What exists');
+  await expect(page.locator('#mcp-playground')).toContainText('JSON Schema subset forms');
+
+  await page.goto('/#/settings');
+  await page.getByRole('button', { name: 'Compact', exact: true }).click();
+  await expect(page.locator('.app-shell')).toHaveAttribute('data-density', 'compact');
+  await page.reload();
+  await expect(page.locator('.app-shell')).toHaveAttribute('data-density', 'compact');
+  await expect(page.getByRole('button', { name: 'Compact', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Comfortable', exact: true }).click();
+  await expect(page.locator('.app-shell')).toHaveAttribute('data-density', 'comfortable');
+});

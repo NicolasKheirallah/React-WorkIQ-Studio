@@ -1,0 +1,11 @@
+{
+  "name": "@workiq-studio/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pure TypeScript domain logic for Work IQ Studio: policy, redaction, schemas, evaluation metrics and shared types.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

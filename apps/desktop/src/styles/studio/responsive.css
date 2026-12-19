@@ -1,0 +1,1283 @@
+/* Adaptation, motion preferences and forced-colors behavior. */
+
+@media (max-width: 1180px) {
+  .page-scroll {
+    padding: 24px 24px 40px;
+  }
+
+  .topbar {
+    /* Columns and inline padding come from the 1439px rail block below. */
+    gap: 12px;
+  }
+
+  .strip-fact--optional,
+  .strip-divider--optional {
+    display: none;
+  }
+
+  .mcp-header {
+    padding-inline: 20px;
+  }
+
+  .connection-strip {
+    margin-inline: 20px;
+  }
+
+  .connection-advisory {
+    margin-inline: 22px;
+  }
+
+  .workspace-fill {
+    padding-inline: 14px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .retrieval-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .retrieval-form {
+    border-right: 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+}
+
+/* The full sidebar only appears from 1440px up. Below that the 64px icon rail keeps
+   the MCP workspace (and other dense pages) at or above the room a 1440 window has. */
+@media (max-width: 1439px) {
+  .app-shell {
+    grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  }
+
+  .sidebar {
+    align-items: center;
+    padding: 14px 8px 10px;
+  }
+
+  .brand {
+    justify-content: center;
+    padding: 2px 0 12px;
+  }
+
+  .brand-copy,
+  .workspace-chip,
+  .sidebar-footnote,
+  .nav-group.nav-planned {
+    display: none;
+  }
+
+  .nav-scroll {
+    width: 100%;
+  }
+
+  .nav-group {
+    margin-bottom: 9px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .nav-group:last-child {
+    border-bottom: 0;
+  }
+
+  .nav-group__label {
+    display: none;
+  }
+
+  .nav-item {
+    justify-content: center;
+    min-height: 38px;
+    padding: 0;
+    gap: 0;
+  }
+
+  .nav-item__label,
+  .nav-item__count,
+  .nav-item__soon {
+    display: none;
+  }
+
+  .nav-item__icon {
+    width: auto;
+    font-size: 18px;
+  }
+
+  .sidebar-footer {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .command-mini {
+    justify-content: center;
+    width: 38px;
+    padding: 0;
+  }
+
+  .command-mini > span,
+  .command-mini > kbd {
+    display: none;
+  }
+
+  .topbar {
+    grid-template-columns: minmax(105px, 1fr) minmax(210px, 340px) minmax(195px, 1fr);
+    padding-inline: 14px;
+  }
+
+  .readonly-control {
+    margin-right: 0;
+  }
+
+}
+
+@media (max-width: 1020px) {
+  .page-scroll {
+    padding: 22px 22px 38px;
+  }
+
+  /*
+   * Below a comfortable three-column width the MCP workspace becomes a
+   * vertical reading flow. The resizable-panel library sets flex defaults
+   * inline, so these overrides are deliberately scoped to this breakpoint.
+   */
+  .mcp-page {
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  .mcp-header {
+    padding: 14px 18px 8px;
+  }
+
+  .connection-strip {
+    margin-inline: 18px;
+  }
+
+  .connection-advisory {
+    margin-inline: 20px;
+  }
+
+  .workspace-fill {
+    flex: none;
+    padding: 0 14px 16px;
+  }
+
+  .mcp-workspace {
+    height: auto !important;
+    overflow: visible !important;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .mcp-workspace .mcp-main-group {
+    flex-flow: column !important;
+    gap: 12px;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .mcp-workspace > [data-panel],
+  .mcp-workspace .mcp-main-group > [data-panel] {
+    flex: none !important;
+    width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .mcp-workspace .panel-pane {
+    flex: none !important;
+    width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .mcp-workspace .separator {
+    display: none;
+  }
+
+  .mcp-workspace .panel-pane > .pane {
+    height: auto;
+    overflow: visible;
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+  }
+
+  .mcp-workspace .panel-pane .pane-body {
+    flex: none;
+    overflow: visible;
+  }
+
+  .mcp-workspace [data-testid='catalog'] .tool-catalog {
+    flex: none;
+    max-height: 310px;
+    overflow-y: auto !important;
+  }
+
+  [data-testid='timeline'] .timeline-body {
+    min-height: 130px;
+  }
+}
+
+@media (max-width: 760px) {
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+
+  .sidebar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'brand . footer'
+      'nav nav nav';
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    flex: none;
+    padding: 8px 12px 6px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .brand {
+    grid-area: brand;
+    justify-content: flex-start;
+    padding: 0;
+    gap: 8px;
+  }
+
+  .brand-copy {
+    display: flex;
+  }
+
+  .brand-name {
+    font-size: 13px;
+  }
+
+  .brand-edition,
+  .workspace-chip,
+  .sidebar-footnote,
+  .nav-group__label,
+  .nav-group.nav-planned,
+  .nav-item--planned {
+    display: none;
+  }
+
+  .nav-scroll {
+    grid-area: nav;
+    display: flex;
+    gap: 4px;
+    width: 100%;
+    padding: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  .nav-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-group {
+    display: flex;
+    flex: none;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .nav-item {
+    justify-content: flex-start;
+    flex: none;
+    width: auto;
+    min-height: 34px;
+    padding: 0 9px;
+    gap: 6px;
+  }
+
+  .nav-item__label {
+    display: inline;
+    font-size: 12px;
+  }
+
+  .nav-item__icon {
+    display: inline-flex;
+    width: 16px;
+    font-size: 15px;
+  }
+
+  .sidebar-footer {
+    grid-area: footer;
+    display: flex;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .command-mini {
+    width: 34px;
+    min-height: 34px;
+    height: 34px;
+  }
+
+  .content-shell {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .topbar {
+    height: 46px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .topbar__context {
+    display: flex;
+    gap: 6px;
+  }
+
+  .topbar__route {
+    font-size: 12.5px;
+  }
+
+  .command-trigger {
+    display: none;
+  }
+
+  .topbar__actions {
+    grid-column: 2;
+  }
+
+  .readonly-control {
+    font-size: 12px;
+  }
+
+  .icon-button {
+    width: 32px;
+    height: 32px;
+  }
+
+  .page-scroll {
+    padding: 20px 16px 34px;
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 13px;
+    margin-bottom: 18px;
+  }
+
+  .page-actions {
+    justify-content: flex-start;
+  }
+
+  h1 {
+    font-size: 25px;
+  }
+
+  .mcp-header {
+    flex-direction: column;
+    gap: 6px;
+    padding: 13px 16px 7px;
+  }
+
+  .mcp-header h1 {
+    font-size: 24px;
+  }
+
+  .mcp-header__actions {
+    justify-content: flex-start;
+    padding-top: 0;
+  }
+
+  .connection-strip {
+    flex-wrap: wrap;
+    margin: 0 16px 6px;
+    padding: 7px 10px;
+    row-gap: 4px;
+    white-space: normal;
+  }
+
+  .strip-spacer {
+    display: none;
+  }
+
+  .connection-strip .strip-divider {
+    display: none;
+  }
+
+  .warning-count {
+    margin-left: auto;
+  }
+
+  .connection-advisory {
+    align-items: flex-start;
+    margin: 0 18px 6px;
+  }
+
+  .connection-advisory > span:first-of-type {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .workspace-fill {
+    padding: 0 12px 14px;
+  }
+
+  .mcp-header__actions .desktop-marker {
+    display: none;
+  }
+
+  .tool-row {
+    min-height: 60px;
+  }
+
+  .request-body,
+  .response-body {
+    padding: 13px 14px 15px;
+  }
+
+  .gantt__row {
+    grid-template-columns: minmax(96px, 1fr) minmax(72px, 1.25fr) 46px;
+    gap: 6px;
+  }
+
+  .gantt__detail {
+    display: none;
+  }
+
+  .response-empty {
+    padding: 24px 8px;
+  }
+
+  .large-empty {
+    grid-template-columns: 1fr;
+    row-gap: 11px;
+    margin-top: 28px;
+    padding-top: 22px;
+  }
+
+  .large-empty__icon {
+    grid-row: auto;
+  }
+
+  .large-empty .empty-actions,
+  .empty-actions {
+    grid-column: auto;
+  }
+
+  .large-empty > .fui-Button {
+    grid-column: auto;
+    justify-self: start;
+  }
+
+  .mcp-idle {
+    padding: 20px 16px;
+  }
+
+  .mcp-idle__card {
+    grid-template-columns: 1fr;
+    row-gap: 10px;
+    padding-top: 20px;
+  }
+
+  .idle-orb {
+    grid-row: auto;
+  }
+
+  .mcp-idle__card > .fui-Button,
+  .idle-note {
+    grid-column: auto;
+  }
+
+  .toast-stack {
+    right: 12px;
+    bottom: 12px;
+    width: calc(100vw - 24px);
+  }
+
+  .command-surface .fui-DialogBody {
+    max-height: calc(100dvh - 24px);
+  }
+
+  .mode-card__tag {
+    display: none;
+  }
+
+  .connection-surface .fui-DialogBody,
+  .approval-surface .fui-DialogBody,
+  .save-request-surface .fui-DialogBody,
+  .confirm-surface .fui-DialogBody {
+    padding: 18px 16px 14px !important;
+  }
+
+  .connection-content {
+    max-height: 68dvh;
+  }
+
+  .detail-facts.auth-facts {
+    grid-template-columns: 1fr;
+  }
+
+  .tool-detail__name {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 440px) {
+  .brand-name {
+    font-size: 12.5px;
+  }
+
+  .nav-item {
+    padding: 0 8px;
+  }
+
+  .brand-edition {
+    display: none;
+  }
+
+  .retrieval-row {
+    grid-template-columns: 1fr;
+  }
+
+  .retrieval-panel {
+    padding: 16px 14px;
+  }
+
+  .retrieval-extract {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .retrieval-hit__head {
+    flex-wrap: wrap;
+  }
+
+  .retrieval-open {
+    margin-left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .main-area > * {
+    animation: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  :root[data-theme='dark'],
+  :root[data-theme='light'] {
+    --border-soft: var(--border);
+  }
+}
+
+@media (forced-colors: active) {
+  .nav-item--active,
+  .tool-row--selected,
+  .trace-row--selected,
+  .connection-item--active,
+  .theme-option--active,
+  .capability-card--focused,
+  .roadmap-filter[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .mcp-workspace,
+  .traces-layout,
+  .collection-list,
+  .connections-layout,
+  .toast,
+  .pane,
+  .theme-option,
+  .capability-card,
+  .field-block .fui-Input,
+  .field-block .fui-Textarea {
+    border-color: CanvasText;
+  }
+
+  .toast {
+    box-shadow: none;
+  }
+
+  .gantt__bar {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}
+
+/* Library surfaces (Trace Inspector, Collections, Connections, Settings, Capability map)
+ * responsive refinements. Appended so the cascade resolves after the shared breakpoints. */
+
+.app-shell[data-density='compact'] .capability-card {
+  padding: 0;
+}
+
+@media (max-width: 1020px) {
+  .settings-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .settings-aside {
+    position: static;
+    gap: 8px;
+  }
+
+  .settings-aside__note {
+    display: none;
+  }
+
+  .settings-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--divider, var(--border-soft));
+  }
+
+  .settings-nav__label {
+    display: none;
+  }
+
+  .settings-nav__item {
+    min-height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    font-size: 13px;
+  }
+
+  .settings-nav__item:hover {
+    background: var(--surface-hover, var(--surface-2));
+  }
+
+  .settings-nav__item--active,
+  .settings-nav__item--active:hover {
+    background: var(--accent-soft);
+    box-shadow: inset 2px 0 0 var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .traces-layout {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1360px) {
+  .detail-panel .detail-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 24px;
+  }
+
+  .capability-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 880px) {
+  .connections-layout {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .connection-list {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--divider, var(--border-soft));
+    scroll-snap-type: x proximity;
+  }
+
+  .connection-list .list-section-label {
+    display: none;
+  }
+
+  .connection-item {
+    flex: 1 0 220px;
+    max-width: 320px;
+    scroll-snap-align: start;
+  }
+
+  .connection-detail {
+    padding: 18px 18px 24px;
+  }
+
+  .connections-layout--single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .traces-layout {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 0;
+  }
+
+  .list-panel {
+    max-height: 370px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .list-panel .trace-list {
+    max-height: 270px;
+  }
+
+  .detail-panel {
+    overflow: visible;
+    padding: 18px;
+  }
+
+  .theme-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .theme-option {
+    min-height: 0;
+  }
+
+  .guide-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .page-actions .fui-Button,
+  .detail-actions .fui-Button,
+  .saved-row__actions .fui-Button,
+  .connection-form .detail-head .fui-Button,
+  .guide-actions .fui-Button,
+  .connection-status-actions .fui-Button {
+    min-height: 32px;
+  }
+
+  .saved-row__actions > .fui-Button:last-child {
+    min-width: 32px;
+  }
+}
+
+@media (max-width: 760px) {
+  .detail-head {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .detail-actions {
+    justify-content: flex-start;
+  }
+
+  .detail-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 18px;
+  }
+
+  .trace-list-head {
+    padding: 12px 14px 2px;
+  }
+
+  .detail-panel {
+    padding: 16px 16px 22px;
+  }
+
+  .detail-panel .detail-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 20px;
+  }
+
+  .list-toolbar--wide {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .list-toolbar--wide .wide-search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .collection-count {
+    margin-left: 0;
+    margin-right: auto;
+  }
+
+  .saved-row__head {
+    position: relative;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 14px 12px;
+  }
+
+  .saved-row__title-wrap {
+    width: 100%;
+    padding-right: 34px;
+  }
+
+  .saved-row__actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .saved-row__actions > .fui-Button {
+    flex: none;
+  }
+
+  .saved-row__actions > .fui-Button:last-child {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+  }
+
+  .saved-row__details > summary {
+    padding: 8px 14px;
+  }
+
+  .saved-row__detail-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 2px 14px 16px;
+  }
+
+  .connection-detail {
+    padding: 16px;
+  }
+
+  .connection-status-card {
+    padding: 12px;
+  }
+
+  .scope-resource-summary {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+
+  .scope-resource-summary strong {
+    text-align: left;
+  }
+
+  .connection-status-actions {
+    width: 100%;
+  }
+
+  .settings-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .settings-row > .fui-Switch,
+  .settings-row > .fui-Button {
+    align-self: flex-start;
+  }
+
+  .shortcut-list > div {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .shortcut-list dt {
+    min-width: 0;
+  }
+
+  .settings-section--about {
+    flex-direction: column;
+  }
+
+  .capability-card {
+    padding: 0;
+  }
+
+  .capability-card__head {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'icon text chevron'
+      'icon pill chevron';
+    align-items: start;
+    column-gap: 10px;
+    row-gap: 6px;
+    padding: 13px 14px;
+  }
+
+  .capability-card__icon {
+    grid-area: icon;
+    align-self: center;
+  }
+
+  .capability-card__head > div {
+    grid-area: text;
+  }
+
+  .capability-card__head .status-pill {
+    grid-area: pill;
+    align-self: center;
+    justify-self: start;
+    margin-left: 0;
+  }
+
+  .capability-card__chevron {
+    grid-area: chevron;
+    align-self: center;
+  }
+
+  .capability-card__summary {
+    margin: 0 14px;
+  }
+
+  .capability-card__section {
+    margin: 12px 14px 0;
+  }
+
+  .capability-card__section--gaps {
+    margin-bottom: 14px;
+  }
+
+  .phase-list > li {
+    grid-template-columns: 28px minmax(0, 1fr);
+    align-items: start;
+    row-gap: 6px;
+  }
+
+  .phase-list .status-pill {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .roadmap-filter {
+    min-height: 36px;
+    padding: 0 10px;
+  }
+
+  .cli-card {
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 440px) {
+  .saved-row__meta {
+    gap: 4px 8px;
+  }
+
+  .connection-status-actions {
+    gap: 6px;
+  }
+
+  .settings-section__icon {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .roadmap-toolbar {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding-right: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .roadmap-filter {
+    padding: 0 9px;
+  }
+
+  .roadmap-filter[aria-pressed='true']::after {
+    right: 8px;
+    left: 8px;
+  }
+}
+
+@media (forced-colors: active) {
+  .trace-row--selected,
+  .connection-item--active,
+  .theme-option--active,
+  .capability-card--focused {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .trace-row--selected::before,
+  .connection-item--active::before,
+  .theme-option__indicator,
+  .roadmap-filter[aria-pressed='true']::after {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .theme-swatch {
+    forced-color-adjust: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Workspace + Retrieval Inspector — Fluent 2 reset refinements
+   Scoped to the MCP workbench, the signal timeline and the retrieval page.
+   --------------------------------------------------------------------------- */
+
+@media (max-width: 1020px) {
+  .workspace-fill {
+    padding: 0 16px 20px;
+  }
+
+  .mcp-workspace {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .mcp-workspace .panel-pane > .pane {
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-md);
+  }
+
+  .mcp-workspace .mcp-main-group {
+    gap: 12px;
+  }
+
+  /* The page scrolls once the panes stack; no inner scroll region remains. */
+  .pane-scroll-wrap {
+    display: block;
+    flex: none;
+  }
+
+  .pane-scroll-more {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .mcp-header {
+    padding: 16px 16px 8px;
+  }
+
+  .connection-strip {
+    margin-inline: 16px;
+  }
+
+  .connection-advisory {
+    margin-inline: 18px;
+  }
+
+  .workspace-fill {
+    padding: 0 12px 16px;
+  }
+
+  .pane-header {
+    padding-inline: 12px;
+  }
+
+  .request-body,
+  .response-body {
+    padding: 14px 14px 16px;
+  }
+
+  .policy-banner {
+    flex-basis: 100%;
+  }
+
+  .timeline-body {
+    padding: 5px 12px 6px;
+  }
+
+  .gantt__head,
+  .gantt__row,
+  .gantt--dense .gantt__head,
+  .gantt--dense .gantt__row {
+    grid-template-columns: minmax(92px, 1fr) minmax(72px, 1.3fr) 48px;
+    gap: 6px;
+  }
+
+  .gantt__head-wide {
+    display: none;
+  }
+
+  .gantt__head-narrow {
+    display: inline;
+  }
+
+  .source-markdown,
+  .source-link {
+    margin-left: 24px;
+  }
+
+  .retrieval-panel {
+    padding: 18px 16px;
+  }
+
+  .retrieval-results .retrieval-panel__head {
+    flex-wrap: wrap;
+  }
+
+  .retrieval-result-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 440px) {
+  .retrieval-result-actions {
+    width: 100%;
+  }
+
+  .retrieval-hit__head {
+    flex-wrap: wrap;
+  }
+
+  .retrieval-hit__title {
+    flex: 1 1 calc(100% - 32px);
+  }
+
+  .retrieval-open {
+    margin-left: 32px;
+  }
+
+  .timeline-pane .pane-context {
+    display: none;
+  }
+
+  .gantt__label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+  }
+
+  .retrieval-request-summary dl {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .retrieval-hit__metadata {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .gantt__foot {
+    flex-wrap: wrap;
+    gap: 2px 8px;
+  }
+}
+
+@media (forced-colors: active) {
+  .gantt__track {
+    border: 1px solid CanvasText;
+  }
+
+  .pane-scroll-more {
+    border-color: CanvasText;
+  }
+}
+
+/*
+ * The three-column workbench needs ~1140px of content width once the 248px
+ * sidebar is accounted for. Between 1021 and 1140 the 1020 stack rules below
+ * did not apply and the catalog panel collapsed; stack the workspace through
+ * that gap as well, without moving the shell's own breakpoint.
+ */
+@media (min-width: 1021px) and (max-width: 1140px) {
+  .mcp-page {
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  .mcp-header {
+    padding: 16px 20px 10px;
+  }
+
+  .workspace-fill {
+    flex: none;
+    padding: 0 16px 20px;
+  }
+
+  .mcp-workspace {
+    height: auto !important;
+    overflow: visible !important;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .mcp-workspace .mcp-main-group {
+    flex-flow: column !important;
+    gap: 12px;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .mcp-workspace > [data-panel],
+  .mcp-workspace .mcp-main-group > [data-panel] {
+    flex: none !important;
+    width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .mcp-workspace .panel-pane {
+    flex: none !important;
+    width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .mcp-workspace .separator {
+    display: none;
+  }
+
+  .mcp-workspace .panel-pane > .pane {
+    height: auto;
+    overflow: visible;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+
+  .mcp-workspace .panel-pane .pane-body {
+    flex: none;
+    overflow: visible;
+  }
+
+  .mcp-workspace [data-testid='catalog'] .tool-catalog {
+    flex: none;
+    max-height: 310px;
+    overflow-y: auto !important;
+  }
+
+  [data-testid='timeline'] .timeline-body {
+    min-height: 130px;
+  }
+
+  .pane-scroll-wrap {
+    display: block;
+    flex: none;
+  }
+
+  .pane-scroll-more {
+    display: none;
+  }
+}

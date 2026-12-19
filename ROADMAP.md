@@ -1,0 +1,80 @@
+# Roadmap
+
+Last updated: 2026-12-19. This roadmap states intended phases and exit criteria; it is not a promise of dates. The [capability map](apps/desktop/src/features/roadmap/RoadmapPage.tsx) in the app mirrors the current status. For verified facts see [QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md) and [GATES.md](GATES.md).
+
+## Current position: 0.1 alpha
+
+Delivered in this working tree: Phase 0 research/architecture documents; Phase 1 shell, theming, local storage, routing, tests; Phase 2 connection profiles + Rust PKCE/auth/keychain implementation (not live-verified); Phase 3 MCP Playground + Trace Inspector + Collections + Settings + capability map; Rust MCP transports (modern+legacy) with mock/fixture tests; Playwright functional + axe E2E; Tauri debug binary build. **Added 2026-12-19:** Copilot Retrieval Inspector (offline synthetic demo + desktop Graph v1.0 client wired, mock-tested, **not live-verified**), plus single-resource profile correction and Graph retrieval scopes.
+
+**Blocked:** live tenant verification (G5) and all live-tenant-dependent assertions. **Not delivered:** Work IQ Explorer UI, Graph Explorer, Copilot Chat API, A2A/REST playgrounds, evaluation lab UI/batch runner, release signing/packaging, Windows/Linux verification; Retrieval Inspector remains without live verification, batching, beta thumbnails, comparison or report export.
+
+## Phase 0 — Research & architecture (documented; review pending)
+
+**Goal:** know what Microsoft actually documents, where official sources conflict, what is feasible and what is unknown; make decisions visible.
+
+Deliverables: API capability matrix, limitations/conflicts, authentication, licensing/cost, competitive analysis, feasibility, architecture, UX spec, threat model, ADRs 0001–0005, roadmap, feature inventory, quality scorecard, phase reports.
+
+**Exit criteria (met with caveat):** sourced docs exist; architecture decisions accepted for alpha; one real tenant request would normally be needed to retire assumptions but is blocked. See [phase-0 report](docs/reports/phase-0.md).
+
+## Phase 1 — Application foundation (alpha delivered)
+
+**Goal:** a navigable, themed, accessible workbench shell with local persistence and error handling.
+
+Delivered: React 19 + Fluent v9 + Vite; sidebar/topbar/command palette; hash routes; dark/light/system themes; resizable workspace and persisted layout; error boundary; skip link; local library store; Vitest setup; Playwright + axe setup; CI workflow source.
+
+**Exit criteria:** typecheck/lint/build pass; core unit tests pass; E2E covers navigation/theme; axe finds no violations on principal pages in both themes. Met.
+
+## Phase 2 — Authentication & connections (backend + UI implemented; live blocked)
+
+**Goal:** safe Entra ID sign-in and profile management without client secrets or token exposure.
+
+Delivered: profile CRUD/validation; scope picker with warnings; system-browser PKCE (S256), state/nonce/loopback; token exchange/refresh; OS keychain refresh storage; sanitized AuthStatus; sign-out/delete; scope capability heuristics; browser-preview guard; CLI detection hook.
+
+**Exit criteria:** unit/mocked tests + UI; **live sign-in, refresh, consent and keychain round-trip not performed** (no tenant). Therefore Phase 2 is partial, not complete. Next: live verification, CAE/claims challenges, packaged keychain tests, Windows/Linux validation.
+
+## Phase 3 — MCP Playground, traces, collections (0.1 alpha delivered)
+
+**Goal:** inspect MCP tools, safely execute them, inspect structured results, retain sanitized local evidence.
+
+Delivered: synthetic 12-tool demo catalog with labelled fixtures; real desktop Streamable HTTP + stdio transports (modern 2026-07-28 / legacy 2025-11-25 fallback) with mock/fixture tests; JSON Schema subset form + JSON editor; bounded validator; read-only default; write-like/unclassified per-call approval; backend enforcement; cancellation; no auto retries; structured retrieval/answer rendering; sanitized Trace Inspector (search/filter/export/delete); Collections (save/load/copy/import/export); live-tenant warnings; capability map.
+
+**Exit criteria:** all functional Playwright tests and axe scans pass; the current full Rust suite (61 tests) passes; Tauri debug binary builds. **Live Work IQ MCP** not exercised → alpha, not verified.
+
+## Phase 4 — Work IQ intelligence workflows (partially delivered)
+
+**Delivered 2026-12-19 — Copilot Retrieval Inspector (v1.0 only, live-unverified):** dedicated page with offline synthetic fixtures; query/data-source/max-results/resource-metadata/KQL-filter/connector-ID fields; hit cards with extract text, cosine similarity (missing scores shown as absent), sensitivity label display name and requested metadata; raw JSON/copy; Graph-profile scope gating; Rust fixed-endpoint Graph client with all-required scopes, validation, bounded response/error bodies, timeout, no redirects/retries, sanitized error mapping. Tested with Rust unit + in-process mock HTTP tests, 8 TS helper tests and Playwright synthetic + mocked-IPC tests. **No live Graph call was made.** No batching, beta thumbnails/page numbers, comparison, trace recording or export.
+
+Still planned:
+- Work IQ Explorer: first-class ask/retrieve workflows, strategy/capability presets, conversation handling, source/citation explorer, schema/path discovery browser.
+- Copilot Retrieval Inspector enhancements: side-by-side query comparison, latency/cost visibility (reported usage only), export; clearly separated from MCP retrieve.
+- Copilot Chat API playground: preview-labelled Graph-hosted Chat API client with the current broad permission set and explicit preview warning.
+- Work IQ live verification harness and fixtures captured with consent (no secrets).
+
+**Exit criteria:** tenant-verified docs/contracts, UI flows with real calls, no false claims. Phase 4 is **not complete**: only the Retrieval Inspector exists locally; it is not live-verified and Explorer/Chat are not built.
+
+## Phase 5 — More protocol coverage (0.2 beta, planned except Collections)
+
+- A2A playground: agent card viewer, v1.0/v0.3 method selector, task monitor, cancel/subscribe, paused task interaction; preview clearly flagged.
+- Work IQ REST playground: conversation create/chat/chatOverStream; SSE framing; text-only limitations surfaced.
+- Graph Explorer: delegated requests, paging/delta, batch, throttling diagnostics, permission guidance, code snippets, export.
+- Collections evolution: folders, tags, environments, duplicate; local import/export remains sanitized.
+- Further MCP capabilities re-evaluated (resources/prompts, tasks, elicitation, list-changed) with safety gates.
+**Exit criteria:** protocol-specific tests + mock servers; live verification on a consenting tenant for each surface; gauntlet of docs vs actual.
+
+## Phase 6 — Diagnostics & evaluation (0.3, core metrics seeded)
+
+Delivered: pure TS evaluation metric helpers + tests (P@K, R@K, MRR@K, nDCG@K, citation precision/recall, error rate, aggregates, cost only from supplied usage).
+
+Planned: dataset editor/import; batch runs; baseline and diff reports; latency/error/cost dashboard using supplied usage only; per-tool/per-query regressions; export HTML/Markdown; trace comparison; protocol comparison views with semantics warnings; security/permission diagnostics and explanation engine; trace search improvements. **No UI or batch runner exists yet.**
+
+## Phase 7 — Production hardening (1.0, planned)
+
+Cross-platform release builds, signing/notarization, SBOM/dependency scanning, auto-update policy, crash reporting opt-in, database migrations, privacy/retention controls, performance budgets/code splitting, full keyboard/screen-reader audit, stress testing, threat-model review, documentation/legal review, release governance, live tenant certification. **None of these are complete.**
+
+## Cross-phase definition of done
+
+A feature is "available" only when: implementation exists; automated tests pass; limitations are documented; UI labels unverified/live status honestly; the relevant gate evidence exists; no secret/claim is fabricated. Tenant-dependent work additionally requires a tenant-verified evidence artifact. If a criterion cannot be met, the gate stays unmet/abandoned and the final report says so.
+
+## Non-goals for 0.1 alpha
+
+Agent authoring/deployment (use Microsoft 365 Agents Toolkit/wiqd), tenant administration (consent, billing, policy changes), being a general HTTP client, replacing MCP Inspector/Postman/Graph Explorer, or claiming production readiness. See [FEATURES.md](FEATURES.md) for the exact inventory.

@@ -1,0 +1,59 @@
+# Changelog
+
+All notable changes to this project are documented here. Format based on Keep a Changelog; dates are UTC+1 development dates. No releases have been published; this records the initial working tree.
+
+## [Unreleased]
+
+### Added — 2026-12-19
+- **Copilot Retrieval Inspector** (`#/retrieval`, sidebar, command palette): offline synthetic demo by default; desktop path to Microsoft Graph v1.0 `POST /copilot/retrieval` via Tauri command `copilot_retrieval_run`; query/data source (SharePoint, OneDrive for Business, externalItem)/max results/resource metadata/KQL filter/connector ID fields; defensive hit rendering (extracts, cosine similarity or absent score, object-shaped sensitivity label displayName, requested metadata, webUrl open); shape warnings; Raw JSON and Copy JSON. Results stay in page state and are not written to Trace Inspector.
+- **Rust Graph client** (`src/graph.rs`): fixed endpoint, all-required Graph scope check (`access_token_requiring_all`), local validation bounds, connector configuration shape, 30 s timeout, 16 MB success/64 KB error caps, no redirects/retries, typed 401/403/429/5xx mapping, token never returned. Mock-tested; a later live probe returned a 403 licensing response (see below).
+- **ADR-0006**, Retrieval Inspector section in UX spec/FEATURES/ARCHITECTURE and a Phase 4 report. New screenshot `docs/images/retrieval-inspector.png`.
+- Tests: 8 Vitest retrieval-helper tests, 5 Rust Graph client tests + one all-required auth test, 3 Playwright Retrieval tests + 2 axe contexts (15 in a11y.spec). Final totals after the design tests: **65 Vitest, 61 Rust (+1 ignored live probe), 19 Playwright**.
+- **Studio identity (2026-12-19, later):** custom petrol brand ramp + cool-tinted neutrals on Fluent v9 (`createLightTheme`/`createDarkTheme`), score gauges beside relevance scores, collapsed Planned nav group, compact MCP header. Supersedes the stock-theme line below.
+- **Fluent 2 visual reset.** Theme now uses stock Fluent UI v9 `webLightTheme`/`webDarkTheme` (default is Follow system; light is first-class); every studio token is a Fluent neutral/brand/status value, with only the Segoe UI Variable / Cascadia Code font stack overridden. 14 px UI base, 11.5 px minimum metadata, no tracked-capital micro-labels. Topbar theme cycling was replaced by a Fluent radio menu; the sidebar Workspace/no-telemetry card was folded into the footer; the command palette is single-column with combobox semantics and Appearance → “Use theme: …” commands. Retained/added: forced-colors rules, reduced-motion, persisted Comfortable/Compact density, 375 px stacked MCP panes with no horizontal overflow, capability-map status filtering, route-level lazy loading + split `styles/studio/*.css` (tokens/base/shell/workspace/pages/retrieval/responsive), and the three-node SignalSpine timeline grammar. Design E2E adds 3 tests; **19 Playwright tests and 17 axe contexts pass with 0 violations**; all gates re-run after the reset.
+- **Live Graph probe (blocked by licensing response):** using the user's signed-in Avarante Chrome profile via Microsoft Graph Explorer (tenant `d0a5fd70-f6b3-4951-a56c-c3c545040943`, no Studio app registration created), both Graph Explorer and the new ignored Rust `live_graph_retrieval_probe` reached `POST https://graph.microsoft.com/v1.0/copilot/retrieval` with a valid body and got **HTTP 403 `Forbidden — Authorization Failed - User does not have valid license`**. Rust mapped it to `graph_forbidden` (retryable false, request ID `5e9072c1-5741-44b7-9a11-610cd2796077`). The delegated token was never printed or committed, and its mode-0600 temp file was deleted. This validates reachability + 403 mapping only; no successful retrieval and no Studio PKCE sign-in. G5 remains abandoned.
+
+### Fixed / changed — 2026-12-19
+- **One token resource per connection profile.** Review found that a draft profile could combine `User.Read` with `WorkIQ.Read` and send both in one token request; Microsoft identity platform access tokens have a single audience and mixed-resource scope requests are invalid (AADSTS28000). Profiles now default to `WorkIQ.Read` + OIDC only; the Connections form groups scopes by resource, disables the other resource group while one is selected, explains how to switch, and validates before save. Rust `normalize_request` independently rejects mixed/empty/foreign-resource scope sets. This is a design correction, not a live-observed error.
+- **Microsoft Graph Copilot Retrieval scope presets** on a Graph profile: `Files.Read.All`, `Sites.Read.All`, `ExternalItem.Read.All` (broad-read/admin-consent warnings; capability heuristic requires Files+Sites or ExternalItem). The direct Graph client was added later on 2026-12-19 (see above).
+- Added 7 Vitest tests for scope/resource helpers and one Rust auth regression test; added a Playwright test that switches a profile from Work IQ to Graph and checks capabilities. `gate-fast` now runs all Vitest unit tests rather than only core. Docs/ADRs/scorecard/UX spec updated. Totals after all 2026-12-19 changes are above.
+
+## [0.1.0-alpha] — 2026-12-18 (updated 2026-12-19)
+
+First working alpha. **Not production-ready; no live Microsoft 365 tenant verification.**
+
+### Added — research and architecture
+- Phase 0 deliverables: API capabilities/limitations, authentication, licensing/cost, competitive analysis, technical feasibility, architecture, UX spec, threat model, quality scorecard, roadmap, feature inventory, phase reports, ADRs 0001–0006, raw research notes with sources/dates/conflicts.
+- Community files (README, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, DEVELOPMENT, Apache-2.0 LICENSE), docs gate, CI workflow source, GitHub issue/PR templates, gate ledger.
+
+### Added — application
+- React 19 + Fluent UI v9 + Vite desktop UI shell: sidebar, topbar, hash routes, command palette (`Ctrl/⌘ K`), contextual toast stack, per-route error boundary, storage warning banner, theme cycle, skip link, responsive collapse, dark/light/system themes.
+- **MCP Playground**: offline synthetic 12-tool Work IQ-shaped demo catalog; tool search/category/access indicators; schema-aware form and raw JSON argument editor; bounded validation and unvalidated-keyword disclosure; read-only default; per-call write approval with redacted arguments; cancellation; no automatic retries; structured retrieve source cards, ask answer view, generic JSON/text view, Raw JSON tab; client-observed execution timeline; connection dialog (demo / HTTP / stdio) with browser guard and trust checkbox; save request dialog.
+- **Trace Inspector**: search/status/source filters, details, timeline, policy snapshot, request/response JSON, copy/export/delete/clear with confirmation.
+- **Collections**: save/load in Playground (prefill only), search, copy, sanitized JSON export, validated import, delete/clear.
+- **Connections**: profile CRUD/validation, scope picker with broad `WorkIQAgent.Ask` warning, capability summary, session-health UI, sign-in/cancel/check/sign-out actions (desktop), browser-preview guard, setup guide links, local Work IQ CLI detection button.
+- **Settings**: theme, read-only default, persist response bodies, optional email redaction, layout reset, local counts, clear traces/requests, shortcuts, about.
+- **Capability map**: status for implemented/partial/core-only/planned/unverified/blocked capabilities and phases; deep-link focus from planned nav items.
+
+### Added — core library
+- Shared TypeScript core: deep/text credential redaction, policy classification and invocation gating, bounded JSON Schema validation/form descriptors/defaults, evaluation metrics (P@K, R@K, MRR@K, nDCG@K, citation precision/recall, error rate, aggregates, supplied-usage cost only), ids. 50 Vitest tests.
+
+### Added — Rust/Tauri backend
+- Tauri commands for app info, external HTTPS opening, auth, CLI detection, local document storage, MCP HTTP/stdio connect/call/cancel/disconnect.
+- Entra public-client auth: PKCE S256/state/nonce, system browser + loopback, tenant validation, token exchange/refresh (mocked-tested), sanitized AuthStatus, OS keychain refresh-token store, per-profile/config token cache, sign-out/delete.
+- MCP: dual-era protocol (`2026-07-28` modern probe, `2025-11-25` legacy fallback), Streamable HTTP with JSON/SSE, header validation/base64 sentinel encoding, stdio direct-spawn, pagination caps, timeouts, cancellation, size caps, Rust policy mirror and backend read-only/approval enforcement.
+- SQLite local document store (bundled rusqlite, WAL, validation, 4 MB cap, 0600 file).
+- 61 Rust tests incl. in-process HTTP mock tests for modern and legacy MCP flows, Node stdio fixtures, single-resource scope validation, all-required Graph scope coverage and 5 Graph Retrieval client tests.
+
+### Verification
+- `pnpm typecheck`, `pnpm lint`, `pnpm build` pass.
+- 65 Vitest unit tests pass (50 core + 7 connection-scope helpers + 8 Retrieval Inspector helpers); core coverage (scoped) lines 88.49%, branches 75.96%, functions 89.06%, statements 83.63%.
+- 61 Rust tests pass; `cargo check --all-targets`; Tauri debug binary builds on macOS arm64 (no bundle).
+- 19 Playwright E2E tests pass, including 17 axe scans of principal pages/dialogs in both themes / 375 px with zero violations (Fluent tabster dummy sentinels excluded). E2E requires Playwright Chromium.
+- Gate ledger `GATES.md` G1–G4 runnable gates; G5 live tenant verification explicitly abandoned (no tenant).
+
+### Known limitations / not included
+- No live tenant sign-in, refresh, Work IQ MCP discovery/call or Copilot API verification.
+- Not implemented: Work IQ Explorer UI, Graph Explorer, Graph-hosted Copilot Chat API, A2A/REST playgrounds, evaluation lab UI/batch runner, trace comparison, protocol comparison, tenant policy admin, billing/cost display. Copilot Retrieval Inspector is implemented for synthetic demo + wired Graph v1.0 path but not live-verified; batching, beta thumbnails, comparison and export are not implemented.
+- No packaged/signed/notarized installers; no Windows/Linux runtime verification; no independent security review; no screen-reader audit; bundle >500 kB warning; Rust dead-code warnings; two React Compiler advisory lint rules disabled; no commits/releases/publishing performed.
+- Copilot licence prerequisite conflict, CLI EULA conflict, API schema/tool-count conflicts are documented, not resolved.

@@ -1,0 +1,142 @@
+# Feature inventory — 0.1 alpha
+
+Last verified: 2026-12-19. **Legend:** ✅ available in this working tree and covered by at least one local check · ◐ partial / implemented but live-unverified · ▣ core logic only (no UI) · ○ planned (not built) · ⛔ blocked. "Available" does **not** mean a live Microsoft 365 tenant verified it. See [QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md) and [GATES.md](GATES.md).
+
+## MCP Playground & transports
+
+| Feature | Status | Evidence / limits |
+|---|---|---|
+| Offline synthetic Work IQ-shaped catalog (12 MCP tools) | ✅ | `lib/demo.ts`; labelled synthetic in strip, response, trace; no network. Samples/hints per tool. |
+| Synthetic fixture special hooks | ✅ | `TRIGGER_ERROR` → synthetic 429 `isError`; `TRIGGER_SLOW` → 1.5 s for cancel testing. Local test hooks; documented here and in code. |
+| Tool catalog search + local categories + access indicators | ✅ | E2E counts 12, search, selected state; categories are local convenience, A–Z per group. |
+| Schema-aware top-level form + JSON editor | ✅ | Core `describeFormFields`/`buildDefaultArguments`; select/text/boolean/number/JSON textarea; optional include toggles; per-field JSON blur validation. |
+| Bounded JSON Schema validation (types, required, enum, min/max, additionalProperties:false, etc.) | ✅ | 12 core tests; unsupported keywords disclosed, server authoritative. Not full JSON Schema. |
+| Raw JSON argument editor with live syntax errors | ✅ | E2E invalid JSON/missing required disable run and form tab. |
+| Read-only mode default on (header, Settings) | ✅ | Persisted setting; UI block + Rust backend gates. Not OAuth-level. |
+| Conservative tool policy from names/descriptions/annotations | ✅ | 22 core + 3 Rust tests. read / write / unclassified; annotations tighten only; `ask` unclassified. |
+| Per-call approval dialog for write-like/unclassified | ✅ | Shows tool, reasons, redacted args; read-only must be off; approval not persisted; E2E single-use check. |
+| No automatic retry of tool calls | ✅ | UI/backend; E2E tool error leaves one trace; warnings after cancel/timeout. |
+| Cancel in-flight call | ✅ | Demo AbortController + E2E; real HTTP/stdio cancel paths coded; legacy notifications tested in mock. Ambiguous write outcomes warned. |
+| Client-observed execution timeline (Gantt) | ✅ | Latest trace; 3 spans demo; no fabricated Microsoft-internal stages; detailed in Trace Inspector. |
+| Structured retrieve results viewer | ✅ | Source cards from structuredContent; title/meta/score/markdown-as-text/external link; empty state; E2E. |
+| Ask answer viewer | ✅ | Parses JSON-string answer; plain text; agent answer caveat. Demo + mock; `ask` gated. |
+| Generic result / text / structured JSON viewer | ✅ | JSONView with copy/truncation; non-text block notice; raw JSON tab. |
+| SSE Streamable HTTP response parsing | ◐ | Rust implementation + in-process mock HTTP tests; no live server. |
+| Modern MCP 2026-07-28 protocol (probe, per-request metadata, headers) | ◐ | Mock tested; no live Work IQ negotiation. |
+| Legacy MCP 2025-11-25 fallback (initialize, session id, notification, DELETE) | ◐ | Mock + Node stdio fixtures; no live Work IQ. |
+| Stdio MCP (direct spawn, no shell, stderr tail, pagination) | ◐ | Rust fixture tests; real UI launch requires desktop; trust checkbox. `workiq mcp` not launched live. |
+| x-mcp-header tool bindings validation | ◐ | Rust tests; live server untested. |
+| MCP resources/prompts/sampling/roots/elicitation/tasks/MCP Apps/Skills/Events | ○ | Explicitly not implemented; non-complete resultType rejected. |
+| Generic remote OAuth discovery/DCR | ○ | Profiles-based Entra auth only. |
+| Tool list change notifications | ○ | Reconnect rediscovers; no subscription. |
+| Session auto-resume across routes/restarts | ○ | In-memory sessions; idle state asks to reconnect. |
+| Modal "Connection…" dialog with three modes | ✅ | Demo, HTTP, stdio; browser disables real modes; endpoint/trust validation; E2E. |
+| Work IQ endpoint default + required Work IQ profile scopes | ✅ | UI validation; profile selection; no auto token displayed. |
+
+## Connection profiles, auth, CLI
+
+| Feature | Status | Evidence / limits |
+|---|---|---|
+| Connection profile CRUD (name/tenant/client id/scopes) | ✅ | E2E validates messages, broad-scope warning, rename/delete; local metadata. |
+| Default scopes least-privilege (`WorkIQ.Read` + OIDC; one resource per profile) | ✅ | `lib/scopes.ts`; `WorkIQAgent.Ask`/`WorkIQ.Act` opt-in warnings. Default no longer includes Graph `User.Read` because mixing Work IQ + Graph scopes in one token request is invalid. |
+| One token resource per profile (Work IQ **or** Microsoft Graph) | ✅ | UI groups scopes by resource, disables the other resource's checkboxes while one is selected, and explains how to switch; `scopeSelectionProblem` in TS + `validate_scope_resources` in Rust reject mixed/empty/foreign selections; 7 Vitest scope-helper tests + Rust test; E2E switches a profile from Work IQ to Graph and verifies capabilities. |
+| Microsoft Graph Copilot Retrieval scope options | ✅ | `Files.Read.All`, `Sites.Read.All`, `ExternalItem.Read.All` selectable on a Graph profile with admin-consent/broad-read warnings; capability heuristic requires Files+Sites or ExternalItem. The direct Graph client is in the Retrieval Inspector section below. |
+| Capability heuristic per profile | ✅ | Local scope-derived; disclaimer it isn't consent/billing/tool proof. |
+| OAuth authorization code + PKCE S256, system browser, loopback | ◐ | Rust tests incl. RFC vector; no live Entra round trip. |
+| State/nonce/tenant/aud issuer validation; tenant input validation | ◐ | Rust unit tests; live untested. |
+| Token exchange + refresh; per-profile/audience cache; config change requires sign-in | ◐ | Unit tests with mocked flows; no live token/refresh. |
+| Refresh token in OS keychain via keyring; access token memory-only | ◐ | Design + unit tests with MemoryStore; no live Keychain round trip/cross-platform. |
+| Sanitized AuthStatus over IPC (account, audience, scopes, expiry, hasRefreshToken) | ✅ | Types + UI; tokens never in payload. |
+| Sign-in/check session/cancel/sign-out UI; browser preview guard | ◐ | UI & E2E browser guard; desktop runtime not UI-verified. No live sign-in. |
+| Delete profile clears tokens; sign-out | ◐ | Backend + UI; E2E browser CRUD; live keyring untested. |
+| Conditional Access / claims challenges (CAE) | ○ | Not implemented; notes/caveat. |
+| Local Work IQ CLI detection (`workiq version`, 8 s timeout) | ◐ | Rust implementation; UI button desktop only; not executed against a real CLI here. |
+| CLI install/EULA automation | ○ | Deliberately never auto-installs or accepts EULA. |
+| MSAL/OBO/confidential client | ○ | Public client PKCE only; no OBO. |
+
+## Copilot Retrieval Inspector (direct Microsoft Graph v1.0)
+
+The Inspector is a separate API surface from Work IQ MCP `retrieve`: Graph audience `https://graph.microsoft.com`, endpoint `POST /v1.0/copilot/retrieval`. See [ADR-0006](docs/adr/0006-copilot-retrieval-inspector.md).
+
+| Feature | Status | Evidence / limits |
+|---|---|---|
+| Page route, sidebar link and command palette entry | ✅ | `#/retrieval`; no longer a planned-link placeholder; E2E opens it and checks the default state. |
+| Offline synthetic demo (default; browser preview) | ✅ | `lib/retrieval.ts` fixtures for SharePoint (3 hits), OneDrive (2), connectors (2); always labelled `SYNTHETIC DEMO — NOT MICROSOFT 365`; honours requested metadata and data source; omits a relevanceScore on one connector extract to exercise missing-score display. |
+| Desktop live Graph path | ◐ | Rust `graph.rs` calls only the fixed `https://graph.microsoft.com/v1.0/copilot/retrieval` endpoint with a bearer token from `AuthService.access_token_requiring_all`; `copilot_retrieval_run` command registered in Tauri. **No live tenant call has been made.** Covered by 5 Rust tests incl. in-process mock HTTP success and 429, plus one Playwright test using a mocked desktop IPC boundary (no network). |
+| Graph profiles: required-scope gating and all-required token semantics | ◐ | Profile must be a ready Graph profile with Files.Read.All + Sites.Read.All (SharePoint/OneDrive) or ExternalItem.Read.All (connectors). Rust `access_token_requiring_all` rejects partial scope coverage (unit test); UI shows missing scopes and disables Run. |
+| Request fields and local bounds | ✅ | Query 1–1,500 chars; max results 1–25; metadata up to 25 fields × 256 chars; KQL filter ≤2,000 chars (local safety limit only — Graph publishes no limit); connector IDs only for externalItem, up to 50 × 256 chars. Both TS and Rust validate; 8 Vitest helper tests + 3 Rust validation tests. |
+| Data-source configuration | ◐ | SharePoint / OneDrive for Business / externalItem; optional connector IDs become documented `dataSourceConfiguration.externalItem.connections[]`. Blank connector IDs omit the configuration object (all connectors). |
+| Hits rendering | ✅ | Extracts; cosine-similarity score labelled as relative 0–1 not probability; omitted score displayed as `no relevanceScore returned`; resourceType; `sensitivityLabel.displayName` when present (object shape, not a string); requested metadata dictionary; `webUrl` open button only for https URLs. Defensive parser in `lib/retrieval.ts`, 3 tests. |
+| Raw JSON, copy JSON, shape warnings | ✅ | Raw JSON tab via JsonView; Copy JSON; warning if response lacks `retrievalHits`; invalid hit entries counted; no citation object invented; E2E. |
+| Graph error handling and token boundary | ◐ | 401→graph_auth_required, 403→graph_forbidden (message points to admin consent, scopes, data access and Copilot licensing/entitlement), 429→rate_limited with retryable flag + Retry-After detail, 5xx→graph_server_error, other→graph_http_error; Graph error body truncated to 600 chars in details. 429+status mapping unit/mock tested; a live 403 licensing response was observed and mapped to `graph_forbidden` (see below). Tokens never cross IPC; bearer never appears in results or error serialization (tested). No automatic retry. |
+| Response/error size caps, timeout, no redirects | ✅ | 16 MB success response cap; 64 KB error body cap; 30 s overall request timeout; connect timeout 10 s; redirects disabled; Rust unit/mock setup. |
+| Batching, beta thumbnails, page numbers, comparison runs, trace recording, report export | ○ | Explicitly not implemented. Only v1.0. Results live in page state for the session only; not persisted to Trace Inspector. |
+| Live Graph verification | ⛔ | A 2026-12-19 probe with a delegated Graph token from the signed-in Avarante tenant reached `POST https://graph.microsoft.com/v1.0/copilot/retrieval` but Graph returned **403 `Authorization Failed - User does not have valid license`**. Our Rust client mapped it to `graph_forbidden` (request ID recorded in [the Phase 4 report](docs/reports/phase-4-retrieval.md)). No successful retrieval and no Studio PKCE sign-in; G5 remains abandoned. |
+
+## Trace Inspector
+
+| Feature | Status | Evidence / limits |
+|---|---|---|
+| Sanitized local trace records (client spans, policy snapshot, provider, synthetic flag) | ✅ | `lib/trace.ts`; redaction before storage; E2E inspect localStorage; SQLite Rust tests. |
+| Trace list, search, status/source filters, selection | ✅ | E2E search/filter/delete. |
+| Detail view: facts, timeline, policy snapshot, request/response JSON, omitted-response notice | ✅ | E2E plus screenshots reviewed; all data local. |
+| Copy/export sanitized trace JSON | ✅ | E2E export file shape/contents; filename `workiq-trace-…`. |
+| Delete one / clear all with confirmation | ✅ | E2E delete; shared ConfirmDialog; counts stated. |
+| Persist response bodies toggle | ✅ | Setting; trace `response.omitted`; default on. |
+| Optional email-shaped text redaction | ✅ | Setting + core tests; off by default. |
+| Trace comparison, advanced filters, OpenTelemetry export | ○ | Not implemented. |
+| Response body size stress performance | ○ | Caps exist; not benchmarked. |
+
+## Collections
+
+| Feature | Status | Evidence / limits |
+|---|---|---|
+| Save current tool name/args/transport hint (redacted) | ✅ | E2E save + inspect localStorage; notes optional. |
+| Load into Playground prefills (never auto-executes) | ✅ | `#/mcp?focus=request:<id>`; E2E verifies prefills and no response. |
+| Copy sanitized request / delete / clear / search | ✅ | Implemented; UI E2E covers load/export/save; copy not directly asserted. |
+| Export sanitized collection JSON (schemaVersion 1) | ✅ | E2E download parse/contents; no credentials. |
+| Import JSON with validation, size limit, new IDs, redaction | ✅ | Implemented; no dedicated E2E for import (manual code review only) — treat as lightly verified. |
+| Folders/tags/environments/favorites | ○ | Planned. |
+
+## Settings, shell, accessibility, roadmap
+
+| Feature | Status | Evidence / limits |
+|---|---|---|
+| Appearance themes Follow system (default) / Light / Dark; persisted | ✅ | Fluent menu in topbar with radio items; command palette Appearance group has the three "Use theme: …" commands; E2E light persists after reload, theme menu test switches dark and confirms persistence; dark screenshots/axe. |
+| Interface density Comfortable/Compact | ✅ | Settings segmented control; root `.app-shell[data-density]`; persisted; E2E toggles Compact, reloads, sees aria-pressed, returns to Comfortable. |
+| Read-only default, persist bodies, redact emails settings | ✅ | UI binds to store; E2E toggles read-only; settings persistence via zustand. |
+| Reset panel layouts; persisted layouts via user interaction | ✅ | `react-resizable-panels` v4 callback; not E2E-tested drag/reset (manual). |
+| Clear traces / saved requests from Settings | ✅ | Confirm dialogs; same store actions. |
+| Local data counts + privacy/telemetry note | ✅ | "None" telemetry; counts from stores. |
+| Command palette (navigation, new connection, toggle read-only, Use theme: Follow system/Light/Dark, reset layouts, docs links) | ✅ | Keyboard E2E; arrow navigation; focus management via Fluent Dialog. `design.spec` regression guard: single-column layout (search row, results, footer), combobox semantics (`aria-expanded`, `aria-controls`), filtering and Enter navigation. |
+| Skip link, error boundary, storage-error banner | ✅ | Implemented; error boundary/storage banner have no failure-injection E2E. |
+| Resizable panes, timeline collapse, responsive sidebar/topbar | ✅ | CSS breakpoints; 375 px E2E checks MCP panes stack catalog → request → response → timeline and all routes have no document/scroller horizontal overflow; axe at 375 px. No screenshot-diff visual regression tests. |
+| Capability map with status badges, anchors, phase list and status filter | ✅ | E2E planned link focus + PLANNED; filter counts (All 15, Planned 6) and opening a card; axe with filters. Dossier `shipped/gaps` text for Retrieval Inspector reflects the partial/unverified status. |
+| Axe scans of principal pages/dialogs | ✅ | 17 contexts (including Retrieval Inspector empty + synthetic results, MCP at 375px and Capability map with filters), zero violations in final E2E; Fluent tabster dummy sentinels excluded. |
+| Manual screen-reader, 200% zoom interaction, target size, cross-browser | ○ | Not verified. Automated 375 px reflow and axe pass only; the 720 px zoom-200 screenshot is a visual audit artifact, not an E2E gate. Target sizes may not meet WCAG 2.2 on every icon button. |
+| Workspace/CLI/Git integration etc. | ○ | Not planned for 0.1. |
+
+## Core library (`@workiq-studio/core`)
+
+| Feature | Status | Evidence |
+|---|---|---|
+| Deep credential redaction (keys, text, JWT, bearer, URLs, headers; email opt-in; sensitive-key allowlist) | ✅ | 7 tests; 85% statement coverage. Pattern-based only. |
+| Policy classification/invocation gating (TS + Rust mirror) | ✅ | 22 core + Rust tests. |
+| Bounded JSON Schema validator, form descriptors, default args, unvalidated keyword reporting | ✅ | 12 tests; 77.8% statements / 71.3% branches. |
+| Evaluation metrics P@K, R@K, MRR@K, nDCG@K, citation precision/recall, error rate, aggregates, supplied-usage cost | ✅ (library only) | 9 tests; 100% lines. **No evaluation UI/batch runner.** |
+| IDs/UUID helpers | ✅ | `ids.ts` has no direct tests (0% coverage). |
+| Core coverage thresholds | ✅ | statements 83.63 / branches 75.96 / functions 89.06 / lines 88.49; thresholds 80/70/85/85 scoped to core only. |
+
+## Planned / not delivered (explicit)
+
+- **Work IQ Explorer** UI; first-class ask/retrieve conversation; schema/path discovery UI beyond live MCP tools; citation/source explorer.
+- **Graph Explorer** (delegated Graph requests, paging, delta, batch, throttling diagnostics, snippets, permissions UI).
+- **Copilot Chat API** playground (Graph beta/preview), **Graph Explorer**, Work IQ Explorer.
+- **A2A Playground** (agent card, v1/v0.3 methods, task state/subscription/paused interaction) and **Work IQ REST Playground** (conversations, chat, streaming).
+- **Evaluation Laboratory UI / batch runner / reports**, trace comparison, protocol comparison.
+- **Production hardening:** signing/notarization, packaged installers, SBOM/audit, migrations, cross-platform verification, performance/code splitting, screen-reader audit.
+- **Live tenant verification:** all live flows. ⛔ [GATES.md](GATES.md) G5 abandoned; see [API_LIMITATIONS.md](docs/research/API_LIMITATIONS.md).
+
+## Explicit non-features/non-claims
+
+No telemetry by default; no data upload; no Microsoft affiliation/endorsement; no tenant administration (consent, billing, policy); no agent authoring/deployment; no claim of production readiness, full MCP feature coverage, or universal compatibility. The browser preview is offline-only. See [README.md](README.md) for the honest summary.

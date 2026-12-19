@@ -1,0 +1,29 @@
+{
+  "name": "@workiq-studio/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Work IQ Studio desktop application (Tauri 2 + React).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@fluentui/react-components": "9.75.3",
+    "@fluentui/react-icons": "2.0.348",
+    "@tauri-apps/api": "2.13.0",
+    "@workiq-studio/core": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-resizable-panels": "4.27.5",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.4"
+  }
+}

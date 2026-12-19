@@ -1,0 +1,163 @@
+import type { JsonSchema, ToolAccess } from '@workiq-studio/core';
+
+export interface AuthRequest {
+  profileId: string;
+  clientId: string;
+  tenant: string;
+  scopes: string[];
+}
+
+export interface AuthAccount {
+  displayName?: string;
+  username?: string;
+  tenantId?: string;
+  objectId?: string;
+}
+
+export type AuthState = 'authenticated' | 'signedOut' | 'error';
+
+export interface AuthStatus {
+  state: AuthState;
+  account?: AuthAccount;
+  scopes: string[];
+  audience?: string;
+  expiresAt?: number;
+  issuedAt?: number;
+  hasRefreshToken: boolean;
+  message?: string;
+}
+
+export interface CliDetection {
+  found: boolean;
+  executable?: string;
+  version?: string;
+  message?: string;
+  installHint: string;
+}
+
+export interface McpTool {
+  name: string;
+  title?: string;
+  description?: string;
+  inputSchema: JsonSchema;
+  outputSchema?: JsonSchema;
+  annotations?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+export interface McpServerInfo {
+  name?: string;
+  version?: string;
+  title?: string;
+  [key: string]: unknown;
+}
+
+export interface McpConnectResult {
+  sessionId: string;
+  transport: 'http' | 'stdio';
+  protocolVersion: string;
+  era: 'modern' | 'legacy';
+  server: McpServerInfo;
+  capabilities: unknown;
+  instructions?: string;
+  tools: McpTool[];
+  warnings: string[];
+  connectedAt: string;
+}
+
+export interface McpCallToolRequest {
+  sessionId: string;
+  requestId: string;
+  name: string;
+  arguments: Record<string, unknown>;
+  readOnlyMode: boolean;
+  allowWrite: boolean;
+  timeoutMs?: number;
+}
+
+export interface McpCallToolResult {
+  requestId: string;
+  durationMs: number;
+  result: Record<string, unknown>;
+  isError: boolean;
+}
+
+export interface McpHttpConnectRequest {
+  endpoint: string;
+  auth?: AuthRequest;
+  requiredScopes?: string[];
+}
+
+export interface McpStdioConnectRequest {
+  command: string;
+  args: string[];
+}
+
+export interface StoredDocument<T = unknown> {
+  collection: string;
+  id: string;
+  document: T;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface AppInfo {
+  name: string;
+  version: string;
+  platform: string;
+  architecture: string;
+  localFirst: boolean;
+}
+
+export interface ApiErrorShape {
+  code: string;
+  message: string;
+  retryable?: boolean;
+  details?: unknown;
+}
+
+/** Client-side view of a tool plus the policy decision derived from its untrusted definition. */
+export interface ToolWithPolicy extends McpTool {
+  access: ToolAccess;
+  requiresApproval: boolean;
+  signals: string[];
+}
+
+export type InvocationState = 'idle' | 'validating' | 'awaiting-approval' | 'running' | 'done' | 'error' | 'cancelled';
+
+export interface SavedRequest {
+  id: string;
+  name: string;
+  createdAt: string;
+  toolName: string;
+  transportKind: 'demo' | 'http' | 'stdio';
+  endpoint?: string;
+  command?: string;
+  args?: string[];
+  arguments: Record<string, unknown>;
+  notes?: string;
+}
+
+export type RetrievalDataSource = 'sharePoint' | 'oneDriveBusiness' | 'externalItem';
+
+/** Request sent to the fixed Microsoft Graph v1.0 Copilot Retrieval endpoint via Rust. */
+export interface CopilotRetrievalRequest {
+  auth: AuthRequest;
+  queryString: string;
+  dataSource: RetrievalDataSource;
+  connectionIds?: string[];
+  filterExpression?: string;
+  resourceMetadata?: string[];
+  maximumNumberOfResults?: number;
+}
+
+/**
+ * Backend envelope for a Graph retrieval response. `result` is the parsed Graph JSON;
+ * the known retrieval shape is `{ retrievalHits: [...] }` but unknown fields are kept
+ * for Raw JSON inspection and future Graph capabilities.
+ */
+export interface CopilotRetrievalResult {
+  result: Record<string, unknown>;
+  durationMs: number;
+  status: number;
+}

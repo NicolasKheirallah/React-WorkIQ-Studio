@@ -1,0 +1,366 @@
+import { useMemo, useState } from 'react';
+import { Button, Input } from '@fluentui/react-components';
+import {
+  ArrowDownload20Regular,
+  Copy20Regular,
+  Delete20Regular,
+  History20Regular,
+  Search20Regular,
+  ShieldCheckmark20Regular,
+} from '@fluentui/react-icons';
+import { redactValue, slugify } from '@workiq-studio/core';
+import { useAppStore } from '@/app/store';
+import { useLibraryStore } from '@/app/library-store';
+import { navigate } from '@/app/routes';
+import { TraceTimeline } from '@/components/TraceTimeline';
+import { SignalSpine } from '@/components/SignalSpine';
+import { JsonView } from '@/components/JsonView';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { copyText, downloadText } from '@/lib/download';
+import { formatDateTime, formatDuration, relativeTime } from '@/lib/format';
+import { traceStatusLabel, type TraceRecord } from '@/lib/trace';
+
+function TraceStatusChip({ trace }: { trace: TraceRecord }) {
+  const className =
+    trace.response.status === 'success'
+      ? 'trace-status trace-status--success'
+      : trace.response.status === 'tool_error'
+        ? 'trace-status trace-status--tool-error'
+        : trace.response.status === 'cancelled'
+          ? 'trace-status trace-status--cancelled'
+          : 'trace-status trace-status--error';
+  return <span className={className}>{traceStatusLabel(trace)}</span>;
+}
+
+function traceSearchText(trace: TraceRecord): string {
+  return [
+    trace.toolName ?? '',
+    trace.operation,
+    trace.provider,
+    trace.connectionLabel,
+    trace.response.error ?? '',
+    trace.synthetic ? 'synthetic demo' : 'live',
+  ]
+    .join(' ')
+    .toLowerCase();
+}
+
+export function TracesPage() {
+  const traces = useLibraryStore((state) => state.traces);
+  const deleteTrace = useLibraryStore((state) => state.deleteTrace);
+  const clearTraces = useLibraryStore((state) => state.clearTraces);
+  const addToast = useAppStore((state) => state.addToast);
+  const redactEmails = useAppStore((state) => state.settings.redactEmails);
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [clearOpen, setClearOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return traces.filter((trace) => {
+      if (statusFilter === 'errors' && trace.response.status !== 'error' && trace.response.status !== 'tool_error' && trace.response.status !== 'cancelled') {
+        return false;
+      }
+      if (statusFilter === 'success' && trace.response.status !== 'success') return false;
+      if (statusFilter === 'demo' && !trace.synthetic) return false;
+      if (statusFilter === 'live' && trace.synthetic) return false;
+      if (!needle) return true;
+      return traceSearchText(trace).includes(needle);
+    });
+  }, [query, statusFilter, traces]);
+
+  const selected =
+    filtered.find((trace) => trace.id === selectedId) ??
+    filtered[0] ??
+    null;
+
+  const errorCount = traces.filter((trace) => ['error', 'tool_error'].includes(trace.response.status)).length;
+  const syntheticCount = traces.filter((trace) => trace.synthetic).length;
+
+  const exportTrace = async (trace: TraceRecord) => {
+    const sanitized = redactValue(trace, { redactEmails });
+    const text = JSON.stringify(sanitized, null, 2);
+    downloadText(`workiq-trace-${slugify(trace.toolName ?? trace.operation)}-${trace.id.slice(-6)}.json`, text);
+    addToast({ tone: 'success', title: 'Trace exported', body: 'The JSON export is redacted; no tokens or credentials are included.' });
+  };
+
+  const copyTrace = async (trace: TraceRecord) => {
+    const ok = await copyText(JSON.stringify(redactValue(trace, { redactEmails }), null, 2));
+    addToast(
+      ok
+        ? { tone: 'success', title: 'Trace JSON copied' }
+        : { tone: 'error', title: 'Could not copy trace JSON' },
+    );
+  };
+
+  if (traces.length === 0) {
+    return (
+      <div className="page-scroll" tabIndex={0}>
+        <div className="page-inner">
+          <header className="page-header">
+            <div>
+              <h1>Trace Inspector</h1>
+              <p className="page-subtitle">See exactly what the client observed — and nothing it could not observe.</p>
+            </div>
+          </header>
+          <div className="large-empty">
+            <div className="large-empty__icon" aria-hidden="true">
+              <History20Regular />
+            </div>
+            <h2>No local traces yet</h2>
+            <p>
+              Run a tool in the MCP Playground to record its request, response metadata and client-observed timing here.
+              Traces stay on this machine, are redacted before storage and never include access tokens.
+            </p>
+            <Button appearance="primary" onClick={() => navigate('mcp')}>
+              Open MCP Playground
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page-scroll" tabIndex={0}>
+      <div className="page-inner">
+        <header className="page-header">
+          <div>
+            <h1>Trace Inspector</h1>
+            <p className="page-subtitle">
+              Client-observed timings, sanitized arguments and responses. No fabricated server-internal spans.
+            </p>
+          </div>
+          <div className="page-actions">
+            <Button appearance="secondary" icon={<Delete20Regular />} onClick={() => setClearOpen(true)}>
+              Clear all traces
+            </Button>
+          </div>
+        </header>
+
+        <div className="traces-layout">
+          <section className="list-panel" aria-label="Trace list">
+            <div className="trace-list-head">
+              <h2>Local traces</h2>
+              <span className="trace-list-summary">
+                {traces.length} stored · {errorCount} {errorCount === 1 ? 'error' : 'errors'} · {syntheticCount}{' '}
+                synthetic
+              </span>
+            </div>
+            <div className="list-toolbar">
+              <Input
+                value={query}
+                onChange={(_, data) => setQuery(data.value)}
+                contentBefore={<Search20Regular aria-hidden="true" />}
+                placeholder="Search traces…"
+                aria-label="Search traces"
+              />
+              <select
+                className="native-select native-select--compact"
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value)}
+                aria-label="Filter traces by status"
+              >
+                <option value="all">All statuses</option>
+                <option value="errors">Errors only</option>
+                <option value="success">Success only</option>
+                <option value="demo">Demo only</option>
+                <option value="live">Live only</option>
+              </select>
+            </div>
+            <div className="trace-list">
+              {filtered.length === 0 ? (
+                <div className="pane-empty">
+                  <strong>No traces match these filters.</strong>
+                  <p>Clear the search or choose a different status.</p>
+                </div>
+              ) : (
+                filtered.map((trace) => (
+                  <button
+                    key={trace.id}
+                    type="button"
+                    className={`trace-row${selected?.id === trace.id ? ' trace-row--selected' : ''}`}
+                    aria-pressed={selected?.id === trace.id}
+                    onClick={() => setSelectedId(trace.id)}
+                  >
+                    <span className={`trace-dot trace-dot--${trace.response.status}`} aria-hidden="true" />
+                    <span className="trace-row__body">
+                      <span className="trace-row__title">
+                        <code>{trace.toolName ?? trace.operation}</code>
+                        {trace.synthetic ? <span className="synthetic-pill synthetic-pill--small">Synthetic</span> : null}
+                      </span>
+                      <span className="trace-row__meta">
+                        {relativeTime(trace.timestamp)} · {trace.provider}
+                      </span>
+                      {trace.response.error ? (
+                        <span className="trace-row__error" title={trace.response.error}>
+                          {trace.response.error}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="trace-row__aside">
+                      <span>{formatDuration(trace.response.durationMs)}</span>
+                      <TraceStatusChip trace={trace} />
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          </section>
+
+          <section className="detail-panel" aria-label="Selected trace details">
+            {selected ? (
+              <>
+                <div className="detail-head">
+                  <div>
+                    <div className="detail-kicker">
+                      <span className="detail-stamp">
+                        {selected.synthetic ? 'SYNTHETIC DEMO TRACE' : 'LIVE REQUEST TRACE'}
+                      </span>
+                      <span className="detail-stamp__date">· {formatDateTime(selected.timestamp)}</span>
+                    </div>
+                    <h2>
+                      <code>{selected.operation}</code>
+                    </h2>
+                    <p className="detail-sub">
+                      {selected.provider} · {selected.connectionLabel}
+                    </p>
+                  </div>
+                  <div className="detail-actions">
+                    <Button appearance="secondary" icon={<Copy20Regular />} onClick={() => void copyTrace(selected)}>
+                      Copy JSON
+                    </Button>
+                    <Button appearance="secondary" icon={<ArrowDownload20Regular />} onClick={() => void exportTrace(selected)}>
+                      Export
+                    </Button>
+                    <Button appearance="subtle" icon={<Delete20Regular />} onClick={() => setDeleteOpen(true)}>
+                      Delete
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="detail-facts">
+                  <div className="detail-fact detail-fact--status">
+                    <span>Status</span>
+                    <TraceStatusChip trace={selected} />
+                  </div>
+                  <div className="detail-fact detail-fact--duration">
+                    <span>Client-observed duration</span>
+                    <strong>{formatDuration(selected.response.durationMs)}</strong>
+                  </div>
+                  <div className="detail-fact detail-fact--correlation">
+                    <span>Correlation ID</span>
+                    <code>{selected.correlationId}</code>
+                  </div>
+                  <div className="detail-fact detail-fact--policy">
+                    <span>Policy</span>
+                    <strong>
+                      {selected.policy
+                        ? `${selected.policy.access} · read-only ${selected.policy.readOnlyMode ? 'on' : 'off'} · ${selected.policy.approved ? 'approved once' : 'no write approval'}`
+                        : 'No policy snapshot recorded'}
+                    </strong>
+                  </div>
+                </div>
+
+                <section className="detail-section">
+                  <div className="detail-section__head">
+                    <h3>
+                      <SignalSpine className="signal-spine" />
+                      Timeline
+                    </h3>
+                    <span>Client-observed spans</span>
+                  </div>
+                  <TraceTimeline trace={selected} />
+                </section>
+
+                {selected.policy ? (
+                  <section className="detail-section">
+                    <div className="detail-section__head">
+                      <h3>Safety decision</h3>
+                      <span className="inline-icon">
+                        <ShieldCheckmark20Regular aria-hidden="true" /> Local policy snapshot
+                      </span>
+                    </div>
+                    <div className="policy-summary">
+                      <span className={`policy-chip policy-chip--${selected.policy.access}`}>{selected.policy.access}</span>
+                      <span>{selected.policy.readOnlyMode ? 'Read-only mode was on.' : 'Read-only mode was off.'}</span>
+                      <span>{selected.policy.approved ? 'The user approved this invocation once.' : 'No write approval was granted.'}</span>
+                    </div>
+                  </section>
+                ) : null}
+
+                <section className="detail-section">
+                  <div className="detail-section__head">
+                    <h3>Request</h3>
+                    <span>Redacted before storage</span>
+                  </div>
+                  <div className="detail-subfacts">
+                    {selected.request.endpoint ? <span>Endpoint <code>{selected.request.endpoint}</code></span> : null}
+                    {selected.request.command ? <span>Command <code>{selected.request.command}</code></span> : null}
+                  </div>
+                  <JsonView value={selected.request.arguments} label="Trace request arguments" maxChars={120_000} />
+                </section>
+
+                <section className="detail-section">
+                  <div className="detail-section__head">
+                    <h3>Response</h3>
+                    <span>Untrusted server data · credentials redacted</span>
+                  </div>
+                  {selected.response.error ? <div className="trace-error-box">{selected.response.error}</div> : null}
+                  {selected.response.omitted ? (
+                    <div className="callout callout--info">
+                      <span>
+                        Response body was not persisted because “Persist response bodies” was off for this call. Metadata
+                        and timing were still recorded.
+                      </span>
+                    </div>
+                  ) : null}
+                  {selected.response.result !== undefined ? (
+                    <JsonView value={selected.response.result} label="Trace response result" maxChars={200_000} />
+                  ) : !selected.response.omitted && !selected.response.error ? (
+                    <div className="pane-empty">No response body was recorded.</div>
+                  ) : null}
+                </section>
+              </>
+            ) : (
+              <div className="pane-empty pane-empty--roomy">
+                <strong>No trace selected</strong>
+                <p>Choose a trace from the list to inspect its timeline and sanitized payloads.</p>
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={clearOpen}
+        onOpenChange={setClearOpen}
+        title="Clear all local traces?"
+        description={`This permanently removes ${traces.length} trace${traces.length === 1 ? '' : 's'} from local storage. Saved requests, connection profiles and settings are not affected.`}
+        confirmLabel="Clear traces"
+        destructive
+        onConfirm={async () => {
+          await clearTraces();
+          setSelectedId(null);
+          addToast({ tone: 'success', title: 'Local traces cleared' });
+        }}
+      />
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Delete this trace?"
+        description="This removes the selected trace from local storage. It cannot be undone."
+        confirmLabel="Delete trace"
+        destructive
+        onConfirm={async () => {
+          if (!selected) return;
+          await deleteTrace(selected.id);
+          setSelectedId(null);
+          addToast({ tone: 'success', title: 'Trace deleted' });
+        }}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,662 @@
+/*
+ * Copilot Retrieval Inspector — Fluent 2 form-and-evidence split view.
+ *
+ * A request column on the left, a readable evidence ledger on the right. One
+ * bounded surface, hairline separation, Fluent controls and a dense, honest
+ * account of exactly what Microsoft Graph returned.
+ */
+
+.retrieval-page {
+  max-width: 1320px;
+}
+
+.retrieval-callout {
+  margin-bottom: 14px;
+}
+
+/* The live-result limits are an expandable disclosure. Desktop opens with the
+   full paragraph visible; at ≤600px the summary is a one-line caption until
+   the reader asks for the detail. The full text is always in the DOM. */
+.retrieval-limits {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.retrieval-limits__summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--r-sm);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  cursor: pointer;
+  list-style: none;
+}
+
+.retrieval-limits__summary::-webkit-details-marker {
+  display: none;
+}
+
+.retrieval-limits__summary svg {
+  flex: none;
+  margin-top: 0;
+}
+
+.retrieval-limits__summary > svg:first-child {
+  color: var(--accent);
+}
+
+.retrieval-limits__summary:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--accent));
+  outline-offset: 2px;
+}
+
+.retrieval-limits__chevron {
+  margin-left: auto;
+  color: var(--muted);
+  transition: transform var(--motion-fast) var(--ease-standard);
+}
+
+.retrieval-limits[open] .retrieval-limits__chevron {
+  transform: rotate(180deg);
+}
+
+.retrieval-limits__summary-short {
+  display: none;
+}
+
+.retrieval-limits__body {
+  padding: 0 14px 12px 38px;
+  overflow-wrap: anywhere;
+}
+
+.retrieval-limits__body code {
+  font-size: 12.5px;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.retrieval-layout {
+  display: grid;
+  grid-template-columns: minmax(380px, 0.82fr) minmax(0, 1.25fr);
+  align-items: stretch;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.retrieval-panel {
+  min-width: 0;
+  padding: 20px;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+}
+
+.retrieval-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-right: 1px solid var(--divider, var(--border-soft));
+}
+
+.retrieval-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 8px 12px;
+  margin-bottom: 0;
+}
+
+.retrieval-panel__head > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.retrieval-panel__head > .fui-Button,
+.retrieval-panel__head > div > .fui-Button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.retrieval-panel h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.retrieval-panel__lede {
+  max-width: 46ch;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.retrieval-mode,
+.retrieval-view-switch {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.retrieval-mode .fui-ToggleButton,
+.retrieval-view-switch .fui-ToggleButton {
+  min-height: 32px;
+  white-space: nowrap;
+}
+
+.retrieval-mode-help {
+  margin-top: -8px;
+}
+
+.retrieval-field {
+  margin: 0;
+  min-width: 0;
+}
+
+.retrieval-field .fui-Input,
+.retrieval-field .fui-Textarea,
+.retrieval-field .fui-Field {
+  width: 100%;
+}
+
+.retrieval-field .fui-Textarea textarea {
+  min-height: 82px;
+}
+
+.retrieval-field .native-select {
+  min-height: 32px;
+  font-size: 13.5px;
+}
+
+.retrieval-field--narrow {
+  min-width: 0;
+}
+
+.retrieval-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  align-items: start;
+  gap: 14px;
+}
+
+.retrieval-query-count--over {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.retrieval-optional {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 400;
+}
+
+.retrieval-run-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+
+.retrieval-run-row .fui-Button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.retrieval-last-run {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.retrieval-error-code {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.retrieval-error-details {
+  margin-top: 7px;
+}
+
+.retrieval-error-details summary {
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.retrieval-error-details pre {
+  margin: 6px 0 0;
+  padding: 9px 10px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-xs);
+  background: var(--code-bg);
+  color: var(--code-text);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Results ledger --------------------------------------------------------- */
+
+.retrieval-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  min-height: 440px;
+}
+
+.retrieval-result-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 10px;
+}
+
+.retrieval-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 360px;
+  padding: 72px 22px 28px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.retrieval-empty > svg {
+  width: 26px;
+  height: 26px;
+  margin-bottom: 2px;
+  color: var(--muted);
+}
+
+.retrieval-empty h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.retrieval-empty p {
+  max-width: 420px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.retrieval-empty--compact {
+  min-height: 220px;
+}
+
+.retrieval-result-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.retrieval-badge {
+  padding: 2px 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.retrieval-badge--synthetic {
+  border-color: var(--warning-line);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.retrieval-badge--live {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.retrieval-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-xs);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.retrieval-request-summary {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.retrieval-request-summary > div > span {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.retrieval-request-summary p {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.retrieval-request-summary dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--divider, var(--border-soft));
+}
+
+.retrieval-request-summary dl > div {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.retrieval-request-summary dt {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.retrieval-request-summary dd {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+/* Hits read as one evidence ledger, not a stack of cards. */
+.retrieval-hit {
+  margin: 0;
+  padding: 16px 0;
+  border: 0;
+  border-bottom: 1px solid var(--divider, var(--border-soft));
+  border-radius: 0;
+  background: transparent;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 160px;
+}
+
+.retrieval-hit__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.retrieval-hit__rank {
+  flex: none;
+  width: 22px;
+  padding-top: 1px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.75;
+}
+
+.retrieval-hit__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.retrieval-hit__title h3 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.006em;
+  overflow-wrap: anywhere;
+}
+
+.retrieval-hit__facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.retrieval-label {
+  padding: 0 5px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-xs);
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.retrieval-open {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.retrieval-open:hover {
+  text-decoration: underline;
+}
+
+.retrieval-open:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--accent));
+  outline-offset: 2px;
+}
+
+.retrieval-extracts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.retrieval-extract {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.retrieval-extract p {
+  max-width: 74ch;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.62;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.retrieval-score {
+  flex: none;
+  padding: 2px 6px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-xs);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.retrieval-score strong {
+  color: var(--text-soft);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.retrieval-score--missing {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.retrieval-hit__metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--divider, var(--border-soft));
+}
+
+.retrieval-hit__metadata > div {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.retrieval-hit__metadata dt {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.retrieval-hit__metadata dd {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.retrieval-hit__no-extract {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.retrieval-citation-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--divider, var(--border-soft));
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.58;
+}
+
+.retrieval-citation-note > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.retrieval-citation-note code {
+  font-size: 12.5px;
+}
+
+.retrieval-raw {
+  max-height: 70dvh;
+  overflow: auto;
+  border-radius: var(--r-sm);
+}
+
+.retrieval-raw::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.retrieval-raw::-webkit-scrollbar-thumb {
+  border: 3px solid var(--surface);
+  border-radius: var(--r-pill);
+  background: var(--border);
+}
+
+/* Retrieval form guidance follows the 14px UI base (labels and stamps stay
+   at the 11.5-12.5px metadata tier). */
+.retrieval-form .field-help {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.retrieval-form .field-help code {
+  font-size: 12.5px;
+}
+
+@media (max-width: 600px) {
+  .retrieval-limits__summary-long {
+    display: none;
+  }
+
+  .retrieval-limits__summary-short {
+    display: inline;
+    flex: 1;
+    min-width: 0;
+    font-size: 13.5px;
+  }
+
+  .retrieval-limits__body {
+    padding-left: 14px;
+  }
+}

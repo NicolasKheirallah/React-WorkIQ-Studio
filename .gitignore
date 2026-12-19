@@ -1,0 +1,45 @@
+# dependencies and builds
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+
+# Tauri / Rust
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+target/
+*.rs.bk
+
+# tests
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+
+# local data, logs and environment
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# local unlazy state
+.unlazy/
+.unlazy-hook-state.json
+.claude/settings.local.json
+.unslopovich/
+.agent-teams/
+
+# OS credential exports or enterprise data must never be committed
+*.pem
+*.key
+*.p12
+*.pfx
+tokens.json
+secrets.json
