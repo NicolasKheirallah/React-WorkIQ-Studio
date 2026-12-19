@@ -44,4 +44,13 @@ Branch `phase-1/trust-and-truth`. Nothing was pushed. No live tenant, Windows or
 
 ## Evidence
 
-Run on macOS: fast gate (77 Vitest), Rust gate (75 tests, 1 live probe ignored), end-to-end gate (19 Playwright), `pnpm audit` clean, `cargo audit` no vulnerabilities (four unmaintained-crate warnings). The native dialogs have only been tested through a fake; nobody has clicked them in the running app.
+Run on macOS: fast gate (77 Vitest), Rust gate (75 tests, 1 live probe ignored), end-to-end gate (19 Playwright), `pnpm audit` clean, `cargo audit` no vulnerabilities (four unmaintained-crate warnings). The automated tests reach the native dialogs only through a fake.
+
+Manual test on macOS, 19 December 2026, debug bundle against the local mock server and stdio fixture:
+
+- Read-only, write-call and local-command dialogs: declining and approving each behaved as intended. Declining the local command started no process. Quitting the app stopped the program and its child.
+- Return on the read-only dialog declines. The write and local-command dialogs use the same button setup; Return was not pressed on those two.
+- Fixed during the test: the dialogs had no parent window, so macOS showed them as detached alerts; and in the build with a "Cancel" button, a Return key press ended with read-only off.
+- Seen, not changed: a local server script under `~/Documents` waits on the macOS folder-access prompt and the connection stays on "Connecting..." until it times out; the "not started" message sits below the visible part of the connection dialog; the trust checkbox stays ticked after the command is edited.
+
+Windows and Linux dialogs have not been run.

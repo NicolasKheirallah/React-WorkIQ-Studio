@@ -23,7 +23,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use storage::{DocumentStore, StoredDocument};
 use tauri::{AppHandle, Manager, RunEvent, State};
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult};
 
 /// Native dialogs. The webview is granted no dialog capability, so it cannot open or answer them.
 struct NativeConsent(AppHandle);
@@ -31,15 +31,25 @@ struct NativeConsent(AppHandle);
 impl Consent for NativeConsent {
     async fn ask(&self, prompt: Prompt) -> bool {
         let (answer, answered) = tokio::sync::oneshot::channel();
-        self.0
+        let confirm = prompt.confirm.to_string();
+        // The refusal is listed first so that a stray Return presses it. It must not be titled
+        // "Cancel": macOS gives that title the Escape key, which leaves Return without a safe default.
+        let mut dialog = self
+            .0
             .dialog()
             .message(prompt.message)
             .title(prompt.title)
             .kind(MessageDialogKind::Warning)
-            .buttons(MessageDialogButtons::OkCancelCustom(prompt.confirm.into(), "Cancel".into()))
-            .show(move |confirmed| {
-                let _ = answer.send(confirmed);
-            });
+            .buttons(MessageDialogButtons::OkCancelCustom("Don't allow".into(), confirm.clone()));
+        // Without a parent, macOS shows a detached system alert that does not look like this app's.
+        if let Some(window) = self.0.get_webview_window("main") {
+            dialog = dialog.parent(&window);
+        }
+        // Only the approval button approves; closing the dialog any other way declines.
+        dialog.show_with_result(move |result| {
+            let approved = matches!(result, MessageDialogResult::Custom(label) if label == confirm);
+            let _ = answer.send(approved);
+        });
         answered.await.unwrap_or(false)
     }
 }
