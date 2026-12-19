@@ -11,7 +11,8 @@ import {
   Search20Regular,
   Warning20Regular,
 } from '@fluentui/react-icons';
-import { newId, redactValue } from '@workiq-studio/core';
+import { newId, redactValue, sanitizeForExport } from '@workiq-studio/core';
+import { maskedSummary } from '@/lib/export-summary';
 import { useAppStore } from '@/app/store';
 import { useLibraryStore } from '@/app/library-store';
 import { navigate } from '@/app/routes';
@@ -73,17 +74,15 @@ export function CollectionsPage() {
     );
   }, [query, requests]);
 
-  const sanitizeCollection = (items: SavedRequest[]) =>
-    items.map((request) => redactValue(request, { redactEmails }));
-
   const exportAll = () => {
     if (requests.length === 0) return;
+    const { value: sanitized, masked } = sanitizeForExport(requests, { redactEmails });
     const document = {
       schemaVersion: 1,
       kind: 'workiq-studio-collection',
       exportedAt: new Date().toISOString(),
       note: 'Sanitized export. OAuth tokens, refresh tokens and credential-shaped fields are never included.',
-      requests: sanitizeCollection(requests),
+      requests: sanitized,
     };
     downloadText(
       `workiq-studio-collections-${new Date().toISOString().slice(0, 10)}.json`,
@@ -92,12 +91,12 @@ export function CollectionsPage() {
     addToast({
       tone: 'success',
       title: 'Sanitized collection exported',
-      body: `${requests.length} saved request${requests.length === 1 ? '' : 's'} written as JSON with credentials redacted.`,
+      body: `${requests.length} saved request${requests.length === 1 ? '' : 's'} written as JSON. ${maskedSummary(masked)}`,
     });
   };
 
   const copyRequest = async (request: SavedRequest) => {
-    const ok = await copyText(JSON.stringify(redactValue(request, { redactEmails }), null, 2));
+    const ok = await copyText(JSON.stringify(sanitizeForExport(request, { redactEmails }).value, null, 2));
     addToast(
       ok
         ? { tone: 'success', title: 'Saved request copied' }

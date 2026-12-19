@@ -8,7 +8,8 @@ import {
   Search20Regular,
   ShieldCheckmark20Regular,
 } from '@fluentui/react-icons';
-import { redactValue, slugify } from '@workiq-studio/core';
+import { slugify, sanitizeForExport } from '@workiq-studio/core';
+import { maskedSummary } from '@/lib/export-summary';
 import { useAppStore } from '@/app/store';
 import { useLibraryStore } from '@/app/library-store';
 import { navigate } from '@/app/routes';
@@ -80,14 +81,14 @@ export function TracesPage() {
   const syntheticCount = traces.filter((trace) => trace.synthetic).length;
 
   const exportTrace = async (trace: TraceRecord) => {
-    const sanitized = redactValue(trace, { redactEmails });
-    const text = JSON.stringify(sanitized, null, 2);
+    const { value, masked } = sanitizeForExport(trace, { redactEmails });
+    const text = JSON.stringify(value, null, 2);
     downloadText(`workiq-trace-${slugify(trace.toolName ?? trace.operation)}-${trace.id.slice(-6)}.json`, text);
-    addToast({ tone: 'success', title: 'Trace exported', body: 'The JSON export is redacted; no tokens or credentials are included.' });
+    addToast({ tone: 'success', title: 'Trace exported', body: maskedSummary(masked) });
   };
 
   const copyTrace = async (trace: TraceRecord) => {
-    const ok = await copyText(JSON.stringify(redactValue(trace, { redactEmails }), null, 2));
+    const ok = await copyText(JSON.stringify(sanitizeForExport(trace, { redactEmails }).value, null, 2));
     addToast(
       ok
         ? { tone: 'success', title: 'Trace JSON copied' }

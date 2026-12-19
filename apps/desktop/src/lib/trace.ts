@@ -96,7 +96,7 @@ export function createTraceRecord(input: CreateTraceInput): TraceRecord {
     request: {
       arguments: redactValue(input.requestArguments, redactionOptions),
       ...(input.endpoint ? { endpoint: redactText(input.endpoint, redactionOptions) } : {}),
-      ...(input.command ? { command: input.command } : {}),
+      ...(input.command ? { command: redactText(input.command, redactionOptions) } : {}),
     },
     ...(input.policy ? { policy: input.policy } : {}),
     response,

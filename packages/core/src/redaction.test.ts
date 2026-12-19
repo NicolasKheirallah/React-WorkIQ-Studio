@@ -6,6 +6,7 @@ import {
   redactHeaders,
   redactText,
   redactValue,
+  sanitizeForExport,
 } from './redaction';
 
 describe('redaction', () => {
@@ -85,5 +86,39 @@ describe('redaction', () => {
   it('detects credential shapes in raw data', () => {
     expect(containsCredentialShape({ nested: { client_secret: 'abc' } })).toBe(true);
     expect(containsCredentialShape({ tokenCount: 6, text: 'hello' })).toBe(false);
+  });
+
+  it('masks secrets recognisable by format, keeping the surrounding text', () => {
+    // Assembled at run time so that secret scanners do not flag the test itself.
+    const secrets = [
+      `ghp_${'a1B2'.repeat(9)}`,
+      `sk-${'x9Y8'.repeat(8)}`,
+      `AKIA${'ABCD1234'.repeat(2)}`,
+      `0.A${'Qz7_'.repeat(20)}`,
+      `abc8Q~${'d4E5'.repeat(9)}`,
+    ];
+    for (const secret of secrets) {
+      expect(redactText(`before ${secret} after`)).toBe(`before ${REDACTED} after`);
+    }
+    expect(redactText('AccountName=demo;AccountKey=abc123==;Region=x')).toBe(
+      `AccountName=demo;AccountKey=${REDACTED};Region=x`,
+    );
+    expect(redactText('server --api-key hunter2 --verbose')).toBe(`server --api-key ${REDACTED} --verbose`);
+  });
+
+  it('masks unexplained random values in exports but keeps identifiers and ordinary text', () => {
+    const opaque = 'Zk3pQ9vLm2XcT7bN4wRy8HsJ1dFg6AaUe5iOqPzKx0V';
+    const input = {
+      note: `value ${opaque}`,
+      driveItemId: opaque,
+      webUrl: `https://contoso.example/items/${opaque}`,
+      summary: 'A perfectly ordinary sentence about the launch plan for next quarter.',
+      correlation: '3f2b8c1a-9d4e-4b7a-a1c2-5e6f7a8b9c0d',
+    };
+    expect(redactValue(input)).toEqual(input);
+
+    const { value, masked } = sanitizeForExport(input);
+    expect(value).toEqual({ ...input, note: `value ${REDACTED}` });
+    expect(masked).toBe(1);
   });
 });
