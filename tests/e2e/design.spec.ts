@@ -116,3 +116,27 @@ test('capability status filtering and local density preference are discoverable 
   await page.getByRole('button', { name: 'Comfortable', exact: true }).click();
   await expect(page.locator('.app-shell')).toHaveAttribute('data-density', 'comfortable');
 });
+
+test('left menu collapses to icons, by button and shortcut, and remembers it', async ({ page }) => {
+  await page.setViewportSize({ width: 1500, height: 900 });
+  await openPlayground(page);
+  const sidebar = page.locator('.sidebar');
+  const width = async () => (await sidebar.boundingBox())!.width;
+  expect(await width()).toBeGreaterThan(150);
+
+  await page.getByRole('button', { name: 'Collapse menu' }).click();
+  await expect.poll(width).toBeLessThan(80);
+  await expect(page.getByRole('link', { name: /Trace Inspector/ })).toBeVisible();
+  await page.reload();
+  await expect.poll(width).toBeLessThan(80);
+
+  await page.keyboard.press('Control+b');
+  await expect.poll(width).toBeGreaterThan(150);
+
+  // Below 1440px the rail is the default, and it can still be opened on request.
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.getByRole('button', { name: 'Collapse menu' }).click();
+  await page.getByRole('button', { name: 'Expand menu' }).click();
+  await expect.poll(width).toBeGreaterThan(150);
+  await expectNoAxeViolations(page, 'expanded menu at 1200px');
+});

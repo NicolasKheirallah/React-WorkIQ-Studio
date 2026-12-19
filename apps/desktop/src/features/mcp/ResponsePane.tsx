@@ -19,6 +19,7 @@ import {
   extractRetrievalResults,
   type RetrievalResultView,
 } from '@/lib/mcp-result';
+import { supportSummary, type Failure } from '@/lib/tool-error';
 import { copyText } from '@/lib/download';
 import { useAppStore } from '@/app/store';
 import { formatDuration, truncateMiddle } from '@/lib/format';
@@ -109,6 +110,21 @@ export function ResponsePane({
     );
   };
 
+  const copyForSupport = async (failure: Failure) => {
+    const ok = await copyText(
+      supportSummary(failure, {
+        toolName: outcome?.toolName ?? toolName ?? 'unknown',
+        timestamp: outcome?.trace?.timestamp,
+        studioCorrelationId: outcome?.trace?.correlationId,
+      }),
+    );
+    addToast(
+      ok
+        ? { tone: 'success', title: 'Copied for support', body: 'Identifiers and outcome only.' }
+        : { tone: 'error', title: 'Clipboard unavailable', body: 'Could not copy from this window.' },
+    );
+  };
+
   const status = outcome ? statusCopy(outcome.status) : null;
 
   return (
@@ -196,6 +212,9 @@ export function ResponsePane({
             <p className="response-error-message">
               {outcome.error ?? 'An unknown error occurred.'}
             </p>
+            {outcome.failure ? (
+              <FailureDetails failure={outcome.failure} onCopy={copyForSupport} />
+            ) : null}
             {outcome.trace ? (
               <p className="response-error-note">
                 The failed attempt was recorded in Trace Inspector. Nothing was retried
@@ -230,6 +249,9 @@ export function ResponsePane({
                     This is a tool-level error result, not a transport failure. Work IQ Studio
                     displays it unchanged (with secrets redacted) and did not retry the call.
                   </p>
+                  {outcome.failure ? (
+                    <FailureDetails failure={outcome.failure} onCopy={copyForSupport} />
+                  ) : null}
                 </div>
               </div>
             ) : null}
@@ -248,6 +270,29 @@ export function ResponsePane({
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+function FailureDetails({
+  failure,
+  onCopy,
+}: {
+  failure: Failure;
+  onCopy: (failure: Failure) => Promise<void>;
+}) {
+  return (
+    <div className="failure-details">
+      <strong>{failure.label}</strong>
+      <p>{failure.advice}</p>
+      {failure.correlationIds.map((id) => (
+        <p key={id.name}>
+          {id.name}: <code>{id.value}</code>
+        </p>
+      ))}
+      <Button size="small" icon={<Copy20Regular />} onClick={() => void onCopy(failure)}>
+        Copy for support
+      </Button>
     </div>
   );
 }

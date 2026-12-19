@@ -5,6 +5,7 @@ import { useAppStore } from '@/app/store';
 import { useLibraryStore } from '@/app/library-store';
 import { ROUTE_META, useRoute } from '@/app/routes';
 import { CommandPalette, Sidebar, ToastStack, Topbar } from '@/components/Chrome';
+import { useSidebar } from '@/components/useSidebar';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { McpPlayground } from '@/features/mcp/McpPlayground';
 import { darkTheme, lightTheme, resolveTheme } from '@/theme';
@@ -76,6 +77,7 @@ export default function App() {
     () => typeof window !== 'undefined' && window.matchMedia(DARK_MEDIA).matches,
   );
   const [commandOpen, setCommandOpen] = useState(false);
+  const { collapsed, toggle } = useSidebar();
 
   useEffect(() => {
     void useLibraryStore.getState().hydrate();
@@ -102,11 +104,14 @@ export default function App() {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         setCommandOpen(true);
+      } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'b') {
+        event.preventDefault();
+        toggle();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [toggle]);
 
   const skipToWorkspace = (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
@@ -122,7 +127,7 @@ export default function App() {
       theme={actualTheme === 'dark' ? darkTheme : lightTheme}
       style={{ height: '100%' }}
     >
-      <div className="app-shell" data-theme={actualTheme} data-density={density}>
+      <div className={`app-shell${collapsed ? ' app-shell--rail' : ''}`} data-theme={actualTheme} data-density={density}>
         <button type="button" className="skip-link" onClick={skipToWorkspace}>
           Skip to workspace
         </button>

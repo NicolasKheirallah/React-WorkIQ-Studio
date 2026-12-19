@@ -1,5 +1,6 @@
 import type { McpConnectResult, McpServerInfo, McpTool } from '@/lib/ipc-types';
 import type { TraceRecord } from '@/lib/trace';
+import type { Failure } from '@/lib/tool-error';
 
 export type ConnectionKind = 'demo' | 'http' | 'stdio';
 
@@ -57,6 +58,8 @@ export interface McpOutcome {
   toolName: string;
   result?: Record<string, unknown>;
   error?: string;
+  /** Which layer failed and what to do about it; set whenever the call did not succeed. */
+  failure?: Failure;
   trace: TraceRecord | null;
   durationMs: number;
 }

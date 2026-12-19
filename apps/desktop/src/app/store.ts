@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { Environment } from '@/lib/variables';
 import { newId } from '@workiq-studio/core';
 import { defaultScopes } from '@/lib/scopes';
 import type { ThemePreference } from '@/theme';
@@ -38,6 +39,9 @@ export interface AppSettings {
   /** Left menu as an icon rail; null lets the window width decide. */
   sidebarCollapsed: boolean | null;
   lastMcpTransport: McpTransportConfig;
+  environments: Environment[];
+  activeEnvironmentId: string | null;
+  checklistDismissed: boolean;
 }
 
 export type ToastTone = 'info' | 'success' | 'warning' | 'error';
@@ -60,7 +64,17 @@ export const DEFAULT_SETTINGS: AppSettings = {
   layoutEpoch: 0,
   sidebarCollapsed: null,
   lastMcpTransport: { kind: 'demo', label: 'Offline demo' },
+  environments: [],
+  activeEnvironmentId: null,
+  checklistDismissed: false,
 };
+
+/** Values for `{{name}}` placeholders; empty when no environment is active. */
+export function activeVariables(settings: AppSettings): Record<string, string> {
+  return (
+    settings.environments.find((entry) => entry.id === settings.activeEnvironmentId)?.variables ?? {}
+  );
+}
 
 interface AppState {
   profiles: ConnectionProfile[];

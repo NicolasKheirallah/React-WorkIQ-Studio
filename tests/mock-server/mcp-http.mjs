@@ -24,6 +24,7 @@ export const TOOLS = [
   tool('get_throttled', 'Fails with HTTP 429 and Retry-After.'),
   tool('get_forbidden', 'Fails with HTTP 403 insufficient_scope.'),
   tool('get_failed', 'Succeeds over HTTP with a result marked isError.'),
+  tool('get_downstream_throttled', 'Reports a downstream 429 inside a successful HTTP response.'),
   tool('get_slow', 'Replies after 30 seconds, for cancellation and timeouts.'),
   tool('create_item', 'Write-like: needs read-only mode off and an approval.', false),
 ];
@@ -62,6 +63,19 @@ function callTool(response, id, params) {
     case 'get_failed':
       return reply(response, id, {
         content: [{ type: 'text', text: 'synthetic tool failure' }],
+        isError: true,
+      });
+    // A made-up body: the real service publishes no schema for this.
+    case 'get_downstream_throttled':
+      return reply(response, id, {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify({
+              error: { status: 429, retryAfter: 30, requestId: 'synthetic-request-0001' },
+            }),
+          },
+        ],
         isError: true,
       });
     case 'get_slow': {

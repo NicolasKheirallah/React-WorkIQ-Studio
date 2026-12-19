@@ -1081,6 +1081,112 @@
   white-space: nowrap;
 }
 
+.first-run {
+  flex: none;
+  margin: 8px 24px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.first-run ol {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.first-run li span + * {
+  margin-left: 8px;
+}
+
+.env-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 8px;
+}
+
+.env-row .native-select {
+  width: auto;
+  min-width: 240px;
+}
+
+.env-problem {
+  margin: 0;
+  color: var(--danger);
+  font-size: 14px;
+}
+
+.check-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.check-table th,
+.check-table td {
+  padding: 6px 8px 6px 0;
+  border-bottom: 1px solid var(--border-soft);
+  text-align: left;
+}
+
+.check-actions {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.check-run {
+  display: flex;
+  gap: 8px;
+}
+
+.check-run > :first-child {
+  flex: 1;
+}
+
+.check-steps {
+  display: grid;
+  gap: 8px;
+  padding-left: 18px;
+}
+
+.check-steps span {
+  display: block;
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.check-steps li[data-state='failed'] strong {
+  color: var(--danger);
+}
+
+.failure-details {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  color: var(--text);
+}
+
+.failure-details p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.response-state .failure-details {
+  justify-items: center;
+}
+
 .tool-error-banner {
   display: flex;
   align-items: flex-start;

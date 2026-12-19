@@ -15,16 +15,19 @@ import {
   newId,
   redactValue,
   validateJsonSchema,
+  type ValidationResult,
 } from '@workiq-studio/core';
 import type { JsonSchema } from '@workiq-studio/core';
-import { useAppStore } from '@/app/store';
+import { activeVariables, useAppStore } from '@/app/store';
 import { useLibraryStore } from '@/app/library-store';
 import { navigate, useRoute } from '@/app/routes';
 import { desktop, toApiError } from '@/lib/ipc';
-import type { McpTool, ToolWithPolicy } from '@/lib/ipc-types';
+import type { ApiErrorShape, McpTool, ToolWithPolicy } from '@/lib/ipc-types';
 import { DEMO_CONNECT_INFO, DEMO_SAMPLES, DEMO_TOOLS, invokeDemoTool } from '@/lib/demo';
 import { createTraceRecord, traceSpan, roundMs } from '@/lib/trace';
 import { toolResultIsError, toolResultSummary } from '@/lib/mcp-result';
+import { classifyCallError, classifyToolError } from '@/lib/tool-error';
+import { resolveVariables } from '@/lib/variables';
 import { formatDuration } from '@/lib/format';
 import { TraceTimeline } from '@/components/TraceTimeline';
 import { SignalSpine } from '@/components/SignalSpine';
@@ -35,6 +38,7 @@ import { ResponsePane } from './ResponsePane';
 import { ApprovalDialog } from './ApprovalDialog';
 import { SaveRequestDialog } from './SaveRequestDialog';
 import type { ActiveConnection, McpOutcome } from './mcp-types';
+import { FirstRunChecklist } from './FirstRunChecklist';
 
 function withPolicy(tool: McpTool): ToolWithPolicy {
   const policy = classifyTool({
@@ -211,13 +215,22 @@ export function McpPlayground() {
   }, [routeLocation, connection, savedRequests, appliedFocusId, addToast]);
 
   const parsedState = useMemo(() => parseArguments(argsText), [argsText]);
-  const validation = useMemo(
-    () =>
-      selectedTool && parsedState.args
-        ? validateJsonSchema(selectedTool.inputSchema, parsedState.args)
-        : null,
-    [selectedTool, parsedState.args],
+  const variables = activeVariables(settings);
+  const resolved = useMemo(
+    () => resolveVariables(parsedState.args, variables),
+    [parsedState.args, variables],
   );
+  // What is checked, approved and sent is the resolved form; a saved request keeps the placeholders.
+  const validation = useMemo((): ValidationResult | null => {
+    if (!selectedTool || !resolved.value) return null;
+    const result = validateJsonSchema(selectedTool.inputSchema, resolved.value);
+    if (resolved.missing.length === 0) return result;
+    const unknown = resolved.missing.map((name) => ({
+      path: '$',
+      message: `No value for {{${name}}} in the active environment.`,
+    }));
+    return { ...result, valid: false, errors: [...unknown, ...result.errors] };
+  }, [selectedTool, resolved]);
 
   const updateArgsText = (next: string) => {
     setArgsText(next);
@@ -295,7 +308,18 @@ export function McpPlayground() {
       });
       return;
     }
-    const schemaArgs = reparsed.args;
+    const { value: schemaArgs, missing } = resolveVariables(
+      reparsed.args,
+      activeVariables(settingsNow),
+    );
+    if (missing.length > 0) {
+      addToast({
+        tone: 'error',
+        title: 'A variable has no value',
+        body: `Set ${missing.join(', ')} in the active environment, in Settings.`,
+      });
+      return;
+    }
     const revalidation = validateJsonSchema(selectedTool.inputSchema as JsonSchema, schemaArgs);
     const validationEnd = performance.now();
     if (!revalidation.valid) {
@@ -354,6 +378,7 @@ export function McpPlayground() {
     let cancelled = false;
     // The backend asks for its own confirmation, so a click in this UI alone is not an approval.
     let refused = false;
+    let callError: ApiErrorShape | undefined;
 
     try {
       if (activeConnection.kind === 'demo') {
@@ -380,6 +405,7 @@ export function McpPlayground() {
       }
     } catch (caught) {
       const apiError = toApiError(caught);
+      callError = apiError;
       if (
         abortController.signal.aborted ||
         apiError.code === 'cancelled' ||
@@ -463,6 +489,15 @@ export function McpPlayground() {
       toolName: activeTool.name,
       ...(redactedResult ? { result: redactedResult } : {}),
       ...(errorMessage ? { error: errorMessage } : {}),
+      ...(responseStatus === 'tool_error'
+        ? { failure: classifyToolError(redactedResult) }
+        : responseStatus === 'error'
+          ? {
+              failure: classifyCallError(
+                callError ?? { code: 'no_result', message: errorMessage ?? '' },
+              ),
+            }
+          : {}),
       trace,
       durationMs,
     };
@@ -617,6 +652,11 @@ export function McpPlayground() {
           ) : null}
         </div>
       ) : null}
+
+      <FirstRunChecklist
+        connected={connection !== null && connection.kind !== 'demo'}
+        onConnect={openConnectionDialog}
+      />
 
       {idle ? (
         <div className="mcp-idle">
@@ -783,7 +823,7 @@ export function McpPlayground() {
         open={approvalOpen}
         onOpenChange={setApprovalOpen}
         tool={selectedTool}
-        args={parsedState.args}
+        args={resolved.value}
         live={connection !== null && connection.kind !== 'demo'}
         onApprove={() => {
           setApprovalOpen(false);

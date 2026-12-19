@@ -19,7 +19,8 @@ import {
   CloudArrowUp20Regular,
   Desktop20Regular,
 } from '@fluentui/react-icons';
-import { useAppStore, type McpTransportConfig } from '@/app/store';
+import { activeVariables, useAppStore, type McpTransportConfig } from '@/app/store';
+import { resolveVariables } from '@/lib/variables';
 import { useDialogFocusReturn } from '@/components/useDialogFocusReturn';
 import { desktop, isTauriRuntime, toApiError } from '@/lib/ipc';
 import type { McpConnectResult } from '@/lib/ipc-types';
@@ -31,8 +32,7 @@ import {
   type ActiveConnection,
   type ConnectionKind,
 } from './mcp-types';
-
-const WORKIQ_MCP_ENDPOINT = 'https://workiq.svc.cloud.microsoft/mcp';
+import { WORKIQ_MCP_ENDPOINT } from '@/lib/connection-test';
 
 function formatArgs(args: string[] | undefined): string {
   return (args ?? [])
@@ -160,7 +160,8 @@ export function ConnectionDialog({
   const selectedProfile = profiles.find((profile) => profile.id === profileId);
   const isWorkIqEndpoint = (() => {
     try {
-      return new URL(endpoint).hostname.toLowerCase() === 'workiq.svc.cloud.microsoft';
+      const { value } = resolveVariables(endpoint, activeVariables(useAppStore.getState().settings));
+      return new URL(value).hostname.toLowerCase() === 'workiq.svc.cloud.microsoft';
     } catch {
       return false;
     }
@@ -175,7 +176,15 @@ export function ConnectionDialog({
   };
 
   const connectHttp = async () => {
-    const transportLabel = endpoint.trim();
+    const template = endpoint.trim();
+    const { value: transportLabel, missing } = resolveVariables(
+      template,
+      activeVariables(useAppStore.getState().settings),
+    );
+    if (missing.length > 0) {
+      setError(`Set ${missing.join(', ')} in the active environment, in Settings.`);
+      return;
+    }
     let parsed: URL;
     try {
       parsed = new URL(transportLabel);
@@ -253,7 +262,7 @@ export function ConnectionDialog({
       });
       setLastTransport({
         kind: 'http',
-        endpoint: transportLabel,
+        endpoint: template,
         profileId: selectedProfile?.id,
         label: connection.label,
       });

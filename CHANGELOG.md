@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Phase 2, connect and reproduce — 2026-12-20
+- **Tool errors:** failed and `isError` results are classified (throttled, forbidden, sign-in, protocol, no response, not sent) with advice, correlation IDs when the response labels them, and **Copy for support**.
+- **Connections:** a permissions table compares requested with granted scopes and offers an admin consent link. **Test connection** (desktop) reports profile, sign-in and server steps; the sample read call runs only when asked.
+- **Environments:** `{{name}}` variables in Settings fill tool arguments and MCP endpoints just before sending. Saved requests keep the placeholder; secret-shaped values are refused.
+- **First run:** a checklist on the MCP Playground, ticked from observed traces and saved profiles.
+- **Not verified:** the connection test and variable endpoints have not been run in the desktop app or against a tenant.
+
 ### Copilot Retrieval Inspector depth — 2026-12-20
 - **Comparison and Graph `$batch`:** add a second query with its own data source, KQL filter and connector IDs; run both in one desktop Graph `$batch` through `copilot_retrieval_batch_run`. Rust validates 1–20 subrequests, requires the union of their scopes, preserves per-item HTTP status/request ID and exposes no bearer token. The UI compares hits by normalized `webUrl` (title/extract fallback) with rank, best cosine similarity, rank movement and score deltas; shared / only-A / only-B counts; mocked-IPC and offline Playwright coverage.
 - **Graph beta preview:** opt-in `Graph beta (preview)` sends beta retrieval requests. `includeThumbnails` adds safe PNG/JPEG/WebP/GIF thumbnails and extract page numbers; the parser accepts documented `mediaType` or example `mimeType`, caps thumbnail count/size and omits unsafe payloads with a warning. The synthetic beta demo returns labelled synthetic PNG thumbnails and page numbers. Beta remains preview and live-unverified.

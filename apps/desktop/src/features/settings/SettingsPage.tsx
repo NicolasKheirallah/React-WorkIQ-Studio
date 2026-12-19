@@ -20,6 +20,7 @@ import { useAppStore } from '@/app/store';
 import { useLibraryStore } from '@/app/library-store';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import type { ThemePreference } from '@/theme';
+import { EnvironmentsSection } from './EnvironmentsSection';
 
 const THEMES: Array<{ id: ThemePreference; label: string; description: string }> = [
   {
@@ -38,6 +39,7 @@ const THEMES: Array<{ id: ThemePreference; label: string; description: string }>
 const SETTINGS_SECTIONS = [
   { id: 'appearance', label: 'Appearance' },
   { id: 'safety', label: 'Execution safety' },
+  { id: 'environments', label: 'Environments' },
   { id: 'data', label: 'Local data' },
   { id: 'keyboard', label: 'Keyboard' },
   { id: 'about', label: 'About' },
@@ -323,6 +325,8 @@ export function SettingsPage() {
                 </span>
               </div>
             </section>
+
+            <EnvironmentsSection />
 
             <section className="settings-section" id="data">
               <div className="settings-section__head">

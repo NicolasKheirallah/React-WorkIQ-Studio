@@ -26,6 +26,7 @@ import {
 import { desktop, isTauriRuntime, openExternalUrl, toApiError } from '@/lib/ipc';
 import type { AuthRequest, AuthStatus, CliDetection } from '@/lib/ipc-types';
 import { expiryLabel, formatDateTime } from '@/lib/format';
+import { ConnectionChecks } from './ConnectionChecks';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const AUTH_STATE_LABEL: Record<AuthStatus['state'], string> = {
@@ -659,6 +660,8 @@ export function ConnectionsPage() {
                       </>
                     ) : null}
                   </div>
+
+                  <ConnectionChecks key={selected.id} profile={selected} status={selectedStatus} />
 
                   <section className="detail-section">
                     <div className="detail-section__head">
