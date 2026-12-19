@@ -37,7 +37,7 @@ This project does **not** currently operate a bug bounty or paid disclosure prog
 - Pattern-based redaction missing an opaque secret in an unexpectedly named custom field — known limitation; report a concrete bypass shape and we can add a rule/test.
 - Same-user local processes reading the SQLite database or same-origin scripts accessing browser-preview localStorage (no at-rest encryption in alpha).
 - The trusted stdio child process doing anything the operating system lets it do; only launch commands you trust.
-- Missing production hardening already documented in [QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md), [THREAT_MODEL.md](docs/THREAT_MODEL.md) and [API_LIMITATIONS.md](docs/research/API_LIMITATIONS.md), such as no code signing, no independent audit, no CAE/claims challenges and no live tenant testing.
+- Missing production hardening documented in [THREAT_MODEL.md](docs/THREAT_MODEL.md) and [API_LIMITATIONS.md](docs/research/API_LIMITATIONS.md), such as no code signing, no independent audit, no CAE/claims challenges and no live tenant testing.
 - Vulnerabilities in Microsoft's cloud services, Entra, Work IQ or tenant configuration; report to Microsoft.
 
 ## Safe research
@@ -48,5 +48,4 @@ Test only against your own systems or synthetic fixtures. Do not access other te
 
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) — assets, trust boundaries, threats T1–T16 and residual risks.
 - [docs/research/AUTHENTICATION.md](docs/research/AUTHENTICATION.md) — Entra PKCE, scopes, token boundary.
-- [docs/QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md) — what was actually tested and what wasn't.
-- [GATES.md](GATES.md) — G5 live-tenant verification explicitly abandoned.
+- [DEVELOPMENT.md](DEVELOPMENT.md) — build, test and validation commands and known limits.

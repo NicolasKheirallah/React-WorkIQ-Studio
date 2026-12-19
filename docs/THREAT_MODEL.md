@@ -60,8 +60,8 @@
 
 ## 6. Verification evidence
 
-- Core redaction/policy/schema/evaluation tests (50 total).
+- Core redaction, policy, schema and evaluation unit tests.
 - Rust auth tests: PKCE/state/nonce, tenant validation, callback checks, mocked token flows; policy and storage tests.
 - Rust in-process HTTP mock tests + Node stdio fixtures (not live).
 - Playwright: default read-only write block, approval required per call, unclassified `ask` despite annotation, no auto-retry on tool error, cancellation, redacted saved-request export, plus axe scans.
-- See [QUALITY_SCORECARD.md](QUALITY_SCORECARD.md); no independent security review has occurred.
+- No independent security review has occurred.

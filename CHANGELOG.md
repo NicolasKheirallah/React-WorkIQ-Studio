@@ -4,35 +4,37 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Repository cleanup — 2026-12-19
+- Removed internal scorecards, gate ledgers, audit reviews, planning/product-strategy records and phase reports from the public repository.
+- Removed temporary tool state, design sketches, generated test/build output and user-specific tenant details from docs. Kept product documentation, research, ADRs, screenshots and automated checks.
+
 ### Phase 1, trust and truth — 2026-12-19
 - **Security:** read-only mode and write approval are decided in Rust with native confirmation dialogs; local commands are confirmed, get an allow-listed environment and are stopped with their children; a profile's token is sent only to the API it was issued for. Redaction recognises more secret formats and exports report how many values were masked.
 - **Changed:** read-only is on at every launch. Third-party and loopback MCP servers no longer receive a profile token. Local servers no longer inherit the whole environment.
 - **Added:** database migrations with backup, quarantine of unreadable records, optional trace retention, copy diagnostics, a mock MCP server with fault injection, dependency audits and an SBOM in CI.
 - **Removed:** release sourcemaps, demo test hooks from release builds, mobile icons.
-- Details and what remains: [Phase 1 report](docs/reports/phase-1-trust-and-truth.md).
 
 ### Added — 2026-12-19
 - **Copilot Retrieval Inspector** (`#/retrieval`, sidebar, command palette): offline synthetic demo by default; desktop path to Microsoft Graph v1.0 `POST /copilot/retrieval` via Tauri command `copilot_retrieval_run`; query/data source (SharePoint, OneDrive for Business, externalItem)/max results/resource metadata/KQL filter/connector ID fields; defensive hit rendering (extracts, cosine similarity or absent score, object-shaped sensitivity label displayName, requested metadata, webUrl open); shape warnings; Raw JSON and Copy JSON. Results stay in page state and are not written to Trace Inspector.
 - **Rust Graph client** (`src/graph.rs`): fixed endpoint, all-required Graph scope check (`access_token_requiring_all`), local validation bounds, connector configuration shape, 30 s timeout, 16 MB success/64 KB error caps, no redirects/retries, typed 401/403/429/5xx mapping, token never returned. Mock-tested; a later live probe returned a 403 licensing response (see below).
-- **ADR-0006**, Retrieval Inspector section in UX spec/FEATURES/ARCHITECTURE and a Phase 4 report. New screenshot `docs/images/retrieval-inspector.png`.
-- Tests at the Retrieval addition: 8 Vitest retrieval-helper tests, 5 Rust Graph client tests + one all-required auth test, 3 Playwright Retrieval tests + 2 axe contexts. Final totals for the 0.1 alpha tree after Phase 1 and cleanup: **80 Vitest, 75 Rust (+1 ignored live probe), 19 Playwright**.
+- **ADR-0006**, Retrieval Inspector section in UX spec/FEATURES/ARCHITECTURE. New screenshot `docs/images/retrieval-inspector.png`.
 - **MCP Playground layout (2026-12-19, latest):** three columns (tool index, one scrolling column with request then response, timeline margin) replace the three-pane-plus-bottom-timeline split. Optional arguments fold behind a disclosure that shows how many are set; the tool index shows names and only non-read badges; the result scrolls into view on run. Saved sizes of the old split are ignored.
 - **First-party Fluent look (2026-12-19, latest):** reverted the petrol palette to the stock Fluent 2 web themes so the app reads as Microsoft first-party software (only the Segoe/Cascadia type stack is custom). New `ledger.css` layer: numbered evidence, marked passages in Fluent's brand tint, hairline page rules. MCP Playground is a single flat surface; the connection strip and advisory are unboxed, pane icons, protocol captions and repeated policy/duration chips are hidden. Score gauges and the collapsed Planned nav group stay.
-- **Fluent 2 visual reset.** Theme now uses stock Fluent UI v9 `webLightTheme`/`webDarkTheme` (default is Follow system; light is first-class); every studio token is a Fluent neutral/brand/status value, with only the Segoe UI Variable / Cascadia Code font stack overridden. 14 px UI base, 11.5 px minimum metadata, no tracked-capital micro-labels. Topbar theme cycling was replaced by a Fluent radio menu; the sidebar Workspace/no-telemetry card was folded into the footer; the command palette is single-column with combobox semantics and Appearance → “Use theme: …” commands. Retained/added: forced-colors rules, reduced-motion, persisted Comfortable/Compact density, 375 px stacked MCP panes with no horizontal overflow, capability-map status filtering, route-level lazy loading + split `styles/studio/*.css` (tokens/base/shell/workspace/pages/retrieval/responsive), and the three-node SignalSpine timeline grammar. Design E2E adds 3 tests; **19 Playwright tests and 17 axe contexts pass with 0 violations**; all gates re-run after the reset.
-- **Live Graph probe (blocked by licensing response):** using a signed-in test browser profile via Microsoft Graph Explorer (no Studio app registration created), both Graph Explorer and the new ignored Rust `live_graph_retrieval_probe` reached `POST https://graph.microsoft.com/v1.0/copilot/retrieval` with a valid body and got **HTTP 403 `Forbidden — Authorization Failed - User does not have valid license`**. Rust mapped it to `graph_forbidden` (retryable false, request ID `5e9072c1-5741-44b7-9a11-610cd2796077`). The delegated token was never printed or committed, and its mode-0600 temp file was deleted. This validates reachability + 403 mapping only; no successful retrieval and no Studio PKCE sign-in. G5 remains abandoned.
+- **Fluent 2 visual reset.** Theme now uses stock Fluent UI v9 `webLightTheme`/`webDarkTheme` (default is Follow system; light is first-class); every studio token is a Fluent neutral/brand/status value, with only the Segoe UI Variable / Cascadia Code font stack overridden. 14 px UI base, 11.5 px minimum metadata, no tracked-capital micro-labels. Topbar theme cycling was replaced by a Fluent radio menu; the sidebar Workspace/no-telemetry card was folded into the footer; the command palette is single-column with combobox semantics and Appearance → “Use theme: …” commands. Retained/added: forced-colors rules, reduced-motion, persisted Comfortable/Compact density, 375 px stacked MCP panes with no horizontal overflow, capability-map status filtering, route-level lazy loading + split `styles/studio/*.css` (tokens/base/shell/workspace/pages/retrieval/responsive), and the three-node SignalSpine timeline grammar. Covered by the Playwright and axe checks.
+- **Live Graph probe (blocked by licensing response):** using a signed-in test browser profile via Microsoft Graph Explorer (no Studio app registration created), both Graph Explorer and the new ignored Rust `live_graph_retrieval_probe` reached `POST https://graph.microsoft.com/v1.0/copilot/retrieval` with a valid body and got **HTTP 403 `Forbidden — Authorization Failed - User does not have valid license`**. Rust mapped it to `graph_forbidden` (retryable false). The delegated token was never printed or committed, and its mode-0600 temp file was deleted. This validates reachability + 403 mapping only; no successful retrieval and no Studio PKCE sign-in.
 
 ### Fixed / changed — 2026-12-19
 - **One token resource per connection profile.** Review found that a draft profile could combine `User.Read` with `WorkIQ.Read` and send both in one token request; Microsoft identity platform access tokens have a single audience and mixed-resource scope requests are invalid (AADSTS28000). Profiles now default to `WorkIQ.Read` + OIDC only; the Connections form groups scopes by resource, disables the other resource group while one is selected, explains how to switch, and validates before save. Rust `normalize_request` independently rejects mixed/empty/foreign-resource scope sets. This is a design correction, not a live-observed error.
 - **Microsoft Graph Copilot Retrieval scope presets** on a Graph profile: `Files.Read.All`, `Sites.Read.All`, `ExternalItem.Read.All` (broad-read/admin-consent warnings; capability heuristic requires Files+Sites or ExternalItem). The direct Graph client was added later on 2026-12-19 (see above).
-- Added 7 Vitest tests for scope/resource helpers and one Rust auth regression test; added a Playwright test that switches a profile from Work IQ to Graph and checks capabilities. `gate-fast` now runs all Vitest unit tests rather than only core. Docs/ADRs/scorecard/UX spec updated. Totals after all 2026-12-19 changes are above.
+- Added 7 Vitest tests for scope/resource helpers and one Rust auth regression test; added a Playwright test that switches a profile from Work IQ to Graph and checks capabilities. `gate-fast` now runs all Vitest unit tests rather than only core. Docs/ADRs/UX spec updated.
 
 ## [0.1.0-alpha] — 2026-12-18 (updated 2026-12-19)
 
 First working alpha. **Not production-ready; no live Microsoft 365 tenant verification.**
 
 ### Added — research and architecture
-- Phase 0 deliverables: API capabilities/limitations, authentication, licensing/cost, competitive analysis, technical feasibility, architecture, UX spec, threat model, quality scorecard, roadmap, feature inventory, phase reports, ADRs 0001–0006, raw research notes with sources/dates/conflicts.
-- Community files (README, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, DEVELOPMENT, Apache-2.0 LICENSE), docs gate, CI workflow source, GitHub issue/PR templates, gate ledger.
+- Research and architecture: API capabilities/limitations, authentication, licensing/cost, competitive analysis, technical feasibility, architecture, UX spec, threat model, roadmap, feature inventory, ADRs 0001–0006 and research notes with sources/dates/conflicts.
+- Community files (README, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, DEVELOPMENT, Apache-2.0 LICENSE), CI workflow and GitHub issue/PR templates.
 
 ### Added — application
 - React 19 + Fluent UI v9 + Vite desktop UI shell: sidebar, topbar, hash routes, command palette (`Ctrl/⌘ K`), contextual toast stack, per-route error boundary, storage warning banner, theme cycle, skip link, responsive collapse, dark/light/system themes.
@@ -44,21 +46,18 @@ First working alpha. **Not production-ready; no live Microsoft 365 tenant verifi
 - **Capability map**: status for implemented/partial/core-only/planned/unverified/blocked capabilities and phases; deep-link focus from planned nav items.
 
 ### Added — core library
-- Shared TypeScript core: deep/text credential redaction, policy classification and invocation gating, bounded JSON Schema validation/form descriptors/defaults, evaluation metrics (P@K, R@K, MRR@K, nDCG@K, citation precision/recall, error rate, aggregates, supplied-usage cost only), ids. 50 Vitest tests.
+- Shared TypeScript core: deep/text credential redaction, policy classification and invocation gating, bounded JSON Schema validation/form descriptors/defaults, evaluation metrics (P@K, R@K, MRR@K, nDCG@K, citation precision/recall, error rate, aggregates, supplied-usage cost only), ids.
 
 ### Added — Rust/Tauri backend
 - Tauri commands for app info, external HTTPS opening, auth, CLI detection, local document storage, MCP HTTP/stdio connect/call/cancel/disconnect.
 - Entra public-client auth: PKCE S256/state/nonce, system browser + loopback, tenant validation, token exchange/refresh (mocked-tested), sanitized AuthStatus, OS keychain refresh-token store, per-profile/config token cache, sign-out/delete.
 - MCP: dual-era protocol (`2026-07-28` modern probe, `2025-11-25` legacy fallback), Streamable HTTP with JSON/SSE, header validation/base64 sentinel encoding, stdio direct-spawn, pagination caps, timeouts, cancellation, size caps, Rust policy mirror and backend read-only/approval enforcement.
 - SQLite local document store (bundled rusqlite, WAL, validation, 4 MB cap, 0600 file).
-- 75 Rust tests incl. in-process HTTP mock tests for modern and legacy MCP flows, Node stdio fixtures, single-resource scope validation, all-required Graph scope coverage and 5 Graph Retrieval client tests (61 at the Retrieval addition; see Phase 1 report for added security/storage tests).
+- Rust tests include in-process HTTP mock tests for modern and legacy MCP flows, Node stdio fixtures, single-resource scope validation, all-required Graph scope coverage and Graph Retrieval client tests.
 
-### Verification
-- `pnpm typecheck`, `pnpm lint`, `pnpm build` pass.
-- 80 Vitest unit tests pass (11 files: 52 core + 7 connection-scope helpers + 8 Retrieval Inspector helpers + 5 SafeMarkdown + 2 storage + 2 WebView hardening + 1 diagnostics + 3 ConnectionDialog component); core coverage (scoped) lines 90.39%, branches 76.61%, functions 92.64%, statements 85.57%.
-- 75 Rust tests pass (+1 ignored live probe); `cargo clippy --all-targets -D warnings`; Tauri debug binary builds on macOS arm64 (no bundle).
-- 19 Playwright E2E tests pass, including 17 axe scans of principal pages/dialogs in both themes / 375 px with zero violations (Fluent tabster dummy sentinels excluded). E2E requires Playwright Chromium.
-- Gate ledger `GATES.md` G1–G4 runnable gates; G5 live tenant verification explicitly abandoned (no tenant).
+### Local checks
+- TypeScript checks, lint, formatting, Vitest, Rust clippy/tests, Playwright functional and axe checks, the docs check and the production build pass locally.
+- The Tauri debug binary builds on macOS arm64 (no bundle or signing); live tenant flows remain unverified.
 
 ### Known limitations / not included
 - No successful live tenant sign-in, refresh, Work IQ MCP discovery/call or Copilot API verification. (The one live Graph Retrieval probe returned HTTP 403 licensing refusal; see above.)

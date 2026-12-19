@@ -70,7 +70,7 @@
 
 ## 7. Environment limitations of this deliverable
 
-- No tenant sign-in, refresh, service-principal enablement, admin consent, Work IQ billing or live MCP call was possible. G5 is explicitly abandoned in [GATES.md](../../GATES.md).
+- No tenant sign-in, refresh, service-principal enablement, admin consent, Work IQ billing or live MCP call was possible; live flows remain unverified.
 - The Rust backend's Tauri debug binary compiles, but packaged/platform-specific installers, signing, notarization and runtime checks on Windows/Linux were not performed. The browser preview is offline-only; real MCP/auth features require the desktop runtime.
 - OS keychain behaviour differs across macOS, Windows and Linux Secret Service; only compilation/unit-level validation was done here (macOS).
 - Cross-platform builds in CI are configured as a workflow but have not yet run.
@@ -83,4 +83,4 @@
 4. Live OAuth sign-in/refresh/consent error captures (without tokens) to validate the PKCE flow.
 5. Platform credential-store tests on macOS, Windows and Linux.
 
-Until then, treat all live-tagged UI features as **wired but unverified** and the synthetic demo as the verification surface. See [TECHNICAL_FEASIBILITY.md](./TECHNICAL_FEASIBILITY.md) and the [Phase 0 report](../reports/phase-0.md).
+Until then, treat all live-tagged UI features as **wired but unverified** and the synthetic demo as the verification surface. See [TECHNICAL_FEASIBILITY.md](./TECHNICAL_FEASIBILITY.md).

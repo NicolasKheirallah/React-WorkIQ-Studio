@@ -26,7 +26,7 @@ Debugging Work IQ/agent calls requires seeing arguments, structured results, tim
 
 ## Verification
 
-Core redaction tests (7), storage Rust tests (4), Playwright covers retrieval trace creation/export/search/delete, sanitized collection export, saved request redaction/load, no auto-run. See [QUALITY_SCORECARD.md](../QUALITY_SCORECARD.md).
+Core redaction tests, Rust storage tests, and Playwright coverage of retrieval trace creation/export/search/delete, sanitized collection export, saved request redaction/load and no auto-run.
 
 ## Sources
 

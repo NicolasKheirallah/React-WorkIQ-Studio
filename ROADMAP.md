@@ -1,20 +1,20 @@
 # Roadmap
 
-Last updated: 2026-12-19. This roadmap states intended phases and exit criteria; it is not a promise of dates. The [capability map](apps/desktop/src/features/roadmap/RoadmapPage.tsx) in the app mirrors the current status. For verified facts see [QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md) and [GATES.md](GATES.md).
+Last updated: 2026-12-19. This roadmap states intended phases and exit criteria; it is not a promise of dates. The [capability map](apps/desktop/src/features/roadmap/RoadmapPage.tsx) in the app mirrors the current status; see [FEATURES.md](FEATURES.md) for the feature inventory.
 
 ## Current position: 0.1 alpha
 
-Delivered in this working tree: Phase 0 research/architecture documents; Phase 1 shell, theming, local storage, routing, tests; Phase 2 connection profiles + Rust PKCE/auth/keychain implementation (not live-verified); Phase 3 MCP Playground + Trace Inspector + Collections + Settings + capability map; Rust MCP transports (modern+legacy) with mock/fixture tests; Playwright functional + axe E2E; Tauri debug binary build. **Added 2026-12-19:** Copilot Retrieval Inspector (offline synthetic demo + desktop Graph v1.0 client wired, mock-tested, **not live-verified**), plus single-resource profile correction and Graph retrieval scopes; **trust-and-truth pass** ([report](docs/reports/phase-1-trust-and-truth.md)): Rust-side read-only/approval and local-command confirmation, token audience pinning, stronger redaction, versioned storage and trace retention, sanitized diagnostics, mock MCP fault server, dependency audits/SBOM in CI; **final design pass:** stock Fluent 2 themes, ledger-style evidence layout, responsive Playwright/axe coverage.
+Delivered in this working tree: Phase 0 research/architecture documents; Phase 1 shell, theming, local storage, routing, tests; Phase 2 connection profiles + Rust PKCE/auth/keychain implementation (not live-verified); Phase 3 MCP Playground + Trace Inspector + Collections + Settings + capability map; Rust MCP transports (modern+legacy) with mock/fixture tests; Playwright functional + axe E2E; Tauri debug binary build. **Added 2026-12-19:** Copilot Retrieval Inspector (offline synthetic demo + desktop Graph v1.0 client wired, mock-tested, **not live-verified**), plus single-resource profile correction and Graph retrieval scopes; **trust-and-truth pass**: Rust-side read-only/approval and local-command confirmation, token audience pinning, stronger redaction, versioned storage and trace retention, sanitized diagnostics, mock MCP fault server, dependency audits/SBOM in CI; **final design pass:** stock Fluent 2 themes, ledger-style evidence layout, responsive Playwright/axe coverage.
 
-**Blocked:** live tenant verification (G5) and all live-tenant-dependent assertions. **Not delivered:** Work IQ Explorer UI, Graph Explorer, Copilot Chat API, A2A/REST playgrounds, evaluation lab UI/batch runner, release signing/packaging, Windows/Linux verification; Retrieval Inspector remains without live verification, batching, beta thumbnails, comparison or report export.
+**Blocked:** live tenant verification and all live-tenant-dependent assertions. **Not delivered:** Work IQ Explorer UI, Graph Explorer, Copilot Chat API, A2A/REST playgrounds, evaluation lab UI/batch runner, release signing/packaging, Windows/Linux verification; Retrieval Inspector remains without live verification, batching, beta thumbnails, comparison or report export.
 
 ## Phase 0 — Research & architecture (documented; review pending)
 
 **Goal:** know what Microsoft actually documents, where official sources conflict, what is feasible and what is unknown; make decisions visible.
 
-Deliverables: API capability matrix, limitations/conflicts, authentication, licensing/cost, competitive analysis, feasibility, architecture, UX spec, threat model, ADRs 0001–0007, roadmap, feature inventory, quality scorecard, phase reports.
+Deliverables: API capability matrix, limitations/conflicts, authentication, licensing/cost, competitive analysis, feasibility, architecture, UX spec, threat model, ADRs 0001–0007, roadmap, feature inventory.
 
-**Exit criteria (met with caveat):** sourced docs exist; architecture decisions accepted for alpha; one real tenant request would normally be needed to retire assumptions but is blocked. See [phase-0 report](docs/reports/phase-0.md).
+**Exit criteria (met with caveat):** sourced docs exist; architecture decisions accepted for alpha; one real tenant request would normally be needed to retire assumptions but is blocked.
 
 ## Phase 1 — Application foundation (alpha delivered)
 
@@ -42,7 +42,7 @@ Delivered: synthetic 12-tool demo catalog with labelled fixtures; real desktop S
 
 ## Phase 4 — Work IQ intelligence workflows (partially delivered)
 
-**Delivered 2026-12-19 — Copilot Retrieval Inspector (v1.0 only, live-unverified):** dedicated page with offline synthetic fixtures; query/data-source/max-results/resource-metadata/KQL-filter/connector-ID fields; hit cards with extract text, cosine similarity (missing scores shown as absent), sensitivity label display name and requested metadata; raw JSON/copy; Graph-profile scope gating; Rust fixed-endpoint Graph client with all-required scopes, validation, bounded response/error bodies, timeout, no redirects/retries, sanitized error mapping. Tested with Rust unit + in-process mock HTTP tests, 8 TS helper tests and Playwright synthetic + mocked-IPC tests. The only live Graph call returned **HTTP 403 licensing refused** (see [Phase 4 report](docs/reports/phase-4-retrieval.md)); the successful live path remains unverified. No batching, beta thumbnails/page numbers, comparison, trace recording or export.
+**Delivered 2026-12-19 — Copilot Retrieval Inspector (v1.0 only, live-unverified):** dedicated page with offline synthetic fixtures; query/data-source/max-results/resource-metadata/KQL-filter/connector-ID fields; hit cards with extract text, cosine similarity (missing scores shown as absent), sensitivity label display name and requested metadata; raw JSON/copy; Graph-profile scope gating; Rust fixed-endpoint Graph client with all-required scopes, validation, bounded response/error bodies, timeout, no redirects/retries, sanitized error mapping. Tested with Rust unit + in-process mock HTTP tests, 8 TS helper tests and Playwright synthetic + mocked-IPC tests. The only live Graph call returned **HTTP 403 licensing refused**; the successful live path remains unverified. No batching, beta thumbnails/page numbers, comparison, trace recording or export.
 
 Still planned:
 - Work IQ Explorer: first-class ask/retrieve workflows, strategy/capability presets, conversation handling, source/citation explorer, schema/path discovery browser.
@@ -73,7 +73,7 @@ Cross-platform release builds, signing/notarization, SBOM/dependency scanning, a
 
 ## Cross-phase definition of done
 
-A feature is "available" only when: implementation exists; automated tests pass; limitations are documented; UI labels unverified/live status honestly; the relevant gate evidence exists; no secret/claim is fabricated. Tenant-dependent work additionally requires a tenant-verified evidence artifact. If a criterion cannot be met, the gate stays unmet/abandoned and the final report says so.
+A feature is "available" only when implementation exists, automated tests pass, limitations are documented, UI labels unverified/live status honestly and no secret or claim is fabricated. Tenant-dependent work additionally requires verified tenant evidence; if it cannot be obtained, the limitation stays explicit.
 
 ## Non-goals for 0.1 alpha
 

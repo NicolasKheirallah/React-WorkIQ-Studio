@@ -56,7 +56,7 @@ Sources: [Tauri v2 security/capabilities](https://v2.tauri.app/security/capabili
 | Large responses / huge schemas | Webview memory blow-up, UI freeze | Response size caps, pagination page/tool caps, JSON truncation in viewer; not stress-tested at limits. |
 | Tauri/WebView version differences | CSS/layout, font stack, keychain, focus behaviour may vary | Standard CSS + Fluent UI; only macOS arm64 browser preview E2E was run; no packaged runtime UI test. |
 | Supply chain / versions | Fast-moving packages; TS 7 incompatible with typescript-eslint at time | Pinned versions in package.json/Cargo; pnpm lock and workspace overrides; no upgrade automation. Still need audit/Dependabot etc. (not production process). |
-| No tenant live test | Agreement between docs and actual Work IQ responses unknown | Explicit G5 abandoned gate, unverified labels; documentation-backed fixtures only. Must verify before claiming live support. |
+| No tenant live test | Agreement between docs and actual Work IQ responses unknown | Unverified labels; documentation-backed fixtures only. Must verify before claiming live support. |
 
 ## 5. Why not Electron / a web SaaS / a pure Tauri-less browser app?
 
@@ -70,4 +70,4 @@ Repeatable cross-platform packaging/signing/notarization; live tenant verificati
 
 ## 7. Feasibility conclusion
 
-The architecture is feasible and the core seams have executable proof in this repo: types compile, Rust transports and auth primitives pass tests against fixtures/mock servers, the browser UI passes functional/axe E2E, and a Tauri debug binary builds. What remains is **live tenant verification and production hardening**, not a fundamental stack blocker. The honest state is "working local alpha with tested seams", not "production product". See [QUALITY_SCORECARD.md](../QUALITY_SCORECARD.md) and [ROADMAP.md](../../ROADMAP.md).
+The architecture is feasible and the core seams have executable proof in this repo: types compile, Rust transports and auth primitives pass tests against fixtures/mock servers, the browser UI passes functional/axe E2E, and a Tauri debug binary builds. What remains is **live tenant verification and production hardening**, not a fundamental stack blocker. The honest state is "working local alpha with tested seams", not "production product". See [ROADMAP.md](../../ROADMAP.md).

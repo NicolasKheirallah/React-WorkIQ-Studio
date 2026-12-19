@@ -21,7 +21,7 @@ Thanks for helping improve Work IQ Studio. This is a 0.1 alpha; the most valuabl
   ```
   If you touched Rust, run `node scripts/gate-rust.mjs`. If you touched UI, run `node scripts/gate-e2e.mjs` (requires Playwright Chromium). If you touched docs, run `node scripts/gate-docs.mjs`. Gates may take a minute or two; report what actually ran and any failures.
 - Add/adjust tests for behavior changes. New pure logic belongs in `packages/core` when possible (shared by UI/tests and mirrored in Rust where policy). Transport changes need mock/fixture tests for both MCP eras. UI changes need Playwright assertions when feasible; do not add axe exclusions without explaining why in the PR.
-- Keep user-facing claims consistent across `README.md`, `FEATURES.md`, `ROADMAP.md`, the in-app capability map and `docs/QUALITY_SCORECARD.md`.
+- Keep user-facing claims consistent across `README.md`, `FEATURES.md`, `ROADMAP.md` and the in-app capability map.
 - If you make an architectural decision (stack, protocol versions, auth model, policy, storage, redaction, new external service), add/update an ADR in `docs/adr/` and link sources.
 - If you update research facts, cite the official URL and page date, say what was read vs tested, and preserve conflicts. Raw notes can go in `docs/research/notes/`.
 

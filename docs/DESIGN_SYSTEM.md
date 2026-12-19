@@ -86,35 +86,6 @@ Fluent UI React v9 supplies `Button`, `Input`, `Textarea`, `Checkbox`, `Switch`,
 - Colour contrast is checked in light and dark, including hover/selected/disabled states, not just idle pages.
 - Layout is usable at 200% zoom and at 375 px: no clipping or horizontal scroll.
 
-## Validation on the 0.1 alpha build
-
-Development-time visual and QA reviews informed the 0.1 alpha design; their raw working screenshots, scripts and reports were temporary working evidence and are not shipped in the repository. Those reviews ran on earlier builds during development and do not certify later UI changes.
-
-The merged tree is verified by the automated gates and accessibility checks recorded in [QUALITY_SCORECARD.md](QUALITY_SCORECARD.md): typecheck, lint, unit tests, Rust tests, Playwright functional tests and axe scans, the docs gate and the production build. Manual screen-reader passes, real browser 200% zoom UI tests, Windows/Linux packaged builds and live Microsoft 365 calls remain unverified.
-
-## 16-metric review rubric
-
-Every release-facing design review scores all 16 metrics from 0–10. A metric below 9.0 is a blocker requiring a fix and re-score. Evidence must name the screen, theme, viewport, interaction and tool used.
-
-| # | Metric | Evidence expected |
-|---|---|---|
-| 1 | Visual hierarchy | Screen evidence: title → content → secondary intent visible in 3 seconds |
-| 2 | Microsoft first-party identity | Token/theme inspection + screenshots showing Fluent type, surfaces, brand and controls |
-| 3 | Fluent 2 consistency | Cross-page review of controls, focus, selection, dialogs, navigation |
-| 4 | Typography | Rendered-size inventory; no tracked caps or essential text below 11.5 px |
-| 5 | Colour and theming | Contrast checks in light/dark alternating surfaces and status colours |
-| 6 | Layout, spacing, alignment | 1440/1280/1920 screenshots; spacing rhythm and alignment inspection |
-| 7 | Component and data craft | Tool catalog, timeline, JSON, forms, lists, evidence ledger reviewed in states |
-| 8 | Interaction and motion | Tab/hover/pressed/focus tests; reduced-motion check |
-| 9 | Information architecture | Route map, page headings, empty-state next steps, capability map |
-| 10 | Onboarding and discoverability | Demo entry, command palette, shortcuts, contextual guidance |
-| 11 | Developer productivity | Run → inspect → trace → save flow; density preference; keyboard path |
-| 12 | State coverage | Empty, loading, error, cancelled, blocked, planned, success, disabled |
-| 13 | Accessibility | axe scans, keyboard-order/visible-focus script, contrast, screen-reader labels |
-| 14 | Responsive and zoom | 375/768/1280/1440/1920 and 720×450 (200% reflow) overflow + clipping scans |
-| 15 | Performance | Chromium production-build profile: FCP, long tasks, heap, bundle/CSS sizes, interaction timing |
-| 16 | Design-system maintainability | Tokens centralised, styles split, no legacy stylesheet, coverage of semantic roles |
-
 ## References
 
 - [Fluent 2 Design System](https://fluent2.microsoft.design/)

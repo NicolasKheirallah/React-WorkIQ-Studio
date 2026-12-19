@@ -39,12 +39,12 @@ The browser preview cannot use real HTTP/stdio MCP or Entra sign-in. That is int
 | `pnpm exec playwright install chromium` | Once per machine/Playwright version: browser for E2E |
 | `pnpm test:e2e` / `pnpm exec playwright test` | Builds via configured webServer and runs the 19 Chromium tests; uses port 4173 by default. Gate/unset-CI behaviour: `gate-e2e` sets `CI=1` and an ephemeral `WORKIQ_E2E_PORT` (fresh build + server, cannot accidentally reuse a stale preview; `--bypass-lock` still allows a manual preview to stay open on 4173). Direct `playwright test` with `CI` unset reuses an existing server on 4173, so stop any stale preview first or the suite may test an older build. |
 | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml -- --test-threads=2` | Rust unit + fixture + in-process HTTP mock tests |
-| `pnpm gate:fast` / `gate:rust` / `gate:e2e` / `gate:all` | Gate runners (`scripts/gate-*.mjs`) printing PASS markers; gate-fast runs all Vitest tests |
+| `pnpm gate:fast` / `gate:rust` / `gate:e2e` / `gate:all` | Validation runners (`scripts/gate-*.mjs`) printing PASS markers; gate-fast runs all Vitest tests |
 | `node scripts/gate-docs.mjs` | Required docs exist/nonempty/no placeholders |
 
 `pnpm gate:e2e` sets `CI=1`, so Playwright runs its own build and starts a fresh preview on 4173. Stop any other server on that port first. When iterating, `pnpm exec playwright test tests/e2e/mcp.spec.ts -g "cancelled"` with an existing preview is faster.
 
-The gate ledger keeps manual evidence alongside automation. If you use an external gate-ledger checker, run it against `GATES.md` from your own checkout; it is not a project dependency. `GATES.md` checks (not a status command) update evidence fields only when commands actually run. G5 is an abandoned manual gate and must stay visible.
+The scripts are local developer conveniences; `.github/workflows/ci.yml` is the continuous-integration source of truth. A passing test suite does not verify a live Microsoft 365 tenant.
 
 ## Repository layout
 
@@ -60,8 +60,8 @@ apps/desktop/                 React app (Vite), Tauri shell (src-tauri)
   src-tauri/src/graph.rs      Fixed Graph v1.0 Copilot Retrieval client (validation, bounded HTTP, error mapping)
 packages/core/src/            Pure shared TS: redaction, policy, json-schema, evaluation, ids (+ tests)
 tests/e2e/                    Playwright specs + axe helper
-scripts/                      Gate runners
-docs/                         Research, ADRs, UX spec, threat model, scorecard, reports, images
+scripts/                      Validation runners
+docs/                         Research, ADRs, UX spec, design system, threat model, screenshots
 ```
 
 Path aliases: `@workiq-studio/core` → `packages/core/src/index.ts`; `@/` → `apps/desktop/src/`.
@@ -96,8 +96,8 @@ Path aliases: `@workiq-studio/core` → `packages/core/src/index.ts`; `@/` → `
 
 ## Changing protocol/auth assumptions
 
-Before altering endpoint defaults, scopes, aud/issuer checks, storage or redaction, read [AUTHENTICATION.md](docs/research/AUTHENTICATION.md), [API_LIMITATIONS.md](docs/research/API_LIMITATIONS.md) and [THREAT_MODEL.md](docs/THREAT_MODEL.md). Update research docs with source URLs and dates, keep official conflicts visible, and add tests. Never claim a live verification you did not perform. If you gain a tenant, follow the G5 manual gate and record evidence (no real tokens/tenant data in the repo).
+Before altering endpoint defaults, scopes, aud/issuer checks, storage or redaction, read [AUTHENTICATION.md](docs/research/AUTHENTICATION.md), [API_LIMITATIONS.md](docs/research/API_LIMITATIONS.md) and [THREAT_MODEL.md](docs/THREAT_MODEL.md). Update research docs with source URLs and dates, keep official conflicts visible, and add tests. Never claim a live verification you did not perform. If you gain a tenant, record only sanitized evidence (no real tokens or tenant data in the repo).
 
 ## Release status
 
-No commits, tags, packages, installers, signing or publishing have been done. Any release requires explicit maintainer/user authorization and completion of Phase 7 plus live verification. See [ROADMAP.md](ROADMAP.md).
+This is a 0.1 alpha repository. No tags, packages, installers, signing or publishing/release artifacts exist yet. Any release requires explicit maintainer/user authorization and completion of the hardening phase plus live verification. See [ROADMAP.md](ROADMAP.md).

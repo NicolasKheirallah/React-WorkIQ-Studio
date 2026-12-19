@@ -108,7 +108,7 @@ Sources: [REST overview](https://learn.microsoft.com/en-us/microsoft-365/copilot
 
 Source: [Copilot Retrieval API](https://learn.microsoft.com/en-us/microsoft-365-copilot/extensibility/api/ai-services/retrieval/copilotroot-retrieval) and the Graph REST reference; see notes for exact URLs.
 
-**Studio status (2026-12-19):** Copilot Retrieval Inspector implements the direct Graph **v1.0** request flow: synthetic offline demo plus a desktop path through Rust to the fixed endpoint using a Graph-resource profile and every required scope. Request/response shape and the 1–25/1,500-char limits are covered by Rust and TS tests and an in-process mock HTTP server. A later live probe with a delegated Graph token (via Microsoft Graph Explorer, not a Studio sign-in) reached the exact endpoint and returned **HTTP 403 `Authorization Failed - User does not have valid license`**; the Rust client mapped it to `graph_forbidden`. Successful live retrieval is therefore still unverified; see [Phase 4 report](../reports/phase-4-retrieval.md). Not implemented: `$batch`, beta thumbnails/page numbers, comparison runs, trace recording, export. See [ADR-0006](../adr/0006-copilot-retrieval-inspector.md).
+**Studio status (2026-12-19):** Copilot Retrieval Inspector implements the direct Graph **v1.0** request flow: synthetic offline demo plus a desktop path through Rust to the fixed endpoint using a Graph-resource profile and every required scope. Request/response shape and the 1–25/1,500-char limits are covered by Rust and TS tests and an in-process mock HTTP server. A later live probe with a delegated Graph token (via Microsoft Graph Explorer, not a Studio sign-in) reached the exact endpoint and returned **HTTP 403 `Authorization Failed - User does not have valid license`**; the Rust client mapped it to `graph_forbidden`. Successful live retrieval is therefore still unverified. Not implemented: `$batch`, beta thumbnails/page numbers, comparison runs, trace recording, export. See [ADR-0006](../adr/0006-copilot-retrieval-inspector.md).
 
 ### 6.2 Graph-hosted Copilot Chat API — preview / beta only
 
@@ -138,7 +138,7 @@ Source: [Copilot Retrieval API](https://learn.microsoft.com/en-us/microsoft-365-
 | Trace Inspector, Collections, Connections, Settings, Capability map | Implemented locally; see [FEATURES.md](../../FEATURES.md) for exact status |
 | Copilot Retrieval Inspector (direct Graph v1.0) | **Implemented** synthetic demo + desktop Graph path wired and mock-tested; **live call unverified**; no batching/beta/comparison/export |
 | Graph Explorer, A2A, Work IQ REST, Chat API, Evaluations UI | **Not implemented**; research and/or core metrics only |
-| Live tenant sign-in, refresh and MCP verification | **Blocked** — no tenant/consent/billing available; see [GATES.md](../../GATES.md) G5 |
+| Live tenant sign-in, refresh and MCP verification | **Blocked** — no tenant/consent/billing available; live flows remain unverified |
 
 ## 9. Primary sources
 

@@ -12,4 +12,4 @@ ADRs capture decisions that materially constrain the implementation. They are im
 | [0006](./0006-copilot-retrieval-inspector.md) | Fixed Graph v1.0 Copilot Retrieval Inspector; labelled synthetic default; Graph-resource profiles and all-required scopes | Accepted (alpha; live path unverified) | 2026-12-19 |
 | [0007](./0007-rust-authority.md) | Rust decides writes, token destinations and process launches | Accepted (alpha) | 2026-12-19 |
 
-ADRs describe the intended architecture and known limits. They do not assert live-tenant verification; see [GATES.md](../../GATES.md) G5.
+ADRs describe the intended architecture and known limits. They do not assert live-tenant verification.

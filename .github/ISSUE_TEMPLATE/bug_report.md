@@ -38,5 +38,5 @@ assignees: ''
 
 - [ ] I reproduced with the offline demo where possible.
 - [ ] I removed tokens, tenant data and personal data from this report.
-- [ ] I read docs/QUALITY_SCORECARD.md and this is not only an already-documented alpha limitation.
+- [ ] I checked README.md / FEATURES.md and this is not already a documented alpha limitation.
 - [ ] This is not a security vulnerability (those follow SECURITY.md privately).

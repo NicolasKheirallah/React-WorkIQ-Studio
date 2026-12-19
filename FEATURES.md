@@ -1,6 +1,6 @@
 # Feature inventory — 0.1 alpha
 
-Last verified: 2026-12-19. **Legend:** ✅ available in this working tree and covered by at least one local check · ◐ partial / implemented but live-unverified · ▣ core logic only (no UI) · ○ planned (not built) · ⛔ blocked. "Available" does **not** mean a live Microsoft 365 tenant verified it. See [QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md) and [GATES.md](GATES.md).
+Last verified: 2026-12-19. **Legend:** ✅ available in this working tree and covered by at least one local check · ◐ partial / implemented but live-unverified · ▣ core logic only (no UI) · ○ planned (not built) · ⛔ blocked. "Available" does **not** mean a live Microsoft 365 tenant verified it.
 
 ## MCP Playground & transports
 
@@ -71,7 +71,7 @@ The Inspector is a separate API surface from Work IQ MCP `retrieve`: Graph audie
 | Graph error handling and token boundary | ◐ | 401→graph_auth_required, 403→graph_forbidden (message points to admin consent, scopes, data access and Copilot licensing/entitlement), 429→rate_limited with retryable flag + Retry-After detail, 5xx→graph_server_error, other→graph_http_error; Graph error body truncated to 600 chars in details. 429+status mapping unit/mock tested; a live 403 licensing response was observed and mapped to `graph_forbidden` (see below). Tokens never cross IPC; bearer never appears in results or error serialization (tested). No automatic retry. |
 | Response/error size caps, timeout, no redirects | ✅ | 16 MB success response cap; 64 KB error body cap; 30 s overall request timeout; connect timeout 10 s; redirects disabled; Rust unit/mock setup. |
 | Batching, beta thumbnails, page numbers, comparison runs, trace recording, report export | ○ | Explicitly not implemented. Only v1.0. Results live in page state for the session only; not persisted to Trace Inspector. |
-| Live Graph verification | ⛔ | A 2026-12-19 probe with a delegated Graph token from a signed-in test tenant reached `POST https://graph.microsoft.com/v1.0/copilot/retrieval` but Graph returned **403 `Authorization Failed - User does not have valid license`**. Our Rust client mapped it to `graph_forbidden` (request ID recorded in [the Phase 4 report](docs/reports/phase-4-retrieval.md)). No successful retrieval and no Studio PKCE sign-in; G5 remains abandoned. |
+| Live Graph verification | ⛔ | A 2026-12-19 probe with a delegated Graph token from a signed-in test tenant reached `POST https://graph.microsoft.com/v1.0/copilot/retrieval` but Graph returned **403 `Authorization Failed - User does not have valid license`**. Our Rust client mapped it to `graph_forbidden`. No successful retrieval and no Studio PKCE sign-in. |
 
 ## Trace Inspector
 
@@ -120,12 +120,11 @@ The Inspector is a separate API surface from Work IQ MCP `retrieve`: Graph audie
 
 | Feature | Status | Evidence |
 |---|---|---|
-| Deep credential redaction (keys, text, JWT, bearer, URLs, headers; email opt-in; sensitive-key allowlist) | ✅ | 7 tests; 85% statement coverage. Pattern-based only. |
+| Deep credential redaction (keys, text, JWT, bearer, URLs, headers; email opt-in; sensitive-key allowlist) | ✅ | 7 tests. Pattern-based only. |
 | Policy classification/invocation gating (TS + Rust mirror) | ✅ | 22 core + Rust tests. |
-| Bounded JSON Schema validator, form descriptors, default args, unvalidated keyword reporting | ✅ | 12 tests; 77.8% statements / 71.3% branches. |
-| Evaluation metrics P@K, R@K, MRR@K, nDCG@K, citation precision/recall, error rate, aggregates, supplied-usage cost | ✅ (library only) | 9 tests; 100% lines. **No evaluation UI/batch runner.** |
-| IDs/UUID helpers | ✅ | `ids.ts` has no direct tests (0% coverage). |
-| Core coverage thresholds | ✅ | statements 83.63 / branches 75.96 / functions 89.06 / lines 88.49; thresholds 80/70/85/85 scoped to core only. |
+| Bounded JSON Schema validator, form descriptors, default args, unvalidated keyword reporting | ✅ | 12 tests. |
+| Evaluation metrics P@K, R@K, MRR@K, nDCG@K, citation precision/recall, error rate, aggregates, supplied-usage cost | ✅ (library only) | 9 tests. **No evaluation UI/batch runner.** |
+| IDs/UUID helpers | ✅ | `ids.ts` has no direct tests. |
 
 ## Planned / not delivered (explicit)
 
@@ -135,7 +134,7 @@ The Inspector is a separate API surface from Work IQ MCP `retrieve`: Graph audie
 - **A2A Playground** (agent card, v1/v0.3 methods, task state/subscription/paused interaction) and **Work IQ REST Playground** (conversations, chat, streaming).
 - **Evaluation Laboratory UI / batch runner / reports**, trace comparison, protocol comparison.
 - **Production hardening:** signing/notarization, packaged installers, SBOM/audit, migrations, cross-platform verification, performance/code splitting, screen-reader audit.
-- **Live tenant verification:** all live flows. ⛔ [GATES.md](GATES.md) G5 abandoned; see [API_LIMITATIONS.md](docs/research/API_LIMITATIONS.md).
+- **Live tenant verification:** all live flows. ⛔ Blocked; see [API_LIMITATIONS.md](docs/research/API_LIMITATIONS.md).
 
 ## Explicit non-features/non-claims
 

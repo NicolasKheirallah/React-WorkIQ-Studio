@@ -1,6 +1,6 @@
 # Architecture
 
-Work IQ Studio 0.1 alpha is a **Tauri 2 desktop application** with a React/Fluent UI front end, a Rust backend, and a small pure TypeScript core package. The browser preview runs only the offline synthetic demo. This document describes the intended system and the parts that exist today; status details live in [FEATURES.md](FEATURES.md), and live-tenant verification is explicitly blocked in [GATES.md](GATES.md).
+Work IQ Studio 0.1 alpha is a **Tauri 2 desktop application** with a React/Fluent UI front end, a Rust backend, and a small pure TypeScript core package. The browser preview runs only the offline synthetic demo. This document describes the intended system and the parts that exist today; status details live in [FEATURES.md](FEATURES.md), and live-tenant verification remains blocked.
 
 ## 1. System shape
 
@@ -80,7 +80,7 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 | Rust auth | `auth/{mod,pkce,jwt,secret_store}.rs` |
 | Rust MCP | `mcp/{mod,protocol,tool_headers,policy,http,stdio}.rs`; fixtures under `src-tauri/tests/fixtures/` |
 | Tests | `packages/core/src/*.test.ts`, Rust unit tests inline, `tests/e2e/*.spec.ts`, `playwright.config.ts` |
-| Gates | `GATES.md`, `scripts/gate-*.mjs` |
+| Validation scripts | `scripts/gate-*.mjs` |
 
 ## 5. Protocol and transport design
 
@@ -121,10 +121,10 @@ Desktop documents are stored in SQLite via `documents_put/list/get/delete/clear/
 | E2E | `pnpm gate:e2e` | builds, runs Chromium Playwright suite (19 tests) incl. axe scans against preview |
 | Docs | `pnpm exec node scripts/gate-docs.mjs` (or `node scripts/gate-docs.mjs`) | mandatory docs exist and have no placeholders |
 | All runnable | `pnpm gate:all` | all of the above sequentially |
-| Live tenant (G5) | manual | **abandoned/blocked** — no tenant/consent/billing |
+| Live tenant | manual | **blocked** — no consent/entitlement; nothing live is verified |
 | Tauri debug binary | `pnpm --filter @workiq-studio/desktop tauri build --debug --no-bundle` | web + Rust binary link on this host (built successfully) |
 
-The gate ledger is [GATES.md](GATES.md); evidence text is updated only from actual runs. See [DEVELOPMENT.md](DEVELOPMENT.md) for setup and limitations.
+See [DEVELOPMENT.md](DEVELOPMENT.md) for setup, commands and limitations.
 
 ## 10. Related documents
 
@@ -132,7 +132,6 @@ The gate ledger is [GATES.md](GATES.md); evidence text is updated only from actu
 - [ROADMAP.md](ROADMAP.md) — phases and exit criteria.
 - [docs/UX_SPEC.md](docs/UX_SPEC.md) — layout, interaction and accessibility requirements.
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) — assets, threats and controls.
-- [docs/QUALITY_SCORECARD.md](docs/QUALITY_SCORECARD.md) — actual measured verification and gaps.
+- [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) — Fluent 2 foundations and layout rules.
 - [docs/research/](docs/research/API_CAPABILITIES.md) — API, auth, licensing, competition and feasibility research.
 - [docs/adr/](docs/adr/README.md) — decisions.
-- [docs/reports/](docs/reports/phase-0.md) — phase reports.
