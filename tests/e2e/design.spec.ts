@@ -76,6 +76,7 @@ test('narrow windows reflow the workspace instead of clipping it', async ({ page
     'a2a',
     'compare',
     'protocol-contracts',
+    'permissions',
     'traces',
     'collections',
     'connections',

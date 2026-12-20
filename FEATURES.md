@@ -96,6 +96,17 @@ The Work IQ REST page at `#/workiq-rest` is for `workiq.svc.cloud.microsoft/rest
 | MCP fast-follows (resources/prompts/tasks, wire log, elicitation, metadata) | ◐ | Server dialog lists resources/prompts, runs tasks/get + tasks/result, shows a redacted protocol log and server metadata; MCP `input_required` questions from the server are shown for answers before resuming. OAuth metadata discovery is read-only. No list-changed subscriptions; elicitation answers are untrusted server prompts. |
 | Live verification for Graph/A2A/compare | ⛔ | No tenant or live A2A exchange was exercised; demo and mocked-IPC paths only. |
 
+## Permission inspector (added 2026-12-20)
+
+| Feature | Status | Evidence / limits |
+|---|---|---|
+| Route `#/permissions`, profile selector and scope summary | ✅ | Local profile only; shows resource, tenant, stored scope count and chips; empty state links to Connections. |
+| Eight scope requirements and missing-alternative results | ✅ | `lib/access-inspector.ts` + 6 unit tests. Work IQ MCP read (WorkIQ.Read or WorkIQ.Act), MCP ask/retrieve, MCP write, REST Chat, A2A (WorkIQAgent.Ask), basic Graph (User.Read), Copilot Retrieval (Files.Read.All + Sites.Read.All or ExternalItem.Read.All), Copilot Chat (all seven). Ready/missing/other-resource/no-resource states; closest alternative named. |
+| Sanitized local audit export | ✅ | Copy and download a schema-version-1 JSON report with profile metadata, scope deductions, caveat and no token/secret fields. E2E downloads and parses the report. |
+| Error explanation | ✅ | AADSTS/licence rules from `explainError` plus local 401, 403 and generic permission hints. 403 is explicitly ambiguous (scope, consent, licence, enablement, policy); unknown text says no rule matched. No network request. |
+| Limits | ⚠️ | Scope-derived only: not token claims, live consent grants, licence/billing, tenant enablement, server policy or tool availability. “Scopes present” is not proof a call will succeed. No tenant/admin policy import or entitlement API. |
+| Axe + narrow width | ✅ | E2E covers the inspector (desktop), download and interactive error hints; route is in the 375 px overflow loop. |
+
 ## Connection profiles, auth, CLI
 
 | Feature | Status | Evidence / limits |
@@ -178,7 +189,7 @@ The Inspector is a separate API surface from Work IQ MCP `retrieve`: Graph audie
 | Skip link, error boundary, storage-error banner | ✅ | Implemented; error boundary/storage banner have no failure-injection E2E. |
 | Resizable panes, timeline collapse, responsive sidebar/topbar | ✅ | CSS breakpoints; 375 px E2E checks MCP panes stack catalog → request → response → timeline and all routes have no document/scroller horizontal overflow; axe at 375 px. No screenshot-diff visual regression tests. |
 | Capability map with status badges, anchors, phase list and status filter | ✅ | E2E planned link focus + PLANNED; filter counts (All 15, Planned 1: only release pipeline) and opening a card; axe with filters. Dossier `shipped/gaps` text for the protocol and Copilot surfaces reflects partial/unverified status. |
-| Axe scans of principal pages/dialogs | ✅ | Contexts include Retrieval Inspector empty + synthetic results, MCP at 375px, Capability map with filters, Work IQ Explorer ask answer/retrieve/discovery, Copilot Chat synthetic answer/SSE snapshots/live answer, and Work IQ REST synthetic answer/SSE demo/live answer. Zero violations in final E2E; Fluent tabster dummy sentinels excluded. |
+| Axe scans of principal pages/dialogs | ✅ | Contexts include Retrieval Inspector empty + synthetic results, MCP at 375px, Capability map with filters, Work IQ Explorer ask answer/retrieve/discovery, Copilot Chat synthetic answer/SSE snapshots/live answer, Work IQ REST synthetic answer/SSE demo/live answer, Protocol contracts and Permission inspector. Zero violations in final E2E; Fluent tabster dummy sentinels excluded. |
 | Manual screen-reader, 200% zoom interaction, target size, cross-browser | ○ | Not verified. Automated 375 px reflow and axe pass only; the 720 px zoom-200 screenshot is a visual audit artifact, not an E2E gate. Target sizes may not meet WCAG 2.2 on every icon button. |
 | Workspace/CLI/Git integration etc. | ○ | Not planned for 0.1. |
 

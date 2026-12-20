@@ -101,6 +101,13 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 3. `#/compare` runs one question through the selected surfaces — Work IQ MCP ask/retrieve (via a connected MCP session), Work IQ REST chat, A2A message and Graph Retrieval API — and puts only the extracted text and source links side by side (`lib/compare.ts`). It does not judge answer quality or claim semantic equivalence. `#/protocol-contracts` is a static, cited contract comparison for seven surfaces (`lib/protocol-compare.ts`), with auth resources/scopes, request/response shapes, streaming/state, limits, a task-based chooser and naming traps.
 4. MCP fast-follows: the Server dialog lists resources/prompts and runs tasks/get-result; a protocol log shows redacted wire frames; MCP `input_required` elicitation is presented as server-authored questions and answered by resuming the call; `fetch_metadata`/OAuth discovery reads metadata documents. These additions do not make the client a full MCP inspector (list-changed, subscriptions and arbitrary extensions are not implemented).
 
+## 3f. Runtime data flow: Permission inspector
+
+1. `#/permissions` reads only local `ConnectionProfile` records. `lib/access-inspector.ts` evaluates eight documented scope requirements: Work IQ MCP read (WorkIQ.Read or WorkIQ.Act), MCP ask/retrieve grounding and Work IQ REST chat and A2A (WorkIQAgent.Ask), MCP writes (WorkIQ.Act), basic Graph (User.Read), Copilot Retrieval API (Files.Read.All + Sites.Read.All, or ExternalItem.Read.All) and Copilot Chat API preview (all seven listed Graph scopes). It labels rules `ready`, `missing`, `other-resource` or `no-resource`, and reports the closest missing alternative.
+2. A ready row means only that the saved profile contains an expected scope combination. The page states explicitly that it cannot inspect issued token claims, consent grants, licence/billing, tenant enablement, service policy or runtime tool availability. Scope checks do not replace read-only mode, approval or a live Connection test.
+3. The page can copy or download a deterministic local report (schema `workiq-studio.permission-inspector`, version 1) containing profile identity, stored scopes, deductions and a caveat. It contains no token, refresh token or secret.
+4. The error field runs `explainError` (known AADSTS and licence hints) plus local rules for 401 and 403 access messages. A 403 is explicitly treated as ambiguous (scope, consent, licence, enablement or policy), not proof of a missing permission. No network call is made.
+
 ## 4. Modules and key files
 
 | Area | Files |
@@ -117,6 +124,7 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 | Graph Explorer | `features/graph/GraphPage.tsx`, `lib/graph-explorer.ts` + tests; Rust `src/graph_explorer.rs`; command `graph_request` |
 | A2A Playground | `features/a2a/A2aPage.tsx`, `lib/a2a.ts` + tests, `lib/oauth-discovery.ts`; Rust `src/a2a.rs`; commands `a2a_send`, `fetch_metadata` |
 | Compare surfaces and protocol contracts | `features/compare/ComparePage.tsx`, `features/compare/ProtocolComparePage.tsx`, `lib/compare.ts`, `lib/protocol-compare.ts` + tests, `styles/studio/compare.css`; `tests/e2e/protocol-contracts.spec.ts` |
+| Permission inspector | `features/access/AccessInspectorPage.tsx`, `lib/access-inspector.ts` + tests, `styles/studio/access.css`; `tests/e2e/permissions.spec.ts` |
 | MCP fast-follows | `features/mcp/ServerDialog.tsx`, `features/mcp/ElicitationDialog.tsx`, `lib/mcp-server.ts` + tests; Rust `src/mcp/wire.rs`; commands `mcp_read`, `mcp_wire` |
 | Retrieval Inspector | `features/retrieval/RetrievalPage.tsx`, `lib/retrieval.ts`, `lib/retrieval-report.ts` + tests; Rust `src/graph.rs`; commands in `src/lib.rs`; E2E `tests/e2e/retrieval.spec.ts` |
 | Traces / collections / connections / settings / roadmap | `features/traces/TracesPage.tsx`, `features/collections/CollectionsPage.tsx`, `features/connections/ConnectionsPage.tsx`, `features/settings/SettingsPage.tsx`, `features/roadmap/RoadmapPage.tsx` |

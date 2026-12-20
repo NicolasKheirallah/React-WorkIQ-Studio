@@ -152,6 +152,12 @@ const NAV_GROUPS: NavGroup[] = [
         icon: <Flow20Regular />,
         route: 'protocol-contracts',
       },
+      {
+        id: 'permissions',
+        label: 'Permission inspector',
+        icon: <Key20Regular />,
+        route: 'permissions',
+      },
       { id: 'roadmap', label: 'Capability map', icon: <Flow20Regular />, route: 'roadmap' },
     ],
   },
@@ -525,6 +531,11 @@ export function CommandPalette({
         'protocol-contracts',
         'Open Protocol contracts',
         'Compare auth, request shapes and limits across seven API surfaces',
+      ),
+      go(
+        'permissions',
+        'Open Permission inspector',
+        'Compare profile scopes with each surface and explain access errors',
       ),
       go(
         'retrieval',

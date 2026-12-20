@@ -63,6 +63,11 @@ const ProtocolComparePage = lazy(() =>
     default: module.ProtocolComparePage,
   })),
 );
+const AccessInspectorPage = lazy(() =>
+  import('@/features/access/AccessInspectorPage').then((module) => ({
+    default: module.AccessInspectorPage,
+  })),
+);
 const RoadmapPage = lazy(() =>
   import('@/features/roadmap/RoadmapPage').then((module) => ({ default: module.RoadmapPage })),
 );
@@ -87,6 +92,8 @@ function pageFor(route: ReturnType<typeof useRoute>['route']) {
       return <ComparePage />;
     case 'protocol-contracts':
       return <ProtocolComparePage />;
+    case 'permissions':
+      return <AccessInspectorPage />;
     case 'traces':
       return <TracesPage />;
     case 'collections':

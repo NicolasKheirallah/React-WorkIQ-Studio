@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Permission inspector — 2026-12-20
+- **New route:** `#/permissions` adds a local scope checklist (sidebar Studio + command palette). It compares one profile’s stored scopes with eight requirements: Work IQ MCP read, MCP ask/retrieve, MCP writes, REST Chat, A2A, basic Graph, Copilot Retrieval and Copilot Chat preview. Each card has a ready/missing/other-resource/no-resource state, alternatives and the closest missing scopes, with a link to the playground.
+- **Honest boundary:** a “scopes present” row is explicitly not proof of consent, licence, tenant enablement, policy or tool availability; the page never calls a tenant or reads token claims. Empty state sends users to Connections.
+- **Local audit export:** copy/download a deterministic schema-version-1 JSON report with profile identity, scopes, counts, per-rule state and caveat; no token or secret is included.
+- **Access-error explainer:** textarea for an error/status uses existing AADSTS/licence rules plus local 401, 403 and generic permission guidance. A 403 is called out as ambiguous, not diagnosed as a missing scope; unknown text says no rule matched.
+- **Verification:** 6 new unit tests, a Playwright test covering empty state, profile creation, scope states, error hints, download and navigation, plus axe and 375 px route-loop coverage.
+
 ### Graph Explorer, A2A Playground, protocol comparison and MCP extras — 2026-12-20
 - **Graph Explorer:** `#/graph` adds a delegated request builder for Microsoft Graph v1.0/beta with GET/POST/PATCH/PUT/DELETE, JSON body, ConsistencyLevel option, response status/headers/JSON, paging/delta links, `$batch` rows, throttling diagnostics, common path permission hints and an opt-in throttled-GET retry (twice max). Non-GET calls use the approval path; demo fixtures and mocked/mock-HTTP tests only, no live Graph Explorer verification. Graph-profile routing is scoped to `graph.microsoft.com` and refuses arbitrary hosts.
 - **A2A Playground:** `#/a2a` supports A2A 1.0 (`A2A-Version: 1.0`) and 0.3 send, streaming send, get-task and cancel-task requests, a task/status/artifact/message timeline, replies to paused `input-required`/`auth-required` tasks, agent-card fetch/read and A2A discovery. Rust `a2a.rs` requires approval for message sending and bounds the exchange; synthetic demo and mocked IPC only. No task subscription or push notifications.
