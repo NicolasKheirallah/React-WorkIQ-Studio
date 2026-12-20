@@ -486,7 +486,15 @@ export function SettingsPage() {
                   <span>
                     <ShieldCheckmark20Regular aria-hidden="true" /> No default telemetry
                   </span>
+                  <span>
+                    <Info20Regular aria-hidden="true" /> Manual updates only
+                  </span>
                 </div>
+                <p className="field-help">
+                  There is no automatic update check. New builds are installed only from a manually
+                  downloaded release after reviewing its checksum/signature evidence. See{' '}
+                  <code>docs/UPDATE_POLICY.md</code>.
+                </p>
                 <Button appearance="secondary" onClick={() => void copyDiagnostics()}>
                   Copy diagnostics
                 </Button>

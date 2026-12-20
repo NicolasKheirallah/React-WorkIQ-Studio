@@ -85,6 +85,8 @@ Cross-platform release builds, signing/notarization, SBOM/dependency scanning, a
 
 **Started 2026-12-20 — automation-backed accessibility sweep:** `tests/e2e/accessibility-audit.spec.ts` imports the authoritative `ROUTE_IDS`, then scans all 16 routes in dark and light schemes with axe, asserting one level-1 heading and one `main#main-content` landmark per route; it also asserts the skip link is the first Tab stop and moves focus into the workspace. [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) records the automated evidence and the manual gaps honestly: VoiceOver/NVDA/JAWS walkthroughs, zoom/forced-colors, keyboard-only pass of every dialog and screen-reader announcement verification are **not done**. The roadmap item remains partial/incomplete until that manual evidence exists.
 
+**Started 2026-12-20 — manual-only update policy:** [docs/UPDATE_POLICY.md](docs/UPDATE_POLICY.md) records that there is no in-app updater, no update channel and no automatic/scheduled update check. Settings → About now shows “Manual updates only” and says new builds come only from a manually downloaded release with checksum/signature review. Enabling auto-update requires signed artifacts on every OS, authenticated metadata verified against a pinned key, monotonic/rollback rules, explicit consent, no default telemetry and threat-model review. No update is configured, shipped or verified; this is a policy, not an updater.
+
 ## Cross-phase definition of done
 
 A feature is "available" only when implementation exists, automated tests pass, limitations are documented, UI labels unverified/live status honestly and no secret or claim is fabricated. Tenant-dependent work additionally requires verified tenant evidence; if it cannot be obtained, the limitation stays explicit.

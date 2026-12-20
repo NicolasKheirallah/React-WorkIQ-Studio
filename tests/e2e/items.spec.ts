@@ -36,6 +36,9 @@ test('settings and connection help are accessible', async ({ page }) => {
   await page.goto('/#/settings');
   await page.getByText('Approved write calls (0)').click();
   await expect(page.getByRole('button', { name: /Back up profiles/ })).toBeVisible();
+  await expect(page.locator('#about')).toContainText('Manual updates only');
+  await expect(page.locator('#about')).toContainText('no automatic update check');
+  await expect(page.getByRole('button', { name: /check for updates/i })).toHaveCount(0);
   await expectNoAxeViolations(page, 'settings');
 
   await page.goto('/#/connections?focus=new');

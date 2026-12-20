@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Manual-only update policy — 2026-12-20
+- Added [docs/UPDATE_POLICY.md](docs/UPDATE_POLICY.md): there is no in-app updater, update channel, scheduled check or auto-update signing key; new builds are manual only. Lists the conditions required before any auto-updater (signed artifacts, pinned metadata key, rollback/consent, no telemetry, provenance and threat review).
+- Settings → About now actually says **Manual updates only**, states that there is no automatic update check, and points to the policy. E2E asserts the copy is present and no “check for updates” button exists.
+- No update feature was implemented or verified; the claims ledger now marks update policy as partial, not planned. Docs gate requires 35 docs.
+- Verification: settings help E2E updated and docs/claims gates updated.
+
 ### Per-tool trace regression report — 2026-12-20
 - **New Trace Inspector panel:** a collapsible `Per-tool regression report` compares the earlier and later halves of the currently filtered local traces, grouped by tool/operation. It shows count, p50/p95, error rate, p95 change and a text verdict.
 - **Heuristic, stated rules:** Inspect when p95 rises ≥25% and ≥50 ms, or error rate rises ≥10 percentage points; Improved for the inverse; Insufficient data when either window has fewer than two calls. Report text says it is triage, not statistical proof, and mixes synthetic/live runs.
