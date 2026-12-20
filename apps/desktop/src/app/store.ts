@@ -77,7 +77,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   layouts: {},
   layoutEpoch: 0,
   sidebarCollapsed: null,
-  lastMcpTransport: { kind: 'demo', label: 'Offline demo' },
+  lastMcpTransport: { kind: 'http', label: 'Work IQ MCP' },
   environments: [],
   activeEnvironmentId: null,
   checklistDismissed: false,

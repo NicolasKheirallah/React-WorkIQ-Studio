@@ -4,6 +4,7 @@ import type { TraceRecord } from '../../apps/desktop/src/lib/trace';
 
 test('environment variables fill a call, and a missing one blocks it', async ({ page }) => {
   await page.goto('/#/settings');
+  await page.getByRole('tab', { name: /Environments/i }).click();
   await page.getByLabel('New environment name').fill('Test tenant');
   await page.getByRole('button', { name: 'Add environment' }).click();
   await page.getByLabel('Variable name').fill('topic');

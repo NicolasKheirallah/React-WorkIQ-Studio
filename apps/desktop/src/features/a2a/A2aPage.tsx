@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import { defaultPlaygroundMode } from '@/lib/mode';
+import { AuthContextBar } from '@/components/AuthContextBar';
 import { Button, Checkbox, Field, Input, Select, Textarea } from '@fluentui/react-components';
 import {
   Bot20Regular,
@@ -43,7 +45,7 @@ interface Entry extends A2aEvent {
 export function A2aPage() {
   const profiles = useAppStore((state) => state.profiles);
   const usable = profilesFor(profiles, 'workiq');
-  const [mode, setMode] = useState<'demo' | 'live'>('demo');
+  const [mode, setMode] = useState<'demo' | 'live'>(defaultPlaygroundMode);
   const [url, setUrl] = useState(WORKIQ_A2A);
   const [version, setVersion] = useState<A2aVersion>('1.0');
   const [profileId, setProfileId] = useState('');
@@ -146,6 +148,8 @@ export function A2aPage() {
             </Button>
           </div>
         </header>
+
+        <AuthContextBar requiredApi="workiq-ask" />
 
         <div className="workbench-surface">
           <div className="workbench-split">

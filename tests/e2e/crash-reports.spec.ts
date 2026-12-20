@@ -6,6 +6,7 @@ test('opt-in local crash diagnostics stay local and can be reviewed and deleted'
   page,
 }) => {
   await page.goto('/#/settings');
+  await page.getByRole('tab', { name: /Data & Storage/i }).click();
   const capture = page.getByRole('switch', { name: 'Save local crash diagnostics' });
   await expect(capture).not.toBeChecked();
   await expect(page.locator('.crash-reports')).toContainText('No local crash reports are stored.');
@@ -50,6 +51,7 @@ test('opt-in local crash diagnostics stay local and can be reviewed and deleted'
   expect(JSON.stringify(saved)).not.toContain('fake-token-value-1234567890');
 
   await page.reload();
+  await page.getByRole('tab', { name: /Data & Storage/i }).click();
   await expect(page.locator('.crash-reports')).toContainText('2 saved');
   await expectNoAxeViolations(page, 'Local crash reports in Settings');
   const firstReport = page.locator('.crash-report').first();

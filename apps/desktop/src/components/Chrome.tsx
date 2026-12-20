@@ -19,16 +19,18 @@ import {
   DrawerHeaderTitle,
   Input,
   Menu,
+  MenuDivider,
+  MenuItem,
   MenuItemRadio,
   MenuList,
   MenuPopover,
   MenuTrigger,
   OverlayDrawer,
-  Select,
   Switch,
   Tooltip,
 } from '@fluentui/react-components';
 import {
+  Add20Regular,
   Bot20Filled,
   Bot20Regular,
   BrainCircuit20Filled,
@@ -54,6 +56,8 @@ import {
   Globe20Regular,
   History20Filled,
   History20Regular,
+  Home20Filled,
+  Home20Regular,
   Info20Regular,
   Map20Filled,
   Map20Regular,
@@ -78,12 +82,13 @@ import {
 import { requestReadOnly } from '@/lib/read-only';
 import { searchLibrary } from '@/lib/library-search';
 import { activeSession, session } from '@/features/mcp/session-store';
-import { SURFACE_STATUS } from '@/lib/surface-status';
 import { shortcutLabel } from '@/lib/shortcuts';
+import { QuickConnectDialog } from '@/features/connections/QuickConnectDialog';
 import { useLibraryStore } from '@/app/library-store';
 import { useAppStore, type ToastTone } from '@/app/store';
+import { useAuthStore } from '@/app/auth-store';
 import { navigate, ROUTE_META, routeHref, useRoute, type RouteId } from '@/app/routes';
-import { openExternalUrl } from '@/lib/ipc';
+import { isTauriRuntime, openExternalUrl } from '@/lib/ipc';
 import { useSidebar } from '@/components/useSidebar';
 import { useDialogFocusReturn } from '@/components/useDialogFocusReturn';
 import type { ThemePreference } from '@/theme';
@@ -188,7 +193,19 @@ interface NavGroup {
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    label: 'Work IQ',
+    label: 'Overview',
+    items: [
+      {
+        id: 'dashboard',
+        label: 'Dashboard',
+        icon: <Home20Regular />,
+        activeIcon: <Home20Filled />,
+        route: 'dashboard',
+      },
+    ],
+  },
+  {
+    label: 'Workbenches',
     items: [
       {
         id: 'mcp',
@@ -204,25 +221,6 @@ const NAV_GROUPS: NavGroup[] = [
         activeIcon: <BrainCircuit20Filled />,
         route: 'workiq',
       },
-      {
-        id: 'workiq-rest',
-        label: 'Work IQ REST',
-        icon: <Globe20Regular />,
-        activeIcon: <Globe20Filled />,
-        route: 'workiq-rest',
-      },
-      {
-        id: 'a2a',
-        label: 'A2A Playground',
-        icon: <Bot20Regular />,
-        activeIcon: <Bot20Filled />,
-        route: 'a2a',
-      },
-    ],
-  },
-  {
-    label: 'Microsoft Graph',
-    items: [
       {
         id: 'retrieval-inspector',
         label: 'Retrieval Inspector',
@@ -247,15 +245,8 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: 'Analyze & library',
+    label: 'Library & tenants',
     items: [
-      {
-        id: 'compare',
-        label: 'Compare surfaces',
-        icon: <ColumnTriple20Regular />,
-        activeIcon: <ColumnTriple20Filled />,
-        route: 'compare',
-      },
       {
         id: 'traces',
         label: 'Trace Inspector',
@@ -270,11 +261,13 @@ const NAV_GROUPS: NavGroup[] = [
         activeIcon: <Folder20Filled />,
         route: 'collections',
       },
-    ],
-  },
-  {
-    label: 'Configure & govern',
-    items: [
+      {
+        id: 'compare',
+        label: 'Compare surfaces',
+        icon: <ColumnTriple20Regular />,
+        activeIcon: <ColumnTriple20Filled />,
+        route: 'compare',
+      },
       {
         id: 'connections',
         label: 'Connections',
@@ -282,35 +275,52 @@ const NAV_GROUPS: NavGroup[] = [
         activeIcon: <PlugConnected20Filled />,
         route: 'connections',
       },
-      {
-        id: 'permissions',
-        label: 'Permission inspector',
-        icon: <ShieldKeyhole20Regular />,
-        activeIcon: <ShieldKeyhole20Filled />,
-        route: 'permissions',
-      },
-      {
-        id: 'privacy',
-        label: 'Privacy & data',
-        icon: <ShieldCheckmark20Regular />,
-        activeIcon: <ShieldCheckmark20Filled />,
-        route: 'privacy',
-      },
-      {
-        id: 'protocol-contracts',
-        label: 'Protocol contracts',
-        icon: <DocumentBulletList20Regular />,
-        activeIcon: <DocumentBulletList20Filled />,
-        route: 'protocol-contracts',
-      },
-      {
-        id: 'roadmap',
-        label: 'Capability map',
-        icon: <Map20Regular />,
-        activeIcon: <Map20Filled />,
-        route: 'roadmap',
-      },
     ],
+  },
+];
+
+const MORE_NAV_ITEMS: NavItem[] = [
+  {
+    id: 'workiq-rest',
+    label: 'Work IQ REST',
+    icon: <Globe20Regular />,
+    activeIcon: <Globe20Filled />,
+    route: 'workiq-rest',
+  },
+  {
+    id: 'a2a',
+    label: 'A2A Playground',
+    icon: <Bot20Regular />,
+    activeIcon: <Bot20Filled />,
+    route: 'a2a',
+  },
+  {
+    id: 'permissions',
+    label: 'Permission inspector',
+    icon: <ShieldKeyhole20Regular />,
+    activeIcon: <ShieldKeyhole20Filled />,
+    route: 'permissions',
+  },
+  {
+    id: 'privacy',
+    label: 'Privacy & data',
+    icon: <ShieldCheckmark20Regular />,
+    activeIcon: <ShieldCheckmark20Filled />,
+    route: 'privacy',
+  },
+  {
+    id: 'protocol-contracts',
+    label: 'Protocol contracts',
+    icon: <DocumentBulletList20Regular />,
+    activeIcon: <DocumentBulletList20Filled />,
+    route: 'protocol-contracts',
+  },
+  {
+    id: 'roadmap',
+    label: 'Capability map',
+    icon: <Map20Regular />,
+    activeIcon: <Map20Filled />,
+    route: 'roadmap',
   },
 ];
 
@@ -433,6 +443,26 @@ export function Sidebar({ onOpenCommand }: { onOpenCommand: () => void }) {
           </div>
         );
       })}
+      <details
+        className="nav-group nav-planned"
+        open={MORE_NAV_ITEMS.some((item) => item.route === location.route) || undefined}
+      >
+        <summary className="nav-planned__summary">
+          <ChevronRight20Regular className="nav-planned__chevron" aria-hidden="true" />
+          <span>More & reference</span>
+          <span className="nav-planned__count">{MORE_NAV_ITEMS.length}</span>
+        </summary>
+        {MORE_NAV_ITEMS.map((item) => (
+          <NavLink
+            key={item.id}
+            item={item}
+            active={location.route === item.route}
+            profileCount={profileCount}
+            collapsed={inDrawer ? false : collapsed}
+            onNavigate={inDrawer ? () => setMobileNavOpen(false) : undefined}
+          />
+        ))}
+      </details>
       {PLANNED_ITEMS.length > 0 ? (
         <details className="nav-group nav-planned">
           <summary className="nav-planned__summary">
@@ -477,7 +507,7 @@ export function Sidebar({ onOpenCommand }: { onOpenCommand: () => void }) {
           >
             <Navigation20Regular aria-hidden="true" />
           </button>
-          <a className="brand" href="#/mcp" aria-labelledby="brand-wordmark">
+          <a className="brand" href="#/dashboard" aria-labelledby="brand-wordmark">
             <LogoMark size={26} />
             <span className="brand-copy" id="brand-wordmark">
               <span className="brand-name">Work IQ Studio</span>
@@ -540,7 +570,7 @@ export function Sidebar({ onOpenCommand }: { onOpenCommand: () => void }) {
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
-        <a className="brand" href="#/mcp" aria-labelledby="brand-wordmark">
+        <a className="brand" href="#/dashboard" aria-labelledby="brand-wordmark">
           <LogoMark size={30} />
           <span className="brand-copy" id="brand-wordmark">
             <span className="brand-name">Work IQ Studio</span>
@@ -599,32 +629,108 @@ function themeIcon(theme: ThemePreference): ReactElement {
   return <Desktop20Regular />;
 }
 
-/** Shown once there is a choice to make; each page still shows the profile it will use. */
-function ProfileSwitcher() {
+/** Always-accessible tenant selector and quick sign-in entry point in the top bar. */
+function TenantControl({
+  mountNode,
+  onAddTenant,
+}: {
+  mountNode: HTMLElement | null;
+  onAddTenant: () => void;
+}) {
   const profiles = useAppStore((state) => state.profiles);
   const activeProfileId = useAppStore((state) => state.settings.activeProfileId);
   const updateSettings = useAppStore((state) => state.updateSettings);
-  if (profiles.length < 2) return null;
-  return (
-    <Tooltip
-      content="Live pages start from this profile where it can be used."
-      relationship="inaccessible"
-    >
-      <Select
+  const statuses = useAuthStore((state) => state.statuses);
+  const signingInId = useAuthStore((state) => state.signingInId);
+  const checkProfile = useAuthStore((state) => state.checkProfile);
+  const signInProfile = useAuthStore((state) => state.signInProfile);
+  const signOutProfile = useAuthStore((state) => state.signOutProfile);
+  const isDesktop = isTauriRuntime();
+
+  const activeProfile =
+    profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0] ?? null;
+  const activeStatus = activeProfile ? statuses[activeProfile.id] : undefined;
+
+  useEffect(() => {
+    if (!isDesktop || !activeProfile || statuses[activeProfile.id]) return;
+    void checkProfile(activeProfile);
+  }, [isDesktop, activeProfile, statuses, checkProfile]);
+
+  if (profiles.length === 0) {
+    return (
+      <Button
         size="small"
-        className="topbar__profile"
-        aria-label="Profile for live pages"
-        value={profiles.some((profile) => profile.id === activeProfileId) ? activeProfileId : ''}
-        onChange={(_, data) => updateSettings({ activeProfileId: data.value })}
+        appearance="primary"
+        icon={<Add20Regular />}
+        className="topbar__connect-btn"
+        onClick={onAddTenant}
       >
-        <option value="">Profile: automatic</option>
-        {profiles.map((profile) => (
-          <option key={profile.id} value={profile.id}>
-            {profile.name}
-          </option>
-        ))}
-      </Select>
-    </Tooltip>
+        Add tenant
+      </Button>
+    );
+  }
+
+  const dotClass =
+    activeStatus?.state === 'authenticated'
+      ? 'topbar__auth-dot topbar__auth-dot--ok'
+      : activeStatus?.state === 'error'
+        ? 'topbar__auth-dot topbar__auth-dot--err'
+        : 'topbar__auth-dot';
+
+  return (
+    <Menu
+      positioning="below-end"
+      mountNode={mountNode ?? undefined}
+      checkedValues={{ profile: [activeProfile?.id ?? ''] }}
+      onCheckedValueChange={(_, data) => {
+        const next = data.checkedItems[0];
+        if (next) updateSettings({ activeProfileId: next });
+      }}
+    >
+      <MenuTrigger disableButtonEnhancement>
+        <Button
+          size="small"
+          appearance="subtle"
+          className="topbar__tenant-btn"
+          aria-label={`Active tenant: ${activeProfile?.name ?? 'None'}. Switch or add tenant.`}
+        >
+          <span className={dotClass} aria-hidden="true" />
+          <span className="topbar__tenant-label">{activeProfile?.name ?? 'Select tenant'}</span>
+        </Button>
+      </MenuTrigger>
+      <MenuPopover>
+        <MenuList>
+          {profiles.map((profile) => (
+            <MenuItemRadio key={profile.id} name="profile" value={profile.id}>
+              {profile.name}
+            </MenuItemRadio>
+          ))}
+          <MenuDivider />
+          {activeProfile && isDesktop ? (
+            activeStatus?.state === 'authenticated' ? (
+              <MenuItem onClick={() => void signOutProfile(activeProfile.id)}>
+                Sign out ({activeStatus.account?.displayName ?? activeProfile.tenant})
+              </MenuItem>
+            ) : (
+              <MenuItem
+                disabled={signingInId !== null}
+                onClick={() => void signInProfile(activeProfile)}
+              >
+                {signingInId === activeProfile.id
+                  ? 'Signing in…'
+                  : `Sign in (${activeProfile.name})`}
+              </MenuItem>
+            )
+          ) : null}
+          <MenuItem icon={<Add20Regular />} onClick={onAddTenant}>
+            Add tenant & sign in…
+          </MenuItem>
+          <MenuItem icon={<PlugConnected20Regular />} onClick={() => navigate('connections')}>
+            Manage connections
+          </MenuItem>
+        </MenuList>
+      </MenuPopover>
+    </Menu>
   );
 }
 
@@ -632,9 +738,9 @@ export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
   const shortcuts = useAppStore((state) => state.settings.shortcuts);
   const location = useRoute();
   const meta = ROUTE_META[location.route];
-  const status = SURFACE_STATUS[location.route];
   const connected = useSyncExternalStore(activeSession.subscribe, activeSession.get);
   const [headerNode, setHeaderNode] = useState<HTMLElement | null>(null);
+  const [quickConnectOpen, setQuickConnectOpen] = useState(false);
   const theme = useAppStore((state) => state.settings.theme);
   const readOnlyMode = useAppStore((state) => state.settings.readOnlyMode);
   const setTheme = useAppStore((state) => state.setTheme);
@@ -647,22 +753,17 @@ export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
   return (
     <header className="topbar" ref={setHeaderNode}>
       <div className="topbar__context">
-        <span className="topbar__eyebrow">{meta.eyebrow}</span>
+        <span className="topbar__eyebrow">{meta.label}</span>
         <span className={`runtime-pill${isDesktop ? ' runtime-pill--desktop' : ''}`}>
           {isDesktop ? 'Desktop' : 'Browser preview'}
         </span>
-        {status ? (
-          <Tooltip content={status.note} relationship="inaccessible">
-            <span className="surface-status">Docs: {status.label}</span>
-          </Tooltip>
-        ) : null}
         {connected ? (
           <a
             className="surface-status surface-status--link"
             href={routeHref('mcp')}
-            title={connected.synthetic ? 'Demo connection' : `Connected: ${connected.label}`}
+            title={connected.synthetic ? 'Offline demo active' : `Connected: ${connected.label}`}
           >
-            {connected.synthetic ? 'Demo connection' : `Connected: ${connected.label}`}
+            {connected.synthetic ? 'Offline demo' : connected.label}
           </a>
         ) : null}
       </div>
@@ -677,7 +778,7 @@ export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
         <kbd>{shortcutLabel(shortcuts.palette)}</kbd>
       </button>
       <div className="topbar__actions">
-        <ProfileSwitcher />
+        <TenantControl mountNode={headerNode} onAddTenant={() => setQuickConnectOpen(true)} />
         <div className="readonly-control">
           <Switch
             checked={readOnlyMode}
@@ -741,6 +842,7 @@ export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
           </MenuPopover>
         </Menu>
       </div>
+      <QuickConnectDialog open={quickConnectOpen} onOpenChange={setQuickConnectOpen} />
     </header>
   );
 }
@@ -855,6 +957,7 @@ export function CommandPalette({
       run: () => navigate(route),
     });
     return [
+      go('dashboard', 'Open Dashboard', 'Workspace overview, active tenant and quick launch'),
       go('mcp', 'Open MCP Playground', 'Inspect tools and call them'),
       go('workiq', 'Open Work IQ Explorer', 'Ask, retrieve and discover Work IQ paths'),
       go('workiq-rest', 'Open Work IQ REST', 'Work IQ REST chat: conversations and SSE snapshots'),

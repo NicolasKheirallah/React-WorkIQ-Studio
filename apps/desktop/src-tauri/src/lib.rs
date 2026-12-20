@@ -19,7 +19,7 @@ use chat::{
     run_chat_turn, run_chat_turn_stream, run_create_chat, CopilotChatCreateRequest,
     CopilotChatResult, CopilotChatStreamResult, CopilotChatTurnRequest,
 };
-use cli::{detect_workiq_cli, CliDetection};
+use cli::{detect_azure_tenant, detect_workiq_cli, AzureCliDiscovery, CliDetection};
 use consent::{Authority, Consent, Prompt};
 use error::{storage_error, ApiError};
 use graph::{
@@ -145,6 +145,11 @@ fn auth_cancel(state: State<'_, AppState>, profile_id: String) -> bool {
 #[tauri::command]
 async fn detect_cli() -> CliDetection {
     detect_workiq_cli().await
+}
+
+#[tauri::command]
+async fn detect_azure_cli() -> AzureCliDiscovery {
+    detect_azure_tenant().await
 }
 
 #[tauri::command]
@@ -437,6 +442,7 @@ pub fn run() {
             auth_sign_out,
             auth_cancel,
             detect_cli,
+            detect_azure_cli,
             documents_put,
             documents_list,
             documents_get,

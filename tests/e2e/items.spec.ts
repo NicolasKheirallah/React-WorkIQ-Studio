@@ -42,8 +42,12 @@ test('example requests run as a collection', async ({ page }) => {
 
 test('settings and connection help are accessible', async ({ page }) => {
   await page.goto('/#/settings');
+  await page.getByRole('tab', { name: /Safety & Privacy/i }).click();
+  await page.getByText('Write approval log').click();
   await page.getByText('Approved write calls (0)').click();
+  await page.getByRole('tab', { name: /Data & Storage/i }).click();
   await expect(page.getByRole('button', { name: /Back up profiles/ })).toBeVisible();
+  await page.getByRole('tab', { name: /About/i }).click();
   await expect(page.locator('#about')).toContainText('Manual updates only');
   await expect(page.locator('#about')).toContainText('no automatic update check');
   await expect(page.locator('#about')).toContainText(`${desktopVersion} alpha`);
@@ -53,8 +57,9 @@ test('settings and connection help are accessible', async ({ page }) => {
   await page.goto('/#/connections?focus=new');
   await page.locator('#profile-name').fill('Contoso');
   await page.locator('#profile-tenant').fill('contoso.onmicrosoft.com');
-  await page.locator('#profile-client-id').fill('11111111-1111-1111-1111-111111111111');
+  await page.locator('#profile-client-id').fill('11111111-2222-3333-4444-555555555555');
   await page.getByRole('button', { name: 'Save profile', exact: true }).click();
+  await page.getByRole('tab', { name: /Setup & Diagnostics/i }).click();
   await page.getByText('Explain an error message').click();
   await page.getByRole('textbox', { name: 'Error message to explain' }).fill('AADSTS65001');
   await expect(page.locator('.error-explanations')).toContainText('consent');
@@ -68,9 +73,9 @@ test('a dataset is evaluated against the demo and compared with a baseline', asy
     .getByRole('textbox', { name: 'Evaluation dataset (JSON Lines)' })
     .fill('{"id":"a","query":"design system access"}\n{"id":"b","query":"launch plan"}');
   await page.getByRole('button', { name: 'Run dataset' }).click();
-  await expect(page.locator('.evaluation')).toContainText('2 of 2 cases run.');
+  await expect(page.locator('.evaluation').last()).toContainText('2 of 2 cases run.');
   await page.getByRole('button', { name: 'Use as baseline' }).click();
-  await expect(page.locator('.evaluation')).toContainText('Against the baseline: no changes.');
+  await expect(page.locator('.evaluation').last()).toContainText('Against the baseline: no changes.');
   await expectNoAxeViolations(page, 'evaluation');
 });
 
@@ -90,7 +95,7 @@ test('a trace search can be kept as a view', async ({ page }) => {
 });
 
 test('an agent card is read without fetching it', async ({ page }) => {
-  await page.goto('/#/workiq');
+  await page.goto('/#/workiq?focus=demo');
   await page.getByText(/Read .*A2A agent card/).click();
   await page
     .getByRole('textbox', { name: 'Agent card JSON' })

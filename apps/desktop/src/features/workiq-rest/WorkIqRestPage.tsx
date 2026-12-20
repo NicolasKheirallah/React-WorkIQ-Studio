@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { defaultPlaygroundMode } from '@/lib/mode';
+import { AuthContextBar } from '@/components/AuthContextBar';
 import { Button, Checkbox, Input, Textarea, ToggleButton } from '@fluentui/react-components';
 import {
   ArrowClockwise20Regular,
@@ -191,7 +193,7 @@ export function WorkIqRestPage() {
     ? profileCapabilities(selectedProfile.scopes).workIqAsk
     : false;
 
-  const [mode, setMode] = useState<RestMode>('demo');
+  const [mode, setMode] = useState<RestMode>(defaultPlaygroundMode);
   const [version, setVersion] = useState<WorkIqRestVersion>('production');
   const [draft, setDraft] = useState<WorkIqRestDraft>(() => ({
     ...DEFAULT_WORKIQ_REST_DRAFT,
@@ -621,9 +623,7 @@ export function WorkIqRestPage() {
           <div>
             <h1>Work IQ REST Chat</h1>
             <p className="page-subtitle">
-              Call the Work IQ REST chat endpoints on workiq.svc.cloud.microsoft: create a
-              conversation, send a turn, and optionally capture chatOverStream SSE snapshots. This
-              is not the Graph-hosted Copilot Chat API and not the MCP <code>ask</code> tool.
+              Send turns and capture SSE streams against Work IQ REST chat endpoints.
             </p>
           </div>
           <div className="page-actions">
@@ -631,17 +631,19 @@ export function WorkIqRestPage() {
           </div>
         </header>
 
-        <div className="callout callout--warning chat-preview-warning">
-          <Warning20Regular aria-hidden="true" />
-          <span>
-            <strong>Text-only REST chat; not live-verified here.</strong> The documented production
-            path is <code>/rest</code>; <code>/rest/beta</code> is preview and subject to change.
-            The REST overview is not labeled preview, but Studio has not independently verified a GA
-            designation. The only documented delegated permission is <code>WorkIQAgent.Ask</code>— a
-            broad grant that includes access available to agents. No actions, content- generation
-            skills, tools, uploads, long-running tasks or model selection are exposed.
-          </span>
-        </div>
+        <AuthContextBar requiredApi="workiq-ask" />
+
+        <details className="callout callout--warning chat-preview-warning">
+          <summary className="compact-callout-summary">
+            <Warning20Regular aria-hidden="true" />
+            <strong>Text-only REST chat — requires delegated WorkIQAgent.Ask scope</strong>
+          </summary>
+          <p className="compact-callout-body">
+            The documented production path is <code>/rest</code>; <code>/rest/beta</code> is preview
+            and subject to change. Requires <code>WorkIQAgent.Ask</code>. No actions, tools, uploads
+            or model selection are exposed.
+          </p>
+        </details>
 
         <div className="chat-toolbar">
           <ModeSegmentedControl

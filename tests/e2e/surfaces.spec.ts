@@ -113,6 +113,7 @@ test('a changed shortcut letter opens the palette and a layout preset applies', 
   page,
 }) => {
   await page.goto('/#/settings');
+  await page.getByRole('tab', { name: /Shortcuts/i }).click();
   const input = page.getByRole('textbox', { name: /Letter for: Open the command palette/ });
   await input.fill('j');
   await expect(input).toHaveValue('J');
@@ -185,11 +186,12 @@ test('the top bar profile is the one live pages use', async ({ page }) => {
     }
   });
   await page.goto('/#/permissions');
-  const switcher = page.getByRole('combobox', { name: 'Profile for live pages' });
-  await switcher.selectOption('p2');
+  const switcher = page.getByRole('button', { name: /Active tenant:/ });
+  await switcher.click();
+  await page.getByRole('menuitemradio', { name: 'Second' }).click();
   await expect(page.locator('#access-profile')).toHaveValue('p2');
   await page.locator('#access-profile').selectOption('p1');
-  await expect(switcher).toHaveValue('p1');
+  await expect(page.getByRole('button', { name: /Active tenant: First/ })).toBeVisible();
 });
 
 test('the playground timeline ignores calls made on other screens', async ({ page }) => {
@@ -197,5 +199,6 @@ test('the playground timeline ignores calls made on other screens', async ({ pag
   await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.getByRole('heading', { name: /HTTP 200/ })).toBeVisible();
   await page.getByRole('link', { name: 'MCP Playground', exact: true }).click();
+  await page.getByRole('button', { name: 'Try offline demo' }).click();
   await expect(page.getByText('Run a tool to record the first client-observed')).toBeVisible();
 });

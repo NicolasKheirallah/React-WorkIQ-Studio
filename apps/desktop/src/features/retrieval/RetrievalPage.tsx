@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { defaultPlaygroundMode } from '@/lib/mode';
+import { AuthContextBar } from '@/components/AuthContextBar';
 import {
   Button,
   Checkbox,
@@ -640,7 +642,7 @@ export function RetrievalPage() {
     ...DEFAULT_RETRIEVAL_DRAFT,
     queryString: '',
   }));
-  const [mode, setMode] = useState<RunMode>('demo');
+  const [mode, setMode] = useState<RunMode>(defaultPlaygroundMode);
   const chosenProfileId = useAppStore((state) => state.settings.activeProfileId);
   const updateSettings = useAppStore((state) => state.updateSettings);
   const setChosenProfileId = (activeProfileId: string) => updateSettings({ activeProfileId });
@@ -1029,10 +1031,8 @@ export function RetrievalPage() {
           <div>
             <h1>Copilot Retrieval Inspector</h1>
             <p className="page-subtitle">
-              Inspect the Microsoft Graph Copilot Retrieval API’s grounding hits, extract text,
-              similarity scores, returned metadata, latency and reported usage. Compare two requests
-              side by side or export a sanitized report. This is not the Work IQ MCP{' '}
-              <code>retrieve</code> tool and does not use a Work IQ token.
+              Inspect Microsoft Graph Copilot Retrieval grounding hits, relevance scores, metadata
+              and latency.
             </p>
           </div>
           <div className="page-actions">
@@ -1045,6 +1045,8 @@ export function RetrievalPage() {
             </Button>
           </div>
         </header>
+
+        <AuthContextBar requiredApi="graph" />
 
         <details
           className="callout callout--info retrieval-callout retrieval-limits"

@@ -5,7 +5,7 @@ import { session } from '@/features/mcp/session-store';
 import { compareRuns, parseDataRows, runPasses, runReport, type RunRow } from '@/lib/assertions';
 import { DEMO_TOOLS, invokeDemoTool } from '@/lib/demo';
 import { downloadText } from '@/lib/download';
-import { desktop } from '@/lib/ipc';
+import { desktop, isTauriRuntime } from '@/lib/ipc';
 import type { SavedRequest } from '@/lib/ipc-types';
 
 /** The last results kept for comparison, for as long as the app is open. */
@@ -31,7 +31,9 @@ export function CollectionRunner({ requests }: { requests: readonly SavedRequest
   const [problem, setProblem] = useState('');
   const saved = session.saved?.connection;
   const live = saved && !saved.synthetic && saved.sessionId ? saved : null;
-  const demo = !live && settings.lastMcpTransport.kind === 'demo';
+  const demo =
+    !live &&
+    (saved?.synthetic === true || !isTauriRuntime() || settings.lastMcpTransport.kind === 'demo');
 
   const run = async () => {
     let data: Array<Record<string, string>>;

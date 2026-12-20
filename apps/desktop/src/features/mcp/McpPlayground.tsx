@@ -21,7 +21,9 @@ import type { JsonSchema } from '@workiq-studio/core';
 import { activeVariables, useAppStore } from '@/app/store';
 import { useLibraryStore } from '@/app/library-store';
 import { navigate, useRoute } from '@/app/routes';
-import { desktop, toApiError } from '@/lib/ipc';
+import { desktop, isTauriRuntime, toApiError } from '@/lib/ipc';
+import { ensureOidcScopes } from '@/lib/scopes';
+import { WORKIQ_MCP_ENDPOINT } from '@/lib/connection-test';
 import type { ApiErrorShape, McpTool, ToolWithPolicy } from '@/lib/ipc-types';
 import { DEMO_CONNECT_INFO, DEMO_SAMPLES, DEMO_TOOLS, invokeDemoTool } from '@/lib/demo';
 import { createTraceRecord, traceSpan, roundMs } from '@/lib/trace';
@@ -47,6 +49,7 @@ import { recordApproval } from '@/lib/approvals';
 import { writePreview } from '@/lib/write-preview';
 import { ServerDialog } from './ServerDialog';
 import { ElicitationDialog } from './ElicitationDialog';
+import { QuickConnectDialog } from '@/features/connections/QuickConnectDialog';
 import { parseElicitation, toolsChanged, type Elicitation } from '@/lib/mcp-server';
 import type { McpResume } from '@/lib/ipc-types';
 
@@ -90,12 +93,17 @@ function parseArguments(text: string): {
 
 export function McpPlayground() {
   const settings = useAppStore((state) => state.settings);
+  const profiles = useAppStore((state) => state.profiles);
+  const setLastTransport = useAppStore((state) => state.setLastTransport);
   const saveLayout = useAppStore((state) => state.saveLayout);
   const addToast = useAppStore((state) => state.addToast);
   const addTrace = useLibraryStore((state) => state.addTrace);
   const traces = useLibraryStore((state) => state.traces);
   const savedRequests = useLibraryStore((state) => state.savedRequests);
   const routeLocation = useRoute();
+  const isDesktop = isTauriRuntime();
+  const activeProfile =
+    profiles.find((p) => p.id === settings.activeProfileId) ?? profiles[0] ?? null;
 
   const [connection, setConnection] = useState<ActiveConnection | null>(null);
   const [connectionStatus, setConnectionStatus] = useState<'idle' | 'connected' | 'connecting'>(
@@ -103,6 +111,7 @@ export function McpPlayground() {
   );
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [connectionDialogOpen, setConnectionDialogOpen] = useState(false);
+  const [quickConnectOpen, setQuickConnectOpen] = useState(false);
   const [tools, setTools] = useState<ToolWithPolicy[]>([]);
   const [selectedName, setSelectedName] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -231,25 +240,75 @@ export function McpPlayground() {
     setParked(session.parked);
   };
 
+  const connectDemoWorkspace = useCallback(() => {
+    const demoConnection: ActiveConnection = {
+      kind: 'demo',
+      label: 'Offline demo workspace',
+      protocolVersion: DEMO_CONNECT_INFO.protocolVersion,
+      era: DEMO_CONNECT_INFO.era,
+      server: DEMO_CONNECT_INFO.server,
+      capabilities: DEMO_CONNECT_INFO.capabilities,
+      instructions: DEMO_CONNECT_INFO.instructions,
+      tools: DEMO_TOOLS,
+      warnings: DEMO_CONNECT_INFO.warnings,
+      connectedAt: new Date().toISOString(),
+      synthetic: true,
+    };
+    applyConnection(demoConnection);
+  }, [applyConnection]);
+
+  const quickConnectActiveProfile = async () => {
+    if (!activeProfile || !isDesktop) {
+      setConnectionDialogOpen(true);
+      return;
+    }
+    const endpoint = activeProfile.endpoint?.trim() || WORKIQ_MCP_ENDPOINT;
+    setConnectionStatus('connecting');
+    setConnectionError(null);
+    try {
+      const result = await desktop.mcpHttpConnect({
+        endpoint,
+        auth: {
+          profileId: activeProfile.id,
+          clientId: activeProfile.clientId.trim(),
+          tenant: activeProfile.tenant.trim(),
+          scopes: ensureOidcScopes(activeProfile.scopes),
+        },
+      });
+      setLastTransport({
+        kind: 'http',
+        endpoint,
+        profileId: activeProfile.id,
+        label: activeProfile.name,
+      });
+      applyConnection({
+        kind: 'http',
+        label: activeProfile.name,
+        endpoint,
+        profileId: activeProfile.id,
+        sessionId: result.sessionId,
+        protocolVersion: result.protocolVersion,
+        era: result.era,
+        server: result.server,
+        capabilities: result.capabilities,
+        instructions: result.instructions,
+        tools: result.tools,
+        warnings: result.warnings,
+        connectedAt: new Date().toISOString(),
+        synthetic: false,
+      });
+    } catch (caught) {
+      setConnectionStatus('idle');
+      setConnectionError(toApiError(caught).message);
+    }
+  };
+
   useEffect(() => {
     const saved = session.saved;
     if (saved) restore(saved);
-    const initialTransport = useAppStore.getState().settings.lastMcpTransport;
-    if (!saved && initialTransport.kind === 'demo') {
-      const demoConnection: ActiveConnection = {
-        kind: 'demo',
-        label: 'Offline demo workspace',
-        protocolVersion: DEMO_CONNECT_INFO.protocolVersion,
-        era: DEMO_CONNECT_INFO.era,
-        server: DEMO_CONNECT_INFO.server,
-        capabilities: DEMO_CONNECT_INFO.capabilities,
-        instructions: DEMO_CONNECT_INFO.instructions,
-        tools: DEMO_TOOLS,
-        warnings: DEMO_CONNECT_INFO.warnings,
-        connectedAt: new Date().toISOString(),
-        synthetic: true,
-      };
-      applyConnection(demoConnection);
+    else if (routeLocation.route === 'mcp' && routeLocation.focus === 'demo') {
+      connectDemoWorkspace();
+      navigate('mcp');
     }
     return () => {
       abortRef.current?.abort();
@@ -789,7 +848,13 @@ export function McpPlayground() {
           <>
             <span className="strip-server">No active MCP connection</span>
             <span className="strip-spacer" />
-            <span className="strip-fact">Choose Offline demo or connect from the desktop app</span>
+            <span className="strip-fact">
+              {isDesktop
+                ? activeProfile
+                  ? `Ready to connect with ${activeProfile.name}`
+                  : 'Add a tenant or configure an MCP server'
+                : 'Choose Offline demo or open the desktop app to connect'}
+            </span>
           </>
         )}
       </div>
@@ -823,10 +888,12 @@ export function McpPlayground() {
         </div>
       ) : null}
 
-      <FirstRunChecklist
-        connected={connection !== null && connection.kind !== 'demo'}
-        onConnect={openConnectionDialog}
-      />
+      {!idle ? (
+        <FirstRunChecklist
+          connected={connection !== null && connection.kind !== 'demo'}
+          onConnect={openConnectionDialog}
+        />
+      ) : null}
 
       {idle ? (
         <div className="mcp-idle">
@@ -834,24 +901,56 @@ export function McpPlayground() {
             <div className="idle-orb" aria-hidden="true">
               <WindowDevTools20Regular />
             </div>
-            <div className="eyebrow">No session</div>
-            <h2>Connect an MCP source to begin</h2>
+            <div className="eyebrow">Ready to connect</div>
+            <h2>Connect an MCP server</h2>
             <p>
-              Your last transport was not an offline demo. Sessions are not persisted across pages
-              or restarts, so reconnect when you are ready. No saved credentials are injected into a
-              new session automatically.
+              {activeProfile && isDesktop
+                ? `Connect directly to Work IQ MCP using your active tenant (${activeProfile.name}), or choose another HTTP/stdio server.`
+                : 'Connect to your Microsoft 365 Work IQ MCP endpoint or a local stdio MCP server. Sessions stay local and never auto-connect without your action.'}
             </p>
-            <Button
-              appearance="primary"
-              icon={<PlugConnected20Regular />}
-              onClick={() => setConnectionDialogOpen(true)}
-            >
-              Open connection settings
-            </Button>
+            <div className="mcp-idle__actions">
+              {activeProfile && isDesktop ? (
+                <>
+                  <Button
+                    appearance="primary"
+                    icon={<PlugConnected20Regular />}
+                    disabled={connectionStatus === 'connecting'}
+                    onClick={() => void quickConnectActiveProfile()}
+                  >
+                    {connectionStatus === 'connecting'
+                      ? `Connecting to ${activeProfile.name}…`
+                      : `Connect to ${activeProfile.name}`}
+                  </Button>
+                  <Button
+                    appearance="secondary"
+                    disabled={connectionStatus === 'connecting'}
+                    onClick={() => setConnectionDialogOpen(true)}
+                  >
+                    Other server…
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    appearance="primary"
+                    icon={<PlugConnected20Regular />}
+                    onClick={() => setConnectionDialogOpen(true)}
+                  >
+                    Connect MCP server
+                  </Button>
+                  <Button appearance="secondary" onClick={() => setQuickConnectOpen(true)}>
+                    Add tenant & sign in
+                  </Button>
+                </>
+              )}
+              <Button appearance="subtle" onClick={connectDemoWorkspace}>
+                Try offline demo
+              </Button>
+            </div>
             <div className="idle-note">
               <Info20Regular aria-hidden="true" />
-              Offline demo always works without a tenant. Real Work IQ connections need a saved
-              Entra ID profile.
+              Real Work IQ connections use your Entra ID profile. Offline demo uses local sample
+              tools with zero network traffic.
             </div>
           </div>
         </div>
@@ -1077,6 +1176,11 @@ export function McpPlayground() {
           }}
         />
       ) : null}
+      <QuickConnectDialog
+        open={quickConnectOpen}
+        onOpenChange={setQuickConnectOpen}
+        onCompleted={() => setConnectionDialogOpen(true)}
+      />
       <CatalogDialog
         open={catalogOpen}
         onOpenChange={setCatalogOpen}

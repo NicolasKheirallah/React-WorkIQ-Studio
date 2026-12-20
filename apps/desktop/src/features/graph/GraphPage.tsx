@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { defaultPlaygroundMode } from '@/lib/mode';
+import { AuthContextBar } from '@/components/AuthContextBar';
 import { Button, Checkbox, Field, Input, Select, Textarea } from '@fluentui/react-components';
 import {
   ArrowDownload20Regular,
@@ -37,7 +39,7 @@ const BATCH = JSON.stringify({ requests: [{ id: '1', method: 'GET', url: '/me' }
 export function GraphPage() {
   const profiles = useAppStore((state) => state.profiles);
   const usable = profilesFor(profiles, 'graph');
-  const [mode, setMode] = useState<'demo' | 'live'>('demo');
+  const [mode, setMode] = useState<'demo' | 'live'>(defaultPlaygroundMode);
   const profileId = useAppStore((state) => state.settings.activeProfileId);
   const updateSettings = useAppStore((state) => state.updateSettings);
   const setProfileId = (activeProfileId: string) => updateSettings({ activeProfileId });
@@ -130,6 +132,8 @@ export function GraphPage() {
             </Button>
           </div>
         </header>
+
+        <AuthContextBar requiredApi="graph" />
 
         <div className="workbench-surface">
           <div className="workbench-split">

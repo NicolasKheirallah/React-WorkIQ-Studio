@@ -35,6 +35,16 @@ export interface CliDetection {
   installHint: string;
 }
 
+export interface AzureCliDiscovery {
+  found: boolean;
+  tenant?: string;
+  tenantId?: string;
+  user?: string;
+  appId?: string;
+  appName?: string;
+  message?: string;
+}
+
 export interface McpTool {
   name: string;
   title?: string;

@@ -4,7 +4,7 @@ import { expectNoAxeViolations } from './helpers';
 test('Work IQ Listen (Preview), workload presets, and agent picker work in offline demo', async ({
   page,
 }) => {
-  await page.goto('/#/workiq');
+  await page.goto('/#/workiq?focus=demo');
   await expect(page.getByRole('heading', { name: 'Work IQ Explorer', level: 1 })).toBeVisible();
 
   // Load agents via list_agents

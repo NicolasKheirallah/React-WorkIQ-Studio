@@ -22,7 +22,7 @@ export async function expectNoAxeViolations(page: Page, label: string): Promise<
 }
 
 export async function openPlayground(page: Page): Promise<void> {
-  await page.goto('/#/mcp');
+  await page.goto('/#/mcp?focus=demo');
   await expect(page.getByRole('heading', { name: 'MCP Playground', level: 1 })).toBeVisible();
   await expect(page.locator('.connection-strip')).toContainText('Offline demo workspace');
   await expect(page.locator('.tool-row')).toHaveCount(12);

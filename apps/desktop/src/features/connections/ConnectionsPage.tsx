@@ -13,6 +13,7 @@ import {
   Warning20Regular,
 } from '@fluentui/react-icons';
 import { createProfile, useAppStore, type ConnectionProfile } from '@/app/store';
+import { useAuthStore } from '@/app/auth-store';
 import { navigate, useRoute } from '@/app/routes';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import {
@@ -24,11 +25,12 @@ import {
   shortScope,
 } from '@/lib/scopes';
 import { desktop, isTauriRuntime, openExternalUrl, toApiError } from '@/lib/ipc';
-import type { AuthRequest, AuthStatus, CliDetection } from '@/lib/ipc-types';
+import type { AuthStatus, CliDetection } from '@/lib/ipc-types';
 import { expiryLabel, formatDateTime } from '@/lib/format';
 import { ConnectionChecks } from './ConnectionChecks';
 import { ErrorExplanations } from '@/components/ErrorExplanations';
 import { RegistrationHelper } from './RegistrationHelper';
+import { QuickConnectDialog } from './QuickConnectDialog';
 import { WORKIQ_MCP_ENDPOINT } from '@/lib/connection-test';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -47,15 +49,6 @@ function profileProblem(profile: ConnectionProfile): string | null {
   const scopeProblem = scopeSelectionProblem(profile.scopes);
   if (scopeProblem) return scopeProblem;
   return null;
-}
-
-function buildAuthRequest(profile: ConnectionProfile): AuthRequest {
-  return {
-    profileId: profile.id,
-    clientId: profile.clientId.trim(),
-    tenant: profile.tenant.trim(),
-    scopes: ensureOidcScopes(profile.scopes),
-  };
 }
 
 function cloneProfile(profile: ConnectionProfile): ConnectionProfile {
@@ -80,11 +73,18 @@ export function ConnectionsPage() {
   const [editingId, setEditingId] = useState<string | 'new' | null>(null);
   const [draft, setDraft] = useState<ConnectionProfile | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const [statuses, setStatuses] = useState<Record<string, AuthStatus>>({});
-  const [checking, setChecking] = useState<Record<string, boolean>>({});
-  const [signInBusy, setSignInBusy] = useState<string | null>(null);
+  const statuses = useAuthStore((state) => state.statuses);
+  const checking = useAuthStore((state) => state.checking);
+  const signInBusy = useAuthStore((state) => state.signingInId);
+  const checkProfile = useAuthStore((state) => state.checkProfile);
+  const signInProfile = useAuthStore((state) => state.signInProfile);
+  const cancelAuthSignIn = useAuthStore((state) => state.cancelSignIn);
+  const signOutProfile = useAuthStore((state) => state.signOutProfile);
+  const clearAuthStatus = useAuthStore((state) => state.clearStatus);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ConnectionProfile | null>(null);
+  const [quickConnectOpen, setQuickConnectOpen] = useState(false);
+  const [detailTab, setDetailTab] = useState<'overview' | 'permissions' | 'setup'>('overview');
   const [cliState, setCliState] = useState<CliDetection | null>(null);
   const [cliChecking, setCliChecking] = useState(false);
   const checkedProfiles = useRef(new Set<string>());
@@ -112,35 +112,18 @@ export function ConnectionsPage() {
     if (!isTauriRuntime()) return;
     const problem = profileProblem(profile);
     if (problem) return;
-    setChecking((current) => ({ ...current, [profile.id]: true }));
-    try {
-      const status = await desktop.authStatus(buildAuthRequest(profile));
-      setStatuses((current) => ({ ...current, [profile.id]: status }));
-    } catch (caught) {
-      const error = toApiError(caught);
-      setStatuses((current) => ({
-        ...current,
-        [profile.id]: {
-          state: 'error',
-          scopes: [],
-          hasRefreshToken: false,
-          message: error.message,
-        },
-      }));
-    } finally {
-      setChecking((current) => ({ ...current, [profile.id]: false }));
-    }
+    await checkProfile(profile);
   };
 
   useEffect(() => {
     if (!isDesktop) return;
     for (const profile of profiles) {
-      if (checkedProfiles.current.has(profile.id)) continue;
+      if (checkedProfiles.current.has(profile.id) || statuses[profile.id]) continue;
       if (profileProblem(profile)) continue;
       checkedProfiles.current.add(profile.id);
-      void refreshStatus(profile);
+      void checkProfile(profile);
     }
-  }, [profiles, isDesktop]);
+  }, [profiles, isDesktop, statuses, checkProfile]);
 
   const signIn = async (profile: ConnectionProfile) => {
     const problem = profileProblem(profile);
@@ -148,59 +131,20 @@ export function ConnectionsPage() {
       setAuthNotice(problem);
       return;
     }
-    if (!isDesktop) {
-      addToast({
-        tone: 'warning',
-        title: 'Microsoft sign-in runs in the desktop app',
-        body: 'The browser preview is an offline demo. Open Work IQ Studio desktop to use Entra ID PKCE and the OS keychain.',
-      });
-      return;
-    }
     setAuthNotice(null);
-    setSignInBusy(profile.id);
-    try {
-      const status = await desktop.authBegin(buildAuthRequest(profile));
-      setStatuses((current) => ({ ...current, [profile.id]: status }));
+    const status = await signInProfile(profile);
+    if (status) {
       checkedProfiles.current.add(profile.id);
-      addToast({
-        tone: 'success',
-        title: `Signed in${status.account?.displayName ? ` as ${status.account.displayName}` : ''}`,
-        body: 'Access tokens stay in the Rust process. Refresh credentials are stored in the OS credential store.',
-      });
-    } catch (caught) {
-      const error = toApiError(caught);
-      setAuthNotice(error.message);
-      addToast({
-        tone: error.code === 'sign_in_cancelled' ? 'info' : 'error',
-        title:
-          error.code === 'sign_in_cancelled' ? 'Sign-in cancelled' : 'Sign-in did not complete',
-        body: error.message,
-      });
-    } finally {
-      setSignInBusy(null);
     }
   };
 
   const cancelSignIn = (profileId: string) => {
-    void desktop.authCancel(profileId).catch(() => undefined);
+    cancelAuthSignIn(profileId);
   };
 
   const signOut = async (profile: ConnectionProfile) => {
     setAuthNotice(null);
-    try {
-      await desktop.authSignOut(profile.id);
-      setStatuses((current) => ({
-        ...current,
-        [profile.id]: { state: 'signedOut', scopes: [], hasRefreshToken: false },
-      }));
-      addToast({
-        tone: 'success',
-        title: 'Signed out',
-        body: 'The cached access token and stored refresh credential were removed.',
-      });
-    } catch (caught) {
-      addToast({ tone: 'error', title: 'Sign-out failed', body: toApiError(caught).message });
-    }
+    await signOutProfile(profile.id);
   };
 
   const saveDraft = () => {
@@ -247,11 +191,7 @@ export function ConnectionsPage() {
     setEditingId(null);
     setDraft(null);
     setFormError(null);
-    setStatuses((current) => {
-      const next = { ...current };
-      delete next[saved.id];
-      return next;
-    });
+    clearAuthStatus(saved.id);
     checkedProfiles.current.delete(saved.id);
     addToast({
       tone: 'success',
@@ -283,11 +223,7 @@ export function ConnectionsPage() {
       }
     }
     checkedProfiles.current.delete(profile.id);
-    setStatuses((current) => {
-      const next = { ...current };
-      delete next[profile.id];
-      return next;
-    });
+    clearAuthStatus(profile.id);
     addToast({
       tone: 'success',
       title: 'Connection profile deleted',
@@ -354,10 +290,13 @@ export function ConnectionsPage() {
           {!draft ? (
             <div className="page-actions">
               <Button
-                appearance={profiles.length === 0 ? 'subtle' : 'primary'}
+                appearance="primary"
                 icon={<Add20Regular />}
-                onClick={startNew}
+                onClick={() => setQuickConnectOpen(true)}
               >
+                Add tenant
+              </Button>
+              <Button appearance="secondary" onClick={startNew}>
                 New connection
               </Button>
             </div>
@@ -387,11 +326,18 @@ export function ConnectionsPage() {
               through your system browser. No client secret is ever stored.
             </p>
             <div className="empty-actions">
-              <Button appearance="primary" icon={<Add20Regular />} onClick={startNew}>
-                Create your first connection
+              <Button
+                appearance="primary"
+                icon={<Add20Regular />}
+                onClick={() => setQuickConnectOpen(true)}
+              >
+                Add tenant & sign in
+              </Button>
+              <Button appearance="secondary" onClick={startNew}>
+                Custom profile form
               </Button>
               <Button
-                appearance="secondary"
+                appearance="subtle"
                 onClick={() =>
                   openExternalUrl(
                     'https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/enable-work-iq',
@@ -484,7 +430,30 @@ export function ConnectionsPage() {
                     </div>
                   </div>
 
-                  <div className="connection-status-card">
+                  <div className="connection-tabs" role="tablist" aria-label="Connection details">
+                    {(
+                      [
+                        { id: 'overview', label: 'Overview & Sign-in' },
+                        { id: 'permissions', label: 'Permissions' },
+                        { id: 'setup', label: 'Setup & Diagnostics' },
+                      ] as const
+                    ).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={detailTab === tab.id}
+                        className={`connection-tab${detailTab === tab.id ? ' connection-tab--active' : ''}`}
+                        onClick={() => setDetailTab(tab.id)}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {detailTab === 'overview' ? (
+                    <>
+                      <div className="connection-status-card">
                     <div className="connection-status-card__head">
                       <div className="connection-status-card__identity">
                         <h3 className="connection-status-card__label">Session health</h3>
@@ -666,9 +635,11 @@ export function ConnectionsPage() {
 
                   <ConnectionChecks key={selected.id} profile={selected} status={selectedStatus} />
                   {authNotice ? <ErrorExplanations text={authNotice} /> : null}
-                  <RegistrationHelper profile={selected} />
+                    </>
+                  ) : null}
 
-                  <section className="detail-section">
+                  {detailTab === 'permissions' ? (
+                    <section className="detail-section">
                     <div className="detail-section__head">
                       <h3>Requested permissions</h3>
                       <span>Least privilege starts here</span>
@@ -729,8 +700,12 @@ export function ConnectionsPage() {
                       on a capability.
                     </p>
                   </section>
+                  ) : null}
 
-                  <section className="detail-section">
+                  {detailTab === 'setup' ? (
+                    <>
+                      <RegistrationHelper profile={selected} />
+                      <section className="detail-section">
                     <div className="detail-section__head">
                       <h3>App registration and admin consent</h3>
                       <span>One-time tenant setup</span>
@@ -830,6 +805,8 @@ export function ConnectionsPage() {
                       </Button>
                     </div>
                   </section>
+                    </>
+                  ) : null}
                 </>
               ) : (
                 <div className="pane-empty pane-empty--roomy">
@@ -885,6 +862,17 @@ export function ConnectionsPage() {
           </div>
         </section>
       </div>
+
+      <QuickConnectDialog
+        open={quickConnectOpen}
+        onOpenChange={setQuickConnectOpen}
+        onCompleted={(profile) => {
+          setSelectedId(profile.id);
+          setEditingId(null);
+          setDraft(null);
+          setDetailTab('overview');
+        }}
+      />
 
       <ConfirmDialog
         open={deleteTarget !== null}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useAuthStore } from '@/app/auth-store';
 import {
   Button,
   Checkbox,
@@ -106,9 +107,11 @@ export function ConnectionDialog({
 }) {
   useDialogFocusReturn(open);
   const profiles = useAppStore((state) => state.profiles);
+  const activeProfileId = useAppStore((state) => state.settings.activeProfileId);
+  const authStatuses = useAuthStore((state) => state.statuses);
   const lastTransport = useAppStore((state) => state.settings.lastMcpTransport);
   const setLastTransport = useAppStore((state) => state.setLastTransport);
-  const [mode, setMode] = useState<ConnectionKind>('demo');
+  const [mode, setMode] = useState<ConnectionKind>('http');
   const [endpoint, setEndpoint] = useState(WORKIQ_MCP_ENDPOINT);
   const [profileId, setProfileId] = useState('');
   const [command, setCommand] = useState('npx');
@@ -135,6 +138,8 @@ export function ConnectionDialog({
     setProfileId(
       lastTransport.profileId ??
         (currentConnection?.kind === 'http' ? currentConnection.profileId : undefined) ??
+        activeProfileId ??
+        profiles[0]?.id ??
         '',
     );
     setCommand(lastTransport.command ?? 'npx');
@@ -142,7 +147,7 @@ export function ConnectionDialog({
     setTrusted(false);
     setError(null);
     setConnecting(false);
-  }, [open, currentConnection, lastTransport]);
+  }, [open, currentConnection, lastTransport, activeProfileId, profiles]);
 
   useEffect(() => {
     if (!open || !isTauriRuntime()) return;
@@ -441,6 +446,7 @@ export function ConnectionDialog({
                   {profiles.map((profile) => (
                     <option key={profile.id} value={profile.id}>
                       {profile.name}
+                      {authStatuses[profile.id]?.state === 'authenticated' ? ' (Signed in)' : ''}
                     </option>
                   ))}
                 </select>

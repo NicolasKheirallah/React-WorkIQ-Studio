@@ -43,6 +43,7 @@ test('route changes update a polite screen-reader announcement', async ({ page }
   await expect(page.getByRole('heading', { name: 'Work IQ Explorer', level: 1 })).toBeVisible();
   await expect(announcer).toHaveText('Work IQ Explorer page loaded');
 
+  await page.locator('.sidebar').getByText('More & reference').click();
   await page.locator('.sidebar').getByRole('link', { name: 'Privacy & data' }).click();
   await expect(page.getByRole('heading', { name: 'Privacy & local data', level: 1 })).toBeVisible();
   await expect(announcer).toHaveText('Privacy & data page loaded');

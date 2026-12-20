@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { defaultPlaygroundMode } from '@/lib/mode';
+import { AuthContextBar } from '@/components/AuthContextBar';
 import { Button, Checkbox, Input, Textarea } from '@fluentui/react-components';
 import {
   ArrowClockwise20Regular,
@@ -194,7 +196,7 @@ export function CopilotChatPage() {
     ? chatApiMissingScopes(selectedProfile.scopes)
     : chatApiMissingScopes([]);
 
-  const [mode, setMode] = useState<ChatMode>('demo');
+  const [mode, setMode] = useState<ChatMode>(defaultPlaygroundMode);
   const [draft, setDraft] = useState<ChatDraft>(() => ({
     ...DEFAULT_CHAT_DRAFT,
     timeZone: browserTimeZone(),
@@ -604,9 +606,7 @@ export function CopilotChatPage() {
           <div>
             <h1>Copilot Chat</h1>
             <p className="page-subtitle">
-              Work with the Microsoft Graph-hosted Copilot Chat API preview: create a conversation,
-              send multi-turn text and capture optional SSE conversation snapshots. This is not the
-              Work IQ REST chat API and not the Work IQ MCP <code>ask</code> tool.
+              Multi-turn conversations against the Microsoft Graph Copilot Chat preview API.
             </p>
           </div>
           <div className="page-actions">
@@ -614,16 +614,19 @@ export function CopilotChatPage() {
           </div>
         </header>
 
-        <div className="callout callout--warning chat-preview-warning">
-          <Warning20Regular aria-hidden="true" />
-          <span>
-            <strong>Preview only — not for production and not live-verified here.</strong> Microsoft
-            documents this Chat API only under Graph <code>/beta</code>. It requires all seven
-            delegated Graph permissions below, admin consent and a Microsoft 365 Copilot add-on
-            license. Responses are text-only: no actions, content-generation skills, tools or
-            long-running tasks. Studio does not auto-retry and has not made a live tenant call.
-          </span>
-        </div>
+        <AuthContextBar requiredApi="graph" />
+
+        <details className="callout callout--warning chat-preview-warning">
+          <summary className="compact-callout-summary">
+            <Warning20Regular aria-hidden="true" />
+            <strong>Preview only — Graph /beta requires 7 delegated scopes & Copilot license</strong>
+          </summary>
+          <p className="compact-callout-body">
+            Microsoft documents this Chat API only under Graph <code>/beta</code>. It requires all
+            seven delegated Graph permissions below, admin consent and a Microsoft 365 Copilot
+            add-on license. Responses are text-only: no actions, tools or long-running tasks.
+          </p>
+        </details>
 
         <div className="chat-toolbar">
           <ModeSegmentedControl

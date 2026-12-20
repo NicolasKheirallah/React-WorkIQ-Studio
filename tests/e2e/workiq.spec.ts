@@ -6,7 +6,7 @@ import { expectNoAxeViolations, readLocalDocuments } from './helpers';
 test('Work IQ Explorer gates ask, continues a conversation, saves history and deletes it', async ({
   page,
 }) => {
-  await page.goto('/#/workiq');
+  await page.goto('/#/workiq?focus=demo');
   await expect(page.getByRole('heading', { name: 'Work IQ Explorer', level: 1 })).toBeVisible();
   await expect(page.locator('.workiq-connection-strip')).toContainText('Offline demo workspace');
   await expect(page.locator('.workiq-mode-badge')).toContainText(
@@ -115,7 +115,7 @@ test('Work IQ Explorer retrieve presets, sources and trace are honest about synt
   page,
 }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/#/workiq');
+  await page.goto('/#/workiq?focus=demo');
   await page.getByRole('button', { name: 'Retrieve', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Retrieve grounding evidence' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'All sources', exact: true })).toHaveAttribute(
@@ -181,7 +181,7 @@ test('Work IQ Explorer retrieve presets, sources and trace are honest about synt
 test('Work IQ Explorer discovery browses paths and renders the returned schema', async ({
   page,
 }) => {
-  await page.goto('/#/workiq');
+  await page.goto('/#/workiq?focus=demo');
   await page.getByRole('button', { name: 'Discover', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Paths & schemas' })).toBeVisible();
   await expectNoAxeViolations(page, 'Work IQ Explorer discovery empty');
@@ -349,7 +349,7 @@ test('Work IQ Explorer live path reuses MCP transport and carries the returned c
     };
   });
 
-  await page.goto('/?mockDesktop=1#/workiq');
+  await page.goto('/?mockDesktop=1#/workiq?focus=demo');
   await expect(page.getByRole('heading', { name: 'Work IQ Explorer', level: 1 })).toBeVisible();
   await expect(page.locator('.workiq-mode-badge')).toContainText('SYNTHETIC DEMO');
   await page.getByRole('button', { name: 'Connection…', exact: true }).click();

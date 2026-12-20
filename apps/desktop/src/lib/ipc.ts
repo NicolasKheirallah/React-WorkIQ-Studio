@@ -4,6 +4,7 @@ import type {
   AppInfo,
   AuthRequest,
   AuthStatus,
+  AzureCliDiscovery,
   CliDetection,
   CopilotRetrievalBatchRequest,
   CopilotRetrievalBatchResult,
@@ -94,6 +95,7 @@ export const desktop = {
   authSignOut: (profileId: string) => call<boolean>('auth_sign_out', { profileId }),
   authCancel: (profileId: string) => call<boolean>('auth_cancel', { profileId }),
   detectCli: () => call<CliDetection>('detect_cli'),
+  detectAzureCli: () => call<AzureCliDiscovery>('detect_azure_cli'),
 
   documentsPut: <T>(collection: string, id: string, document: T) =>
     call<StoredDocument<T>>('documents_put', { collection, id, document }),

@@ -24,6 +24,8 @@ import { ElicitationDialog } from '@/features/mcp/ElicitationDialog';
 import { parseElicitation, type Elicitation } from '@/lib/mcp-server';
 import type { McpResume } from '@/lib/ipc-types';
 import { ConnectionDialog } from '@/features/mcp/ConnectionDialog';
+import { session } from '@/features/mcp/session-store';
+import { QuickConnectDialog } from '@/features/connections/QuickConnectDialog';
 import type { ActiveConnection } from '@/features/mcp/mcp-types';
 import { SafeMarkdown } from '@/features/mcp/SafeMarkdown';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -32,7 +34,10 @@ import { ScoreGauge } from '@/components/ScoreGauge';
 import { DEMO_CONNECT_INFO, DEMO_TOOLS, invokeDemoTool } from '@/lib/demo';
 import { copyText } from '@/lib/download';
 import { relativeTime } from '@/lib/format';
-import { desktop, openExternalUrl, toApiError } from '@/lib/ipc';
+import { desktop, isTauriRuntime, openExternalUrl, toApiError } from '@/lib/ipc';
+import { ensureOidcScopes } from '@/lib/scopes';
+import { WORKIQ_MCP_ENDPOINT } from '@/lib/connection-test';
+import { AuthContextBar } from '@/components/AuthContextBar';
 import type { McpTool, ToolWithPolicy } from '@/lib/ipc-types';
 import {
   contentText,
@@ -84,7 +89,7 @@ import {
   saveConversation,
 } from '@/lib/workiq-conversations';
 import { AgentCardViewer } from './AgentCardViewer';
-import { routeHref } from '@/app/routes';
+import { routeHref, useRoute } from '@/app/routes';
 import { downloadText } from '@/lib/download';
 
 type Workflow = 'ask' | 'retrieve' | 'discover' | 'listen';
@@ -182,8 +187,15 @@ export function WorkIQExplorer() {
   const settings = useAppStore((state) => state.settings);
   const addTrace = useLibraryStore((state) => state.addTrace);
 
-  const [connection, setConnection] = useState<ActiveConnection>(WORKIQ_DEMO_CONNECTION);
+  const route = useRoute();
+  const [connection, setConnection] = useState<ActiveConnection | null>(() =>
+    session.saved?.connection ??
+    (route.route === 'workiq' && route.focus === 'demo' ? WORKIQ_DEMO_CONNECTION : null),
+  );
   const [connectionOpen, setConnectionOpen] = useState(false);
+  const [quickConnectOpen, setQuickConnectOpen] = useState(false);
+  const [quickConnecting, setQuickConnecting] = useState(false);
+  const [quickConnectError, setQuickConnectError] = useState<string | null>(null);
   const [asked, setAsked] = useState<{
     questions: Elicitation;
     resolve: (resume: McpResume | null) => void;
@@ -227,16 +239,26 @@ export function WorkIQExplorer() {
   const [listenError, setListenError] = useState<string | null>(null);
   const [transcriptSegments, setTranscriptSegments] = useState<TranscriptSegment[]>([]);
   const profiles = useAppStore((state) => state.profiles);
+  const isDesktop = isTauriRuntime();
+  const activeProfile =
+    profiles.find((p) => p.id === settings.activeProfileId) ?? profiles[0] ?? null;
   const workiqListenProfile = profiles.find((p) =>
     p.scopes.some((s) => s.includes('WorkIQAgent.Ask')),
   );
 
-  const currentMode = connection.kind === 'demo' ? 'demo' : 'live';
-  const askTool = withPolicy(connection.tools.find((tool) => tool.name === 'ask'));
-  const retrieveTool = withPolicy(connection.tools.find((tool) => tool.name === 'retrieve'));
-  const listAgentsTool = withPolicy(connection.tools.find((tool) => tool.name === 'list_agents'));
-  const searchPathsTool = withPolicy(connection.tools.find((tool) => tool.name === 'search_paths'));
-  const getSchemaTool = withPolicy(connection.tools.find((tool) => tool.name === 'get_schema'));
+  const effectiveConnection = connection ?? WORKIQ_DEMO_CONNECTION;
+  const currentMode = effectiveConnection.kind === 'demo' ? 'demo' : 'live';
+  const askTool = withPolicy(effectiveConnection.tools.find((tool) => tool.name === 'ask'));
+  const retrieveTool = withPolicy(effectiveConnection.tools.find((tool) => tool.name === 'retrieve'));
+  const listAgentsTool = withPolicy(
+    effectiveConnection.tools.find((tool) => tool.name === 'list_agents'),
+  );
+  const searchPathsTool = withPolicy(
+    effectiveConnection.tools.find((tool) => tool.name === 'search_paths'),
+  );
+  const getSchemaTool = withPolicy(
+    effectiveConnection.tools.find((tool) => tool.name === 'get_schema'),
+  );
   const activeTurns = activeConversation?.turns ?? [];
   const crossModeConversation =
     activeConversation !== null && activeConversation.mode !== currentMode;
@@ -272,12 +294,12 @@ export function WorkIQExplorer() {
   }, []);
 
   useEffect(() => {
-    const sessionId = connection.sessionId;
-    if (!sessionId) return;
+    const sessionId = connection?.sessionId;
+    if (!sessionId || session.saved?.connection.sessionId === sessionId) return;
     return () => {
       void desktop.mcpDisconnect(sessionId).catch(() => undefined);
     };
-  }, [connection.sessionId]);
+  }, [connection?.sessionId]);
 
   const persistConversation = (record: ConversationRecord) => {
     setHistory((current) =>
@@ -299,7 +321,7 @@ export function WorkIQExplorer() {
     args: Record<string, unknown>,
     approved: boolean,
   ): Promise<ToolCallResult> => {
-    const activeConnection = connection;
+    const activeConnection = effectiveConnection;
     const started = nowMs();
     let raw: Record<string, unknown> | undefined;
     let error: string | undefined;
@@ -456,7 +478,7 @@ export function WorkIQExplorer() {
         ...(error ? { error } : {}),
         ...(conversationId ? { conversationId } : {}),
         timestamp: now,
-        synthetic: connection.synthetic,
+        synthetic: effectiveConnection.synthetic,
       };
       const record: ConversationRecord = {
         id: previous?.id ?? newId('conv'),
@@ -464,7 +486,7 @@ export function WorkIQExplorer() {
         createdAt: previous?.createdAt ?? now,
         updatedAt: now,
         mode: currentMode,
-        connectionLabel: connection.label,
+        connectionLabel: effectiveConnection.label,
         ...(conversationId ? { serverConversationId: conversationId } : {}),
         turns: [...(previous?.turns ?? []), turn],
       };
@@ -584,7 +606,7 @@ export function WorkIQExplorer() {
         setRetrieveOutcome({
           sources: [],
           query: typeof args.query === 'string' ? args.query : retrieveDraft.query,
-          synthetic: connection.synthetic,
+          synthetic: effectiveConnection.synthetic,
           durationMs: call.durationMs,
           raw: call.raw ?? {},
           warning:
@@ -598,7 +620,7 @@ export function WorkIQExplorer() {
       setRetrieveOutcome({
         sources,
         query: typeof args.query === 'string' ? args.query : retrieveDraft.query,
-        synthetic: connection.synthetic,
+        synthetic: effectiveConnection.synthetic,
         durationMs: call.durationMs,
         raw: call.raw ?? {},
         ...(stopped ? { warning: stopped.message } : {}),
@@ -829,6 +851,148 @@ export function WorkIQExplorer() {
       ? 'Review & ask'
       : 'Ask Copilot';
 
+  const quickConnectActive = async () => {
+    if (!activeProfile || !isDesktop) {
+      setConnectionOpen(true);
+      return;
+    }
+    const endpoint = activeProfile.endpoint?.trim() || WORKIQ_MCP_ENDPOINT;
+    setQuickConnecting(true);
+    setQuickConnectError(null);
+    try {
+      const result = await desktop.mcpHttpConnect({
+        endpoint,
+        auth: {
+          profileId: activeProfile.id,
+          clientId: activeProfile.clientId.trim(),
+          tenant: activeProfile.tenant.trim(),
+          scopes: ensureOidcScopes(activeProfile.scopes),
+        },
+      });
+      handleConnected({
+        kind: 'http',
+        label: activeProfile.name,
+        endpoint,
+        profileId: activeProfile.id,
+        sessionId: result.sessionId,
+        protocolVersion: result.protocolVersion,
+        era: result.era,
+        server: result.server,
+        capabilities: result.capabilities,
+        instructions: result.instructions,
+        tools: result.tools,
+        warnings: result.warnings,
+        connectedAt: new Date().toISOString(),
+        synthetic: false,
+      });
+    } catch (caught) {
+      setQuickConnectError(toApiError(caught).message);
+    } finally {
+      setQuickConnecting(false);
+    }
+  };
+
+  if (!connection) {
+    return (
+      <div className="page-scroll" tabIndex={0}>
+        <div className="page-inner workiq-page">
+          <header className="page-header">
+            <div>
+              <h1>Work IQ Explorer</h1>
+              <p className="page-subtitle">
+                Ask Microsoft 365 Copilot, retrieve grounding evidence, and explore Work IQ paths
+                and agents.
+              </p>
+            </div>
+          </header>
+
+          <AuthContextBar requiredApi="workiq-read" />
+
+          {quickConnectError ? (
+            <div className="callout callout--warning" role="alert">
+              <Warning20Regular aria-hidden="true" />
+              <span>{quickConnectError}</span>
+            </div>
+          ) : null}
+
+          <div className="mcp-idle">
+            <div className="mcp-idle__card">
+              <div className="idle-orb" aria-hidden="true">
+                <PlugConnected20Regular />
+              </div>
+              <div className="eyebrow">Ready to connect</div>
+              <h2>Connect to Work IQ</h2>
+              <p>
+                {activeProfile && isDesktop
+                  ? `Connect directly using your active tenant (${activeProfile.name}), or configure another MCP server.`
+                  : 'Connect your Microsoft 365 Work IQ MCP server to ask Copilot, retrieve grounded passages, and discover live schemas.'}
+              </p>
+              <div className="mcp-idle__actions">
+                {activeProfile && isDesktop ? (
+                  <>
+                    <Button
+                      appearance="primary"
+                      icon={<PlugConnected20Regular />}
+                      disabled={quickConnecting}
+                      onClick={() => void quickConnectActive()}
+                    >
+                      {quickConnecting
+                        ? `Connecting to ${activeProfile.name}…`
+                        : `Connect to ${activeProfile.name}`}
+                    </Button>
+                    <Button
+                      appearance="secondary"
+                      disabled={quickConnecting}
+                      onClick={() => setConnectionOpen(true)}
+                    >
+                      Other server…
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      appearance="primary"
+                      icon={<PlugConnected20Regular />}
+                      onClick={() => setConnectionOpen(true)}
+                    >
+                      Connect Work IQ
+                    </Button>
+                    <Button appearance="secondary" onClick={() => setQuickConnectOpen(true)}>
+                      Add tenant & sign in
+                    </Button>
+                  </>
+                )}
+                <Button
+                  appearance="subtle"
+                  onClick={() => handleConnected(WORKIQ_DEMO_CONNECTION)}
+                >
+                  Try offline demo
+                </Button>
+              </div>
+              <div className="idle-note">
+                <Info20Regular aria-hidden="true" />
+                Live calls use your Entra ID profile and respect read-only mode. Offline demo runs
+                locally with zero network traffic.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <ConnectionDialog
+          open={connectionOpen}
+          onOpenChange={setConnectionOpen}
+          currentConnection={null}
+          onConnected={handleConnected}
+        />
+        <QuickConnectDialog
+          open={quickConnectOpen}
+          onOpenChange={setQuickConnectOpen}
+          onCompleted={() => setConnectionOpen(true)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="page-scroll" tabIndex={0}>
       <div className="page-inner workiq-page">
@@ -836,9 +1000,7 @@ export function WorkIQExplorer() {
           <div>
             <h1>Work IQ Explorer</h1>
             <p className="page-subtitle">
-              Ask Microsoft 365 Copilot, retrieve grounding evidence and browse Work IQ paths
-              without wiring a request by hand. The offline fixture is clearly labeled; live calls
-              use the same MCP connection and safety policy as the Playground.
+              Ask Microsoft 365 Copilot, retrieve grounding evidence, and browse Work IQ paths.
             </p>
           </div>
           <div className="page-actions">

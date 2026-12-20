@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState, type MouseEvent } from 'react';
 import { FluentProvider } from '@fluentui/react-components';
 import { syncReadOnlyFromBackend } from '@/lib/read-only';
 import { useAppStore } from '@/app/store';
+import { useAuthStore } from '@/app/auth-store';
 import { useLibraryStore } from '@/app/library-store';
 import { ROUTE_META, useRoute } from '@/app/routes';
 import { CommandPalette, Sidebar, ToastStack, Topbar } from '@/components/Chrome';
@@ -9,6 +10,7 @@ import { useSidebar } from '@/components/useSidebar';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { useCrashCapture } from '@/components/useCrashCapture';
 import { McpPlayground } from '@/features/mcp/McpPlayground';
+import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { darkTheme, lightTheme, resolveTheme } from '@/theme';
 import { OfflineNotice } from '@/components/OfflineNotice';
 
@@ -80,6 +82,8 @@ const RoadmapPage = lazy(() =>
 
 function pageFor(route: ReturnType<typeof useRoute>['route']) {
   switch (route) {
+    case 'dashboard':
+      return <DashboardPage />;
     case 'mcp':
       return <McpPlayground />;
     case 'workiq':
@@ -143,6 +147,7 @@ export default function App() {
   useEffect(() => {
     void useLibraryStore.getState().hydrate();
     void syncReadOnlyFromBackend();
+    void useAuthStore.getState().checkAllProfiles(useAppStore.getState().profiles);
   }, []);
 
   useEffect(() => {

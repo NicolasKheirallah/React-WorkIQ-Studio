@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { defaultPlaygroundMode } from '@/lib/mode';
+import { AuthContextBar } from '@/components/AuthContextBar';
 import { Button, Checkbox, Field, Textarea } from '@fluentui/react-components';
 import {
   ColumnTriple20Regular,
@@ -39,7 +41,7 @@ interface Row {
 
 export function ComparePage() {
   const profiles = useAppStore((state) => state.profiles);
-  const [mode, setMode] = useState<'demo' | 'live'>('demo');
+  const [mode, setMode] = useState<'demo' | 'live'>(defaultPlaygroundMode);
   const [question, setQuestion] = useState('');
   const [chosen, setChosen] = useState<SurfaceId[]>(['ask', 'retrieve', 'graph']);
   const [rows, setRows] = useState<Row[]>([]);
@@ -181,6 +183,8 @@ export function ComparePage() {
             </Button>
           </div>
         </header>
+
+        <AuthContextBar requiredApi="any" />
 
         <div className="workbench-surface">
           <div className="compare-composer">

@@ -91,7 +91,7 @@ test('connection profile form validates, warns about broad scopes, saves and del
   await page.goto('/#/connections');
   await expect(page.getByRole('heading', { name: 'Connections', level: 1 })).toBeVisible();
   await expect(page.getByText('Connect a Microsoft 365 tenant')).toBeVisible();
-  await page.getByRole('button', { name: 'Create your first connection', exact: true }).click();
+  await page.getByRole('button', { name: 'Custom profile form', exact: true }).click();
   const form = page.locator('.connection-form');
   await expect(form).toBeVisible();
 
@@ -117,11 +117,12 @@ test('connection profile form validates, warns about broad scopes, saves and del
   const detail = page.locator('.connection-detail');
   await expect(detail.getByRole('heading', { name: 'Contoso alpha' })).toBeVisible();
   await expect(detail).toContainText('WorkIQAgent.Ask');
-  await expect(detail).toContainText('Ask, retrieval, A2A and REST chat');
-  await expect(detail).toContainText('configured');
   await expect(
     detail.getByRole('button', { name: 'Sign in with Microsoft', exact: true }),
   ).toBeDisabled();
+  await detail.getByRole('tab', { name: /Permissions/i }).click();
+  await expect(detail).toContainText('Ask, retrieval, A2A and REST chat');
+  await expect(detail).toContainText('configured');
   await expect(page.locator('.connection-browser-note')).toContainText('Browser preview');
 
   await detail.getByRole('button', { name: 'Edit profile', exact: true }).click();
@@ -186,6 +187,10 @@ test('a profile targets one token resource at a time and can be switched from Wo
 
   const detail = page.locator('.connection-detail');
   await expect(detail.getByRole('heading', { name: 'Contoso Graph retrieval' })).toBeVisible();
+  await expect(
+    detail.getByRole('button', { name: 'Sign in with Microsoft', exact: true }),
+  ).toBeDisabled();
+  await detail.getByRole('tab', { name: /Permissions/i }).click();
   await expect(detail).toContainText('Files.Read.All');
   await expect(detail).toContainText('Sites.Read.All');
   const retrievalRow = detail.locator('.capability-row', { hasText: 'Copilot Retrieval (Graph)' });
@@ -194,9 +199,6 @@ test('a profile targets one token resource at a time and can be switched from Wo
   // No Work IQ capability is implied by this Graph-only profile.
   const workIqRow = detail.locator('.capability-row', { hasText: 'Work IQ MCP read' });
   await expect(workIqRow).toContainText('not configured');
-  await expect(
-    detail.getByRole('button', { name: 'Sign in with Microsoft', exact: true }),
-  ).toBeDisabled();
 
   await detail.getByRole('button', { name: 'Delete', exact: true }).click();
   await page

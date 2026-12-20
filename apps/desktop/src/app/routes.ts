@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 export const ROUTE_IDS = [
+  'dashboard',
   'mcp',
   'workiq',
   'chat',
@@ -21,6 +22,7 @@ export const ROUTE_IDS = [
 export type RouteId = (typeof ROUTE_IDS)[number];
 
 export const ROUTE_META: Record<RouteId, { label: string; eyebrow: string }> = {
+  dashboard: { label: 'Dashboard', eyebrow: 'Home' },
   mcp: { label: 'MCP Playground', eyebrow: 'MCP workspace' },
   workiq: { label: 'Work IQ Explorer', eyebrow: 'Ask, retrieve, discover' },
   chat: { label: 'Copilot Chat', eyebrow: 'Graph beta preview' },
@@ -47,8 +49,8 @@ export interface RouteLocation {
 export function parseHash(hash: string): RouteLocation {
   const cleaned = hash.replace(/^#\/?/, '').replace(/\/+$/, '');
   const [pathPart, queryPart] = cleaned.split('?');
-  const candidate = (pathPart || 'mcp') as RouteId;
-  const route: RouteId = ROUTE_IDS.includes(candidate) ? candidate : 'mcp';
+  const candidate = (pathPart || 'dashboard') as RouteId;
+  const route: RouteId = ROUTE_IDS.includes(candidate) ? candidate : 'dashboard';
   const params = new URLSearchParams(queryPart ?? '');
   const focus = params.get('focus') ?? undefined;
   return { route, focus };
