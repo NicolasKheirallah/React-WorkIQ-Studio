@@ -73,14 +73,28 @@ The Work IQ REST page at `#/workiq-rest` is for `workiq.svc.cloud.microsoft/rest
 
 | Feature | Status | Evidence / limits |
 |---|---|---|
-| Route, sidebar link, command palette, capability map | ✅ | `#/workiq-rest`; the A2A and REST capability is partial (REST chat + local card reader done; A2A messaging still planned). |
+| Route, sidebar link, command palette, capability map | ✅ | `#/workiq-rest`; A2A and REST capability is partial (REST chat, A2A Playground and local card reader present; live unverified). |
 | Production `/rest` and preview `/rest/beta` paths | ✅ | Explicit path toggle (default production); changing version resets the local conversation. Fixed host + documented endpoints only: `POST …/conversations` (`{}`), `…/conversations/{id}/chat`, `…/chatOverStream`. No API-version header documented. Production designation is reported as documented; Studio has not independently verified GA status. |
 | Auth gating: delegated `WorkIQAgent.Ask` | ✅ | Select complete Work IQ profiles; missing `WorkIQAgent.Ask` shows a blocker and link to Connections. `WorkIQ.Read` alone is blocked. Warning explains the scope is broad (agent read/write) and requires admin consent. Rust `access_token_requiring_all` enforces the scope. |
 | Conversation create, sync and streamed turns | ◐ | Demo and mocked Tauri IPC: first send creates with `{}` and then sends the turn; `/chat` and `/chatOverStream` implemented. SSE data payloads are parsed to conversation snapshots (`[DONE]`, comments/id/event tolerated); no token-delta or incremental paint. Live tenant not verified. |
 | Request validation and optional context | ✅ | message (8,000-char local guard), required IANA locationHint.timeZone, additionalContext one item per line (local 25 × 4,000 guard), https file URIs (dedupe, 20 max, no credentials), per-turn webContext.isWebEnabled. Request preview; no tokens in body. |
 | Response, trace and error handling | ✅ | Shared conversation parser: state/status, turnCount, response messages, structured attributions, sensitivity labels, adaptive-card counts; echo-safe response selection. Errors show code/retryable/status/details. Every create/turn records a sanitized trace with protocol/surface `rest`, measured duration and one client-observed span; no automatic retries. |
-| A2A agent-card reader (local only) | ◐ | In Work IQ Explorer: paste a card; parses 1.0 `supportedInterfaces` and 0.3 `url`, interfaces/bindings, skills, auth, capabilities and warnings (non-https, multiple hosts, unsigned). No fetch, no token use, no signature verification. No A2A message send, stream or task monitor. |
+| A2A agent-card reader (local only) | ◐ | In Work IQ Explorer: paste a card; parses 1.0 `supportedInterfaces` and 0.3 `url`, interfaces/bindings, skills, auth, capabilities and warnings (non-https, multiple hosts, unsigned). No fetch, no token use, no signature verification. The separate `#/a2a` page adds fetch, send, stream, get, cancel and paused-task replies. |
 | Live tenant verification | ⛔ | No live Work IQ REST or A2A call was made; mocked-IPC only. |
+
+## Graph Explorer, A2A Playground and protocol comparison (added 2026-12-20)
+
+| Feature | Status | Evidence / limits |
+|---|---|---|
+| Graph Explorer route `#/graph`; demo/live and Graph-profile gating | ◐ | Delegated builder for `graph.microsoft.com` v1.0 and beta. Synthetic demo or complete Graph profile; non-GET uses the approval path. Mocked/mock-HTTP only; live tenant unverified. |
+| Request methods, bodies, headers and response | ✅ | GET/POST/PATCH/PUT/DELETE, URL path, JSON body; optional `ConsistencyLevel: eventual`; shows status, duration, response headers, JSON body, copy/download. No SDK snippets; permission hints cover common paths only. |
+| Paging/delta, `$batch`, throttling diagnostics and retry | ✅ | Paging/delta links parsed from `@odata.nextLink`/`@odata.deltaLink` and reusable; `$batch` responses shown per row; throttling headers/status surfaced; opt-in throttled-GET retry up to twice (waits from Retry-After or bounded backoff). No automatic retry for mutations. |
+| A2A Playground `#/a2a`, versions 1.0 and 0.3 | ◐ | `A2A-Version: 1.0` selects `SendMessage`, `SendStreamingMessage`, `GetTask`, `CancelTask`; missing header/0.3 selects `message/send`, `message/stream`, `tasks/get`, `tasks/cancel`. Grouped task/status/artifact/message timeline with client timings and redacted raw events. Demo + mocked desktop; not live-agent verified. |
+| Paused tasks, card fetch and discovery | ◐ | Reply to `input-required`/`auth-required` pauses in 1.0 direction; fetch/read agent card; A2A discovery steps. No subscribe/resubscribe or push notifications. The local pasted-card reader remains in Work IQ Explorer. |
+| Compare surfaces `#/compare` | ◐ | One question through selected Work IQ MCP ask/retrieve, Work IQ REST chat, A2A message (demo A2A path) and Graph Retrieval API. Side-by-side extracted text and shared/source-only links; no quality judgement or equivalence claim; no saved comparison history. Live requires connected sessions/profiles; synthetic demo default. |
+| Protocol contracts `#/protocol-contracts` | ✅ (docs-derived) | Seven surfaces compare auth resource/scopes, request/response shape, streaming, state, limits, use/not-for, sources and five naming traps. Task-based chooser with focus-jumps. Static snapshot 2026-12-20, not live schema introspection; source links open Microsoft Learn. |
+| MCP fast-follows (resources/prompts/tasks, wire log, elicitation, metadata) | ◐ | Server dialog lists resources/prompts, runs tasks/get + tasks/result, shows a redacted protocol log and server metadata; MCP `input_required` questions from the server are shown for answers before resuming. OAuth metadata discovery is read-only. No list-changed subscriptions; elicitation answers are untrusted server prompts. |
+| Live verification for Graph/A2A/compare | ⛔ | No tenant or live A2A exchange was exercised; demo and mocked-IPC paths only. |
 
 ## Connection profiles, auth, CLI
 
@@ -163,7 +177,7 @@ The Inspector is a separate API surface from Work IQ MCP `retrieve`: Graph audie
 | Command palette (navigation, new connection, toggle read-only, Use theme: Follow system/Light/Dark, reset layouts, docs links) | ✅ | Keyboard E2E; arrow navigation; focus management via Fluent Dialog. `design.spec` regression guard: single-column layout (search row, results, footer), combobox semantics (`aria-expanded`, `aria-controls`), filtering and Enter navigation. |
 | Skip link, error boundary, storage-error banner | ✅ | Implemented; error boundary/storage banner have no failure-injection E2E. |
 | Resizable panes, timeline collapse, responsive sidebar/topbar | ✅ | CSS breakpoints; 375 px E2E checks MCP panes stack catalog → request → response → timeline and all routes have no document/scroller horizontal overflow; axe at 375 px. No screenshot-diff visual regression tests. |
-| Capability map with status badges, anchors, phase list and status filter | ✅ | E2E planned link focus + PLANNED; filter counts (All 15, Planned 3) and opening a card; axe with filters. Dossier `shipped/gaps` text for Work IQ Explorer, Copilot Chat, Work IQ REST/A2A and Retrieval Inspector reflects partial/unverified status. |
+| Capability map with status badges, anchors, phase list and status filter | ✅ | E2E planned link focus + PLANNED; filter counts (All 15, Planned 1: only release pipeline) and opening a card; axe with filters. Dossier `shipped/gaps` text for the protocol and Copilot surfaces reflects partial/unverified status. |
 | Axe scans of principal pages/dialogs | ✅ | Contexts include Retrieval Inspector empty + synthetic results, MCP at 375px, Capability map with filters, Work IQ Explorer ask answer/retrieve/discovery, Copilot Chat synthetic answer/SSE snapshots/live answer, and Work IQ REST synthetic answer/SSE demo/live answer. Zero violations in final E2E; Fluent tabster dummy sentinels excluded. |
 | Manual screen-reader, 200% zoom interaction, target size, cross-browser | ○ | Not verified. Automated 375 px reflow and axe pass only; the 720 px zoom-200 screenshot is a visual audit artifact, not an E2E gate. Target sizes may not meet WCAG 2.2 on every icon button. |
 | Workspace/CLI/Git integration etc. | ○ | Not planned for 0.1. |
@@ -175,14 +189,13 @@ The Inspector is a separate API surface from Work IQ MCP `retrieve`: Graph audie
 | Deep credential redaction (keys, text, JWT, bearer, URLs, headers; email opt-in; sensitive-key allowlist) | ✅ | 7 tests. Pattern-based only. |
 | Policy classification/invocation gating (TS + Rust mirror) | ✅ | 22 core + Rust tests. |
 | Bounded JSON Schema validator, form descriptors, default args, unvalidated keyword reporting | ✅ | 12 tests. |
-| Evaluation metrics P@K, R@K, MRR@K, nDCG@K, citation precision/recall, error rate, aggregates, supplied-usage cost | ✅ (library only) | 9 tests. **No evaluation UI/batch runner.** |
+| Evaluation metrics P@K, R@K, MRR@K, nDCG@K, citation precision/recall, error rate, aggregates, supplied-usage cost | ✅ | 9 tests; a retrieval evaluation panel and CLI runner now exist (supporting JSONL datasets, baselines, repeats and export). |
 | IDs/UUID helpers | ✅ | `ids.ts` has no direct tests. |
 
 ## Planned / not delivered (explicit)
 
-- **Graph Explorer** (delegated Graph requests, paging, delta, batch, throttling diagnostics, snippets, permissions UI).
-- **A2A messaging/task playground** (v1/v0.3 message send/stream, task get/list/cancel/subscribe, paused-task interaction). The local card reader does not send messages.
-- **Evaluation Laboratory UI / batch runner / reports**, trace comparison, protocol comparison.
+- **Remaining protocol work:** Graph SDK snippets and a metadata browser; A2A task subscription/resubscribe and push notifications; task list endpoints where published; a general REST request builder.
+- **Evaluation / diagnostics:** security/permission diagnostics and claim-by-claim explanation engine; broader latency/error/cost dashboards; per-tool/query regression reports and HTML/Markdown reports.
 - **Production hardening:** signing/notarization, packaged installers, SBOM/audit, migrations, cross-platform verification, performance/code splitting, screen-reader audit.
 - **Live tenant verification:** all live flows. ⛔ Blocked; see [API_LIMITATIONS.md](docs/research/API_LIMITATIONS.md).
 

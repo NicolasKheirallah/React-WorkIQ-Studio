@@ -18,6 +18,7 @@ Work IQ Studio 0.1 alpha is a **Tauri 2 desktop application** with a React/Fluen
 │    · copilot_retrieval_run · copilot_retrieval_batch_run (fixed Graph endpoints only)        │
 │    · copilot_chat_create · copilot_chat_turn · copilot_chat_turn_stream (Graph beta only)   │
 │    · workiq_rest_create · workiq_rest_turn · workiq_rest_turn_stream (Work IQ REST)        │
+│    · graph_request · a2a_send · fetch_metadata · mcp_read · mcp_wire                        │
 │  auth: PKCE + loopback listener + token exchange/refresh · OS keychain via keyring · claims   │
 │  mcp: tool headers · protocol (modern+legacy) · policy · http (Streamable HTTP) · stdio      │
 │  graph: Retrieval validation · all-required scope check · fixed Graph POST / $batch            │
@@ -93,6 +94,13 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 5. Response display reuses the defensive conversation parser (`state` or `status`, `turnCount`, `@odata.type` response messages, structured attributions, sensitivity-label display name, adaptive-card count). Echo-safe selection prefers response-typed messages; otherwise it scopes to messages after the echoed prompt. Each create/turn records a sanitized trace with `protocol: 'rest'`, `surface: 'rest'`, operation, request body (no auth), result/error, duration and one client-observed span.
 6. Work IQ Explorer also embeds a local A2A **agent-card reader**: pasted JSON is parsed for 1.0 `supportedInterfaces` or 0.3 `url` shapes, interfaces/bindings, skills, auth and warnings. It is read-only, fetches nothing and sends no A2A requests. **Not implemented:** A2A message send/stream, task get/list/cancel/subscribe, paused-task interaction, A2A transport; REST conversation listing/deletion, uploads, tools, incremental token deltas, numeric REST rate limits and live verification.
 
+## 3e. Runtime data flow: Graph Explorer, A2A and compare
+
+1. `#/graph` sends a typed request through `graph_request` (Rust `graph_explorer.rs`) to Microsoft Graph v1.0 or beta only. It uses a complete Graph profile, approval for non-GET, a bounded response and the existing auth audience. It parses paging/delta links and `$batch` rows client-side, surfaces status/headers/throttling hints and offers an opt-in throttled-GET retry (up to twice). Browser demo is labelled synthetic. No SDK snippets, metadata browser beyond raw `$metadata`, or live verification.
+2. `#/a2a` builds JSON-RPC 2.0 requests selecting `A2A-Version` 1.0 (`SendMessage`, `SendStreamingMessage`, `GetTask`, `CancelTask`) or 0.3 methods. `a2a_send` in Rust applies read-only/approval (sending messages is a write-like action), bounds the work, streams events through a channel and returns the parsed events; `fetch_metadata` retrieves agent cards or discovery documents after URL validation. The UI shows a task/status/artifact timeline and replies to paused tasks. No subscription, push notifications, live agent verification, or general REST builder.
+3. `#/compare` runs one question through the selected surfaces — Work IQ MCP ask/retrieve (via a connected MCP session), Work IQ REST chat, A2A message and Graph Retrieval API — and puts only the extracted text and source links side by side (`lib/compare.ts`). It does not judge answer quality or claim semantic equivalence. `#/protocol-contracts` is a static, cited contract comparison for seven surfaces (`lib/protocol-compare.ts`), with auth resources/scopes, request/response shapes, streaming/state, limits, a task-based chooser and naming traps.
+4. MCP fast-follows: the Server dialog lists resources/prompts and runs tasks/get-result; a protocol log shows redacted wire frames; MCP `input_required` elicitation is presented as server-authored questions and answered by resuming the call; `fetch_metadata`/OAuth discovery reads metadata documents. These additions do not make the client a full MCP inspector (list-changed, subscriptions and arbitrary extensions are not implemented).
+
 ## 4. Modules and key files
 
 | Area | Files |
@@ -106,6 +114,10 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 | Copilot Chat API | `features/chat/CopilotChatPage.tsx`, `lib/chat.ts`, `lib/chat-demo.ts` + tests, `styles/studio/chat.css`, `tests/e2e/chat.spec.ts`; Rust `src/chat.rs` + commands in `src/lib.rs` |
 | Work IQ REST Chat | `features/workiq-rest/WorkIqRestPage.tsx`, `lib/workiq-rest.ts` + tests, `tests/e2e/workiq-rest.spec.ts` (reuses `lib/chat.ts` parsers and `styles/studio/chat.css`); Rust `src/workiq_rest.rs` + commands in `src/lib.rs` |
 | A2A agent card reader | `features/workiq/AgentCardViewer.tsx`, `lib/agent-card.ts` + tests (local paste/parse only; no transport) |
+| Graph Explorer | `features/graph/GraphPage.tsx`, `lib/graph-explorer.ts` + tests; Rust `src/graph_explorer.rs`; command `graph_request` |
+| A2A Playground | `features/a2a/A2aPage.tsx`, `lib/a2a.ts` + tests, `lib/oauth-discovery.ts`; Rust `src/a2a.rs`; commands `a2a_send`, `fetch_metadata` |
+| Compare surfaces and protocol contracts | `features/compare/ComparePage.tsx`, `features/compare/ProtocolComparePage.tsx`, `lib/compare.ts`, `lib/protocol-compare.ts` + tests, `styles/studio/compare.css`; `tests/e2e/protocol-contracts.spec.ts` |
+| MCP fast-follows | `features/mcp/ServerDialog.tsx`, `features/mcp/ElicitationDialog.tsx`, `lib/mcp-server.ts` + tests; Rust `src/mcp/wire.rs`; commands `mcp_read`, `mcp_wire` |
 | Retrieval Inspector | `features/retrieval/RetrievalPage.tsx`, `lib/retrieval.ts`, `lib/retrieval-report.ts` + tests; Rust `src/graph.rs`; commands in `src/lib.rs`; E2E `tests/e2e/retrieval.spec.ts` |
 | Traces / collections / connections / settings / roadmap | `features/traces/TracesPage.tsx`, `features/collections/CollectionsPage.tsx`, `features/connections/ConnectionsPage.tsx`, `features/settings/SettingsPage.tsx`, `features/roadmap/RoadmapPage.tsx` |
 | Other libs | `lib/demo.ts` (synthetic 12-tool catalog + fixtures), `lib/mcp-result.ts` (retrieval/ask extraction), `lib/trace.ts`, `lib/scopes.ts`, `lib/format.ts` |

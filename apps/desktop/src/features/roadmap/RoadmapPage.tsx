@@ -167,13 +167,15 @@ const CAPABILITIES: Capability[] = [
   {
     id: 'protocol-comparison',
     title: 'Protocol Comparison',
-    phase: 'Phase 6',
+    phase: 'Phase 6 · compare runner + contracts guide, 2026-12-20',
     status: 'partial',
     icon: <DataUsage20Regular />,
     summary:
       'Compare MCP, A2A, REST, Copilot APIs and Graph without pretending they are semantically equivalent.',
-    shipped: 'One question through MCP ask, MCP retrieve, Work IQ REST chat, A2A and Graph Retrieval, with replies side by side and the source links they share.',
-    gaps: 'Not verified against a tenant. It compares text and links only and does not judge which answer is better.',
+    shipped:
+      'Compare surfaces (#/compare) runs one question through MCP ask, MCP retrieve, Work IQ REST chat, A2A and Graph Retrieval, with replies side by side and the source links they share. Protocol contracts (#/protocol-contracts) is a docs-derived guide to seven surfaces: auth resource/scopes, request and response shapes, streaming, state, limits and five naming traps, with a task-based chooser and links to the wired playgrounds.',
+    gaps:
+      'Not verified against a tenant. The runner compares text and links only and does not judge which answer is better; the contracts guide is a dated research snapshot, not live schema introspection. A2A comparison uses the demo message path only.',
   },
   {
     id: 'security-inspector',
@@ -259,14 +261,14 @@ const PHASES = [
   {
     id: '5',
     title: 'Phase 5 — A2A, REST, Graph, collections (0.2 beta)',
-    status: 'Collections, Work IQ REST chat and a local A2A card reader available; Graph Explorer, A2A messaging and other playgrounds planned',
+    status: 'Collections, Graph Explorer, A2A Playground and Work IQ REST chat added (live unverified)',
     tone: 'partial',
   },
   {
     id: '6',
     title: 'Phase 6 — Diagnostics & evaluation (0.3)',
-    status: 'Metrics core seeded; lab planned',
-    tone: 'core',
+    status: 'Evaluation panel, compare surfaces and protocol contracts added; live unverified',
+    tone: 'partial',
   },
   { id: '7', title: 'Phase 7 — Production hardening (1.0)', status: 'Planned', tone: 'planned' },
 ];

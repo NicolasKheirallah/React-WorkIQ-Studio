@@ -84,7 +84,7 @@ The tool reference lists **12** tools. The product overview still says "10 gener
 
 Sources: [A2A overview](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/a2a/overview) · [A2A quickstart](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/a2a/quickstart) · [A2A task interactions](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/a2a/handle-task-interactions) · [A2A spec](https://a2a-protocol.org/latest/specification/).
 
-**Studio status:** Work IQ Explorer embeds a **local A2A agent-card reader** (paste JSON; 1.0 `supportedInterfaces` and 0.3 `url` shapes, interfaces, skills, auth and warnings; no fetch). No A2A message send/stream, task get/list/cancel/subscribe or paused-task interaction is implemented.
+**Studio status (2026-12-20):** the `#/a2a` A2A Playground implements a labelled synthetic demo and mocked desktop path for `A2A-Version` 1.0 and default 0.3: send, streaming send, get task, cancel task, task/status/artifact/message timeline, replies to paused tasks, agent-card fetch/read and discovery steps. Rust `a2a.rs` requires approval for message sending and bounds the exchange. **Not live-verified.** No task subscription/resubscribe, push notifications, task list or general REST binding. Work IQ Explorer also embeds the local pasted-card reader.
 
 ## 5. Work IQ REST Chat
 
@@ -139,8 +139,9 @@ Source: [Copilot Retrieval API](https://learn.microsoft.com/en-us/microsoft-365-
 | Copilot Retrieval Inspector (direct Graph) | **Implemented** synthetic demo (v1.0 + beta) and desktop Graph v1.0/beta/`$batch` paths wired and mock-tested; **live call unverified**; comparison, safe beta thumbnails/page numbers, latency/reported-usage, sanitized reports and retrieval traces are local/mock-verified |
 | Copilot Chat API (Graph beta preview) | **Implemented synthetic demo + desktop beta path wired** (create, chat, chatOverStream snapshots; seven-scope gating, attribution rendering, chat traces); mocked-IPC only, **live call unverified**; no incremental stream/deltas |
 | Work IQ REST Chat | **Implemented synthetic demo + mocked desktop path** (production and beta prefixes, create/chat/chatOverStream snapshots, WorkIQAgent.Ask gating, REST traces); **live unverified** |
-| A2A agent-card reader (local) | **Implemented** in Work IQ Explorer: pasted-card parsing and warnings only; no fetch, message send, stream or task operations |
-| Graph Explorer; A2A messaging/task operations | **Not implemented**; research and/or core metrics only |
+| A2A Playground | **Implemented synthetic demo + mocked desktop path** (1.0/0.3 send, stream, get, cancel, paused replies, card fetch); **live unverified**; no subscription or push notifications |
+| Graph Explorer | **Implemented synthetic demo + mocked desktop/mock-HTTP path** (v1.0/beta request builder, paging/delta, `$batch`, throttling hints, opt-in throttled GET retry, permission hints); **live unverified**; no SDK snippets or metadata browser |
+| Remaining protocol work | Graph SDK snippets/metadata browser, A2A task subscription/push notifications, general REST builder; research/core only |
 | Live tenant sign-in, refresh and MCP verification | **Blocked** — no tenant/consent/billing available; live flows remain unverified |
 
 ## 9. Primary sources
