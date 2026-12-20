@@ -107,6 +107,13 @@ The Work IQ REST page at `#/workiq-rest` is for `workiq.svc.cloud.microsoft/rest
 | Limits | ⚠️ | Scope-derived only: not token claims, live consent grants, licence/billing, tenant enablement, server policy or tool availability. “Scopes present” is not proof a call will succeed. No tenant/admin policy import or entitlement API. |
 | Axe + narrow width | ✅ | E2E covers the inspector (desktop), download and interactive error hints; route is in the 375 px overflow loop. |
 
+## Release readiness (started 2026-12-20)
+
+| Feature | Status | Evidence / limits |
+|---|---|---|
+| Local release preflight | ◐ | `pnpm release:preflight` / `scripts/release-preflight.mjs`: checks version alignment, license metadata, lockfiles, bundle config/icons, required governance docs, CI test/docs/supply-chain steps and clean git tree. `--local` and `--json` modes. `docs/RELEASE.md` lists the manual checklist. |
+| Blocked release evidence | ⛔ | Preflight reports signed/notarized bundles, Windows/Linux runtime evidence, a `0.1.0` release-notes heading, live tenant verification and a published release as BLOCKED. No release tag, installer, signing or publishing pipeline exists. |
+
 ## Connection profiles, auth, CLI
 
 | Feature | Status | Evidence / limits |

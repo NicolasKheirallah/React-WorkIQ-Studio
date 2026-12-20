@@ -25,6 +25,7 @@ const required = [
   'docs/research/COMPETITIVE_ANALYSIS.md',
   'docs/research/TECHNICAL_FEASIBILITY.md',
   'docs/UX_SPEC.md',
+  'docs/RELEASE.md',
   'docs/THREAT_MODEL.md',
   'docs/adr/README.md',
   'docs/adr/0001-tauri-react-rust.md',

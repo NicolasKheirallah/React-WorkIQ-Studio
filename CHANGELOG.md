@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Release preflight — 2026-12-20
+- Added `pnpm release:preflight` (`scripts/release-preflight.mjs`) and [docs/RELEASE.md](docs/RELEASE.md). It checks four-manifest version alignment, Apache-2.0 metadata/LICENSE, lockfiles, Tauri bundle configuration and icon files, required governance documents, CI test/docs/supply-chain steps and a clean git tree.
+- `--local` limits the exit code to static local checks; `--json` emits the same checks and counts. The strict default intentionally stays non-zero until release evidence is resolved.
+- The preflight reports **BLOCKED** for signed/notarized bundles, Windows/Linux runtime evidence, a `0.1.0` release-notes heading, live tenant verification and a published release. No release has been tagged or published and no installer is signed.
+- Extended the docs gate to require `docs/RELEASE.md`. Tests: preflight run in strict and local modes on this checkout, plus the full existing fast/E2E gates.
+
 ### Permission inspector — 2026-12-20
 - **New route:** `#/permissions` adds a local scope checklist (sidebar Studio + command palette). It compares one profile’s stored scopes with eight requirements: Work IQ MCP read, MCP ask/retrieve, MCP writes, REST Chat, A2A, basic Graph, Copilot Retrieval and Copilot Chat preview. Each card has a ready/missing/other-resource/no-resource state, alternatives and the closest missing scopes, with a link to the playground.
 - **Honest boundary:** a “scopes present” row is explicitly not proof of consent, licence, tenant enablement, policy or tool availability; the page never calls a tenant or reads token claims. Empty state sends users to Connections.

@@ -77,6 +77,8 @@ Still planned: security/permission diagnostics and a claim-by-claim access-denie
 
 Cross-platform release builds, signing/notarization, SBOM/dependency scanning, auto-update policy, crash reporting opt-in, database migrations, privacy/retention controls, performance budgets/code splitting, full keyboard/screen-reader audit, stress testing, threat-model review, documentation/legal review, release governance, live tenant certification. **None of these are complete.**
 
+**Started 2026-12-20 — local release preflight:** `pnpm release:preflight` (`scripts/release-preflight.mjs`, [docs/RELEASE.md](docs/RELEASE.md)) checks version alignment across four manifests, license metadata, lockfiles, Tauri bundle icon files, required governance documents, CI test/docs/supply-chain steps and a clean git tree. `--local` shows those static checks without failing on evidence blockers; `--json` is machine-readable. It deliberately reports **BLOCKED** for signed/notarized bundles, Windows/Linux runtime evidence, a `0.1.0` release-notes heading, live tenant verification and a published release. CI audits/SBOM and bundle budget exist, but there is no signed artifact or publishing pipeline and no release has been tagged. Treat this as a preflight checklist, not Phase 7 completion.
+
 ## Cross-phase definition of done
 
 A feature is "available" only when implementation exists, automated tests pass, limitations are documented, UI labels unverified/live status honestly and no secret or claim is fabricated. Tenant-dependent work additionally requires verified tenant evidence; if it cannot be obtained, the limitation stays explicit.
