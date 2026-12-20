@@ -16,6 +16,12 @@ import type {
   McpStdioConnectRequest,
   StoredDocument,
 } from './ipc-types';
+import type {
+  CopilotChatCreateRequest,
+  CopilotChatResult,
+  CopilotChatStreamResult,
+  CopilotChatTurnRequest,
+} from './chat';
 
 export function isTauriRuntime(): boolean {
   return (
@@ -101,6 +107,12 @@ export const desktop = {
     call<CopilotRetrievalResult>('copilot_retrieval_run', { request }),
   copilotRetrievalBatchRun: (request: CopilotRetrievalBatchRequest) =>
     call<CopilotRetrievalBatchResult>('copilot_retrieval_batch_run', { request }),
+  copilotChatCreate: (request: CopilotChatCreateRequest) =>
+    call<CopilotChatResult>('copilot_chat_create', { request }),
+  copilotChatTurn: (request: CopilotChatTurnRequest) =>
+    call<CopilotChatResult>('copilot_chat_turn', { request }),
+  copilotChatTurnStream: (request: CopilotChatTurnRequest) =>
+    call<CopilotChatStreamResult>('copilot_chat_turn_stream', { request }),
 };
 
 export function openExternalUrl(url: string): void {

@@ -16,6 +16,7 @@ Work IQ Studio 0.1 alpha is a **Tauri 2 desktop application** with a React/Fluen
 ┌───────────────────────────────▼───────────────────────────── Rust backend ──────────────────┐
 │  lib.rs commands: app_info · open_external · auth_* · detect_cli · documents_* · mcp_*        │
 │    · copilot_retrieval_run · copilot_retrieval_batch_run (fixed Graph endpoints only)        │
+│    · copilot_chat_create · copilot_chat_turn · copilot_chat_turn_stream (Graph beta only)   │
 │  auth: PKCE + loopback listener + token exchange/refresh · OS keychain via keyring · claims   │
 │  mcp: tool headers · protocol (modern+legacy) · policy · http (Streamable HTTP) · stdio      │
 │  graph: Retrieval validation · all-required scope check · fixed Graph POST / $batch            │
@@ -73,6 +74,15 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 5. Ask reads the documented JSON-string content block via `extractAskAnswer` (plain text fallback keeps `structured: false`), shows the answer through the constrained `SafeMarkdown` renderer, appends a turn and saves the record. Follow-ups pass only the returned `conversationId`. Retrieve extracts `application/vnd.ms-workiq.retrieval` results via `extractRetrievalResults` for source cards; a missing shape is a warning, never an invented hit. Discovery parses `search_paths` paths defensively, then requests `get_schema` only for declared fetch/create/update operations and pretty-prints JSON or shows text verbatim.
 6. **Not implemented:** live-tenant verification, A2A in the Explorer, resource-fetch UI, server-side conversation listing and history sync. The only live evidence is mocked Tauri IPC in Playwright.
 
+## 3c. Runtime data flow: Copilot Chat API preview
+
+1. `#/chat` is explicitly preview-only. It targets the **Graph-hosted** Copilot Chat API — `https://graph.microsoft.com/beta/copilot/conversations` — never Work IQ REST or MCP `ask`. Browser preview uses labelled synthetic conversations; live mode is disabled outside Tauri. A live profile must be a complete Graph-resource profile with all seven permissions in `CHAT_API_SCOPES` (`Sites.Read.All`, `Mail.Read`, `People.Read.All`, `OnlineMeetingTranscript.Read.All`, `Chat.Read`, `ChannelMessage.Read.All`, `ExternalItem.Read.All`; not `CopilotChat.Read`). Missing scopes and blockers are shown; the page never calls Graph itself.
+2. On first live send, Rust `copilot_chat_create` receives the profile auth metadata (no tokens), requires all seven scopes via `access_token_requiring_all`, POSTs `{}` to the fixed create endpoint and returns a `CopilotChatResult` (parsed conversation JSON, status, duration, request id). The returned id is retained for follow-up turns; `New conversation` clears page state only.
+3. `copilot_chat_turn` / `copilot_chat_turn_stream` validate a typed turn in `chat.rs` — message (local 8,000-char guard), locationHint.timeZone, optional https file URIs (20 max, no credentials), per-turn web grounding. The client builds the body (`message.text`, `locationHint`, `contextualResources.files[]` and `webContext.isWebEnabled`) and uses fixed encoded paths (`/chat` or `/chatOverStream`); the conversation id cannot alter the host. HTTP is limited to 90 s overall, disables redirects, caps success/error bodies, maps 401/403/429/5xx to typed errors and never retries. No bearer token enters IPC, traces or results.
+4. The synchronous response is parsed into `ChatConversation` (`lib/chat.ts`). `chatOverStream` is read to completion; `parse_chat_sse` joins multi-line `data:` fields, ignores comments/event/id/`[DONE]`, and returns JSON conversation snapshots. The webview picks the last parseable snapshot, shows per-snapshot counts and says explicitly that these are snapshots, not token deltas. No incremental streaming, adaptive-card rendering or image hotlinking.
+5. Message role inference: the reviewed preview docs do not show a dedicated role field. The parser prefers `@odata.type` containing `ResponseMessage`; absent that it scopes to messages after the exact echoed prompt. If no response remains it warns rather than promoting an echoed prompt. Attributions are rendered from structured `messages[].attributions`; inline reference markers are not parsed into invented citations.
+6. Each create/turn records a sanitized `TraceRecord` with `protocol: 'chat'`, `surface: 'chat'`, operation, request body (no auth), result/error, measured duration and one client-observed transport span. **Not implemented:** live verification, saving conversations, incremental stream painting, tools/actions, adaptive cards, Graph v1.0 Chat.
+
 ## 4. Modules and key files
 
 | Area | Files |
@@ -83,10 +93,11 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 | Policy/redaction/schema/eval | `packages/core/src/{policy,redaction,json-schema,evaluation}.ts` + tests |
 | MCP Playground | `features/mcp/{McpPlayground,ConnectionDialog,ToolCatalogPane,RequestPane,ResponsePane,ApprovalDialog,SaveRequestDialog,mcp-types}.tsx` |
 | Work IQ Explorer | `features/workiq/WorkIQExplorer.tsx`, `lib/workiq.ts`, `lib/workiq-conversations.ts` + tests, `styles/studio/workiq.css`, `tests/e2e/workiq.spec.ts` |
+| Copilot Chat API | `features/chat/CopilotChatPage.tsx`, `lib/chat.ts`, `lib/chat-demo.ts` + tests, `styles/studio/chat.css`, `tests/e2e/chat.spec.ts`; Rust `src/chat.rs` + commands in `src/lib.rs` |
 | Retrieval Inspector | `features/retrieval/RetrievalPage.tsx`, `lib/retrieval.ts`, `lib/retrieval-report.ts` + tests; Rust `src/graph.rs`; commands in `src/lib.rs`; E2E `tests/e2e/retrieval.spec.ts` |
 | Traces / collections / connections / settings / roadmap | `features/traces/TracesPage.tsx`, `features/collections/CollectionsPage.tsx`, `features/connections/ConnectionsPage.tsx`, `features/settings/SettingsPage.tsx`, `features/roadmap/RoadmapPage.tsx` |
 | Other libs | `lib/demo.ts` (synthetic 12-tool catalog + fixtures), `lib/mcp-result.ts` (retrieval/ask extraction), `lib/trace.ts`, `lib/scopes.ts`, `lib/format.ts` |
-| Rust commands | `apps/desktop/src-tauri/src/lib.rs`, `error.rs`, `cli.rs`, `storage.rs`, `graph.rs` |
+| Rust commands | `apps/desktop/src-tauri/src/lib.rs`, `error.rs`, `cli.rs`, `storage.rs`, `graph.rs`, `chat.rs` |
 | Rust auth | `auth/{mod,pkce,jwt,secret_store}.rs` |
 | Rust MCP | `mcp/{mod,protocol,tool_headers,policy,http,stdio}.rs`; fixtures under `src-tauri/tests/fixtures/` |
 | Tests | `packages/core/src/*.test.ts`, Rust unit tests inline, `tests/e2e/*.spec.ts`, `playwright.config.ts` |
@@ -95,6 +106,7 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 ## 5. Protocol and transport design
 
 - **Protocol versions:** modern MCP `2026-07-28` first (stateless per-request metadata, `server/discover`), legacy `2025-11-25` fallback (initialize-based) on selected non-JSON-RPC 4xx only. See [ADR-0002](docs/adr/0002-dual-era-mcp.md).
+- **Graph-hosted Copilot Chat API (preview):** beta endpoints only, all seven documented delegated Graph permissions, separate from Work IQ REST chat and MCP `ask`; current preview returns conversation snapshots on SSE, not a documented token-delta protocol.
 - **Streamable HTTP:** reqwest 0.12 with rustls; JSON or one-shot SSE response parsing; per-request bearer token; header validation for `x-mcp-header`; modern routing headers (`MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`) incl. base64 sentinel encoding for unsafe values; legacy `Mcp-Session-Id`; paginated `tools/list` capped at 40 pages / 2000 tools; response cap 16 MB; error previews capped; redirects disabled; timeouts 15 s connect + per-call.
 - **stdio:** direct command spawn, newline-delimited JSON-RPC, stderr tail, modern probe then legacy initialize fallback, pagination, cancellation notification, crash reporting.
 - **Not implemented:** MCP tasks, elicitation, sampling, roots, MCP Apps, subscriptions, `tools/list_changed` auto-refresh, generic OAuth discovery/DCR. Non-`complete` resultType is rejected rather than emulated.
@@ -118,7 +130,7 @@ Desktop documents are stored in SQLite via `documents_put/list/get/delete/clear/
 
 ## 8. Frontend design and accessibility
 
-- Fluent-first workbench: theme is the stock Fluent UI React v9 `webLightTheme` / `webDarkTheme` plus a Segoe/Cascadia type stack (`theme.ts`; light is the primary view; `system` theme preference is the default and resolves through `prefers-color-scheme`). `FluentProvider` receives the resolved theme and `documentElement.dataset.theme` keeps CSS surfaces in sync; typography overrides are limited to a Windows-first Segoe UI Variable stack and Cascadia Code. Studio CSS is split into `styles/studio/{tokens,base,shell,workspace,pages,retrieval,workiq,ledger,responsive}.css` behind `index.css`. Non-MCP routes are lazy-loaded.
+- Fluent-first workbench: theme is the stock Fluent UI React v9 `webLightTheme` / `webDarkTheme` plus a Segoe/Cascadia type stack (`theme.ts`; light is the primary view; `system` theme preference is the default and resolves through `prefers-color-scheme`). `FluentProvider` receives the resolved theme and `documentElement.dataset.theme` keeps CSS surfaces in sync; typography overrides are limited to a Windows-first Segoe UI Variable stack and Cascadia Code. Studio CSS is split into `styles/studio/{tokens,base,shell,workspace,pages,retrieval,workiq,chat,ledger,responsive}.css` behind `index.css`. Non-MCP routes are lazy-loaded.
 - MCP layout: resizable groups via `react-resizable-panels` v4 with persisted layout via `saveLayout` when user interacts; `layoutEpoch` remount resets. Nested horizontal group: catalog | request | response, vertical timeline below. Sidebar collapses to icons ≤1000 px.
 - Keyboard: command palette `Ctrl/⌘ K`, arrow/Enter navigation, Escape closes dialogs, visible `:focus-visible`, skip link focuses main, scrollable page regions are tabbable. Reduced-motion media query. Dialogs use Fluent Dialog (focus trapping). Axe scans are part of E2E for key pages/dialogs in both themes.
 - No HTML injection of tool output; untrusted Markdown is rendered through the constrained `SafeMarkdown` subset and raw JSON/text stays text. Synthetic content labelled multiple places.

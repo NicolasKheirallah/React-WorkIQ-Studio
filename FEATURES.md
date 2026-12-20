@@ -50,6 +50,23 @@ The Explorer is a first-class route at `#/workiq` (sidebar + command palette). I
 | Trace recording and safety | ✅ | Every Explorer invocation records a sanitized `TraceRecord` (toolName, policy snapshot, provider, synthetic flag, arguments, result/error, client-observed transport span). Read-only policy still applies to retrieve/search/get_schema. Untrusted Markdown is rendered through `SafeMarkdown`; no HTML injection. No automatic retries. |
 | Live tenant verification | ⛔ | No authenticated tenant/MCP server was exercised. Only mocked IPC and synthetic fixtures are automated. |
 
+## Copilot Chat API playground (Graph beta preview)
+
+The Chat page at `#/chat` is for the **Graph-hosted** Copilot Chat API (beta only), not Work IQ REST chat and not the Work IQ MCP `ask` tool. See [API_CAPABILITIES.md](docs/research/API_CAPABILITIES.md) for the preview contract.
+
+| Feature | Status | Evidence / limits |
+|---|---|---|
+| Route, sidebar link, command palette and capability map | ✅ | `#/chat` replaces the planned placeholder; capability map marks Copilot Chat partial. Sidebar nav is available, not planned. |
+| Preview warning and contract copy | ✅ | Persistent beta-only warning, Graph-hosted/Work IQ distinction, text-only limits, broad-permission warning, Microsoft 365 Copilot add-on licence note, 90 s timeout/no retries. |
+| Synthetic demo (default) | ✅ | Labelled fixture: create returns a synthetic conversation id; sync turns append echoed prompt + response message; SSE mode returns an empty intermediate snapshot then final conversation. Structured attributions/sensitivity labels are fictional and labelled. Synthetic chat traces recorded. |
+| Graph profile gating and current permission set | ✅ | Select only complete Graph-resource profiles. `lib/scopes.ts` adds the five missing permission options and derives all-seven readiness. Missing scope list/blocker shown with link to Connections. Requires exactly the seven documented delegated permissions; `CopilotChat.Read` is not requested; `WorkIQAgent.Ask` is a different resource. |
+| Conversation creation and multi-turn | ◐ | Desktop first send calls `copilot_chat_create` (POST `/beta/copilot/conversations` with `{}`), retains returned id and sends follow-ups with it; create/turn verified through mocked Tauri IPC. No conversation is saved after the page closes; no server-side chat list. |
+| Synchronous and streamed turns | ◐ | `copilot_chat_turn` calls `/chat`; `copilot_chat_turn_stream` calls `/chatOverStream` and parses SSE `data:` conversation snapshots (comments/id/event ignored, multi-line data joined, `[DONE]` accepted). Rust reads the complete stream and returns snapshots — not token deltas or incremental paint. Beta only, mock-tested, no live tenant call. |
+| Request fields and validation | ✅ | message (trimmed, local 8,000-char guard), required IANA locationHint.timeZone validated with Intl, optional https OneDrive/SharePoint file URIs (one per line, dedupe, max 20 × 2,048 local guard, no credentials), per-turn web grounding boolean sent as contextualResources.webContext, request body preview. Rust validates the same bounds and fixed URL segments. |
+| Response, attribution and error rendering | ✅ | Defensive parser: id/displayName/state-or-status/turnCount/messages; message text and @odata.type; adaptive-card count (not rendered); sensitivityLabel object or string; attributions with provider, type, safe seeMoreWebUrl open button; host label. Echo-safe response selection avoids showing an echoed prompt as an answer. Errors show code/retryable/status/details; no fabricated answer. |
+| Traces, limits and safety | ✅ | Each create/turn (sync or stream) records a sanitized TraceRecord with `protocol: chat`, `surface: chat`, operation, request body without auth, result/error, duration and client-observed span. No automatic retries; tokens stay in Rust and never enter IPC/trace. On the tested desktop boundary auth metadata is sent only to Rust. |
+| Live tenant verification | ⛔ | No live Graph Chat call or Studio sign-in. Mocked IPC only. Not production-ready and not verified against Microsoft’s preview behaviour. |
+
 ## Connection profiles, auth, CLI
 
 | Feature | Status | Evidence / limits |
@@ -132,7 +149,7 @@ The Inspector is a separate API surface from Work IQ MCP `retrieve`: Graph audie
 | Skip link, error boundary, storage-error banner | ✅ | Implemented; error boundary/storage banner have no failure-injection E2E. |
 | Resizable panes, timeline collapse, responsive sidebar/topbar | ✅ | CSS breakpoints; 375 px E2E checks MCP panes stack catalog → request → response → timeline and all routes have no document/scroller horizontal overflow; axe at 375 px. No screenshot-diff visual regression tests. |
 | Capability map with status badges, anchors, phase list and status filter | ✅ | E2E planned link focus + PLANNED; filter counts (All 15, Planned 5) and opening a card; axe with filters. Dossier `shipped/gaps` text for Work IQ Explorer and Retrieval Inspector reflects partial/unverified status. |
-| Axe scans of principal pages/dialogs | ✅ | Contexts include Retrieval Inspector empty + synthetic results, MCP at 375px, Capability map with filters, and Work IQ Explorer ask answer, retrieve form/sources and discovery/schema. Zero violations in final E2E; Fluent tabster dummy sentinels excluded. |
+| Axe scans of principal pages/dialogs | ✅ | Contexts include Retrieval Inspector empty + synthetic results, MCP at 375px, Capability map with filters, Work IQ Explorer ask answer/retrieve/discovery, and Copilot Chat synthetic answer, SSE snapshots and live answer. Zero violations in final E2E; Fluent tabster dummy sentinels excluded. |
 | Manual screen-reader, 200% zoom interaction, target size, cross-browser | ○ | Not verified. Automated 375 px reflow and axe pass only; the 720 px zoom-200 screenshot is a visual audit artifact, not an E2E gate. Target sizes may not meet WCAG 2.2 on every icon button. |
 | Workspace/CLI/Git integration etc. | ○ | Not planned for 0.1. |
 
@@ -149,7 +166,6 @@ The Inspector is a separate API surface from Work IQ MCP `retrieve`: Graph audie
 ## Planned / not delivered (explicit)
 
 - **Graph Explorer** (delegated Graph requests, paging, delta, batch, throttling diagnostics, snippets, permissions UI).
-- **Copilot Chat API** playground (Graph beta/preview).
 - **A2A Playground** (agent card, v1/v0.3 methods, task state/subscription/paused interaction) and **Work IQ REST Playground** (conversations, chat, streaming).
 - **Evaluation Laboratory UI / batch runner / reports**, trace comparison, protocol comparison.
 - **Production hardening:** signing/notarization, packaged installers, SBOM/audit, migrations, cross-platform verification, performance/code splitting, screen-reader audit.

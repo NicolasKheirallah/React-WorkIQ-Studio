@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 export const ROUTE_IDS = [
   'mcp',
   'workiq',
+  'chat',
   'retrieval',
   'traces',
   'collections',
@@ -15,6 +16,7 @@ export type RouteId = (typeof ROUTE_IDS)[number];
 export const ROUTE_META: Record<RouteId, { label: string; eyebrow: string }> = {
   mcp: { label: 'MCP Playground', eyebrow: 'MCP workspace' },
   workiq: { label: 'Work IQ Explorer', eyebrow: 'Ask, retrieve, discover' },
+  chat: { label: 'Copilot Chat', eyebrow: 'Graph beta preview' },
   retrieval: { label: 'Retrieval Inspector', eyebrow: 'Copilot Retrieval API' },
   traces: { label: 'Trace Inspector', eyebrow: 'Local trace history' },
   collections: { label: 'Collections', eyebrow: 'Saved MCP requests' },

@@ -69,6 +69,7 @@ test('narrow windows reflow the workspace instead of clipping it', async ({ page
 
   for (const route of [
     'workiq',
+    'chat',
     'retrieval',
     'traces',
     'collections',
@@ -97,7 +98,7 @@ test('capability status filtering and local density preference are discoverable 
   await expect(page.getByRole('heading', { name: 'Capability map', level: 1 })).toBeVisible();
   await expectNoAxeViolations(page, 'Capability map with filters');
   await page.getByRole('button', { name: /^Planned/ }).click();
-  await expect(page.locator('.capability-card')).toHaveCount(5);
+  await expect(page.locator('.capability-card')).toHaveCount(4);
   await expect(page.locator('#graph-explorer')).toBeVisible();
   await expect(page.locator('#mcp-playground')).toHaveCount(0);
   await page.getByRole('button', { name: /^All/ }).click();

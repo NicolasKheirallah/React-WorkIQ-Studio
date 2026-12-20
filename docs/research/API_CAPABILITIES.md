@@ -116,7 +116,7 @@ Source: [Copilot Retrieval API](https://learn.microsoft.com/en-us/microsoft-365-
 - Current permission set documented for the chat endpoints: `Sites.Read.All`, `Mail.Read`, `People.Read.All`, `OnlineMeetingTranscript.Read.All`, `Chat.Read`, `ChannelMessage.Read.All`, `ExternalItem.Read.All`. **Do not substitute `CopilotChat.Read`**, which older material mentions; it is not in the current permission table checked.
 - Work IQ REST chat requires `WorkIQAgent.Ask` against the Work IQ resource; do not mix tokens/audiences.
 
-**Studio status:** planned only; no Chat API client is implemented. The capability map labels this clearly as planned.
+**Studio status (2026-12-20):** the `#/chat` Copilot Chat API playground implements a labelled synthetic demo and a desktop beta path through Rust (`chat.rs`): create conversation, synchronous `/chat`, `/chatOverStream` SSE conversation snapshots, attributions/sensitivity labels, seven-scope gating and sanitized `protocol: chat` traces. It is **not live-verified** and the capability map labels it Partial. Streamed calls are read to completion and return snapshots, not token deltas; no saved chats, adaptive-card rendering, image attribution display or incremental paint. No Graph v1.0 Chat endpoint is documented or called.
 
 ## 7. Work IQ CLI and official demo surfaces
 
@@ -137,7 +137,8 @@ Source: [Copilot Retrieval API](https://learn.microsoft.com/en-us/microsoft-365-
 | Cancellation | Implemented for synthetic demo, HTTP, and stdio; ambiguous write outcomes are called out |
 | Trace Inspector, Collections, Connections, Settings, Capability map | Implemented locally; see [FEATURES.md](../../FEATURES.md) for exact status |
 | Copilot Retrieval Inspector (direct Graph) | **Implemented** synthetic demo (v1.0 + beta) and desktop Graph v1.0/beta/`$batch` paths wired and mock-tested; **live call unverified**; comparison, safe beta thumbnails/page numbers, latency/reported-usage, sanitized reports and retrieval traces are local/mock-verified |
-| Graph Explorer, A2A, Work IQ REST, Chat API, Evaluations UI | **Not implemented**; research and/or core metrics only |
+| Copilot Chat API (Graph beta preview) | **Implemented synthetic demo + desktop beta path wired** (create, chat, chatOverStream snapshots; seven-scope gating, attribution rendering, chat traces); mocked-IPC only, **live call unverified**; no incremental stream/deltas |
+| Graph Explorer, A2A, Work IQ REST, Evaluations UI | **Not implemented**; research and/or core metrics only |
 | Live tenant sign-in, refresh and MCP verification | **Blocked** — no tenant/consent/billing available; live flows remain unverified |
 
 ## 9. Primary sources

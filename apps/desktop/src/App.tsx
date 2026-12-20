@@ -23,6 +23,11 @@ const WorkIQExplorer = lazy(() =>
     default: module.WorkIQExplorer,
   })),
 );
+const CopilotChatPage = lazy(() =>
+  import('@/features/chat/CopilotChatPage').then((module) => ({
+    default: module.CopilotChatPage,
+  })),
+);
 const TracesPage = lazy(() =>
   import('@/features/traces/TracesPage').then((module) => ({ default: module.TracesPage })),
 );
@@ -49,6 +54,8 @@ function pageFor(route: ReturnType<typeof useRoute>['route']) {
       return <McpPlayground />;
     case 'workiq':
       return <WorkIQExplorer />;
+    case 'chat':
+      return <CopilotChatPage />;
     case 'retrieval':
       return <RetrievalPage />;
     case 'traces':

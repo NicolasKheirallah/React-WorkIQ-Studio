@@ -4,6 +4,20 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Evaluation and command-line runs — 2026-12-20
+- **Evaluation:** run a JSONL dataset of retrieval queries, score expected sources (hit rate, recall, MRR), stop or resume, compare with a baseline and export the run. Paced to 200 requests an hour within the panel; stops at a throttled answer.
+- **Command line:** `pnpm workiq` runs an exported collection against the demo or an HTTP MCP server, with data rows, stop-on-failure, JSON and JUnit output and exit codes. Write tools are never called. A GitHub Actions example is in `docs/ci-example.yml`.
+- **Traces:** saved search views and a sortable latency table.
+- **Not verified:** the runner has only been run against the demo and the mock server.
+
+### Copilot Chat API playground — Graph beta preview — 2026-12-20
+- **New route:** `#/chat` replaces the planned Copilot Chat placeholder in the sidebar and command palette. A persistent warning says preview/beta only, not production, not live-verified, and distinguishes the Graph-hosted Chat API from Work IQ REST chat and MCP `ask`.
+- **Synthetic demo + live path:** labelled demo creates a conversation on first send and returns multi-turn response messages with attribution/sensitivity fixtures. Live mode requires the desktop app, a complete Graph-resource profile and all seven currently documented permissions (`Sites.Read.All`, `Mail.Read`, `People.Read.All`, `OnlineMeetingTranscript.Read.All`, `Chat.Read`, `ChannelMessage.Read.All`, `ExternalItem.Read.All`; never `CopilotChat.Read`). Missing scopes are listed and block sending. Connections now offers those permission checkboxes and a Chat API capability row.
+- **Rust client:** new `chat.rs` + Tauri commands `copilot_chat_create`, `copilot_chat_turn`, `copilot_chat_turn_stream` target only fixed `https://graph.microsoft.com/beta/copilot/conversations` paths. `access_token_requiring_all` requires all seven scopes; the 90 s, 16 MB/64 KB bounded client disables redirects, maps 401/403/429/5xx, and never retries or exposes the bearer token. Body validation covers message bounds, IANA-shaped time zone, https file URIs (dedupe, 20 max, no credentials) and per-turn web grounding.
+- **Streaming semantics:** `chatOverStream` is read to completion and parsed as SSE `data:` conversation snapshots (multi-line joining, comments/id/event ignored, `[DONE]` accepted). The UI shows snapshot count/list and the final conversation and says explicitly these are snapshots, not token deltas. It does not paint incrementally or render adaptive cards.
+- **Evidence and safety:** responses parse `state` or `status`, turn count, messages, `@odata.type` response messages, structured attributions (provider/type/https see-more link), sensitivity-label display name, adaptive-card count; echoed prompts are not presented as answers. Validation/runtime errors show code/status/retryable/details. Every create/sync/stream call records a sanitized local trace with `protocol: chat`, `surface: chat`. Raw response, request-body preview, copy response text and preview warnings are included.
+- **Not verified:** no live Graph Chat API call or Studio sign-in was made. Demo and mocked Tauri IPC are the automated coverage; the preview contract may change. Not implemented: saved chats, incremental stream rendering, adaptive-card/image rendering, tools/actions. Graph v1.0 Chat is not documented.
+
 ### Debugging, collections and safety follow-ups — 2026-12-20
 - **Sign-in help:** explanations for common AADSTS and licence errors, app-registration steps and a permissions link on refused calls.
 - **Traces:** replay into the Playground, compare two traces, latency by tool, OpenTelemetry timing export, tenant filter and per-tenant delete, and an export review that leaves response bodies out by default.

@@ -2,6 +2,7 @@
 #![allow(clippy::result_large_err)]
 
 mod auth;
+mod chat;
 mod cli;
 mod consent;
 mod error;
@@ -10,6 +11,10 @@ mod mcp;
 mod storage;
 
 use auth::{AuthRequest, AuthService, AuthStatus};
+use chat::{
+    run_chat_turn, run_chat_turn_stream, run_create_chat, CopilotChatCreateRequest,
+    CopilotChatResult, CopilotChatStreamResult, CopilotChatTurnRequest,
+};
 use cli::{detect_workiq_cli, CliDetection};
 use consent::{Authority, Consent, Prompt};
 use error::{storage_error, ApiError};
@@ -204,6 +209,35 @@ async fn copilot_retrieval_batch_run(
     run_copilot_retrieval_batch(request, &state.auth).await
 }
 
+/// Graph-hosted Copilot Chat API preview: create an empty conversation. Uses only the fixed
+/// `/beta/copilot/conversations` endpoint and requires all seven documented delegated permissions.
+#[tauri::command]
+async fn copilot_chat_create(
+    state: State<'_, AppState>,
+    request: CopilotChatCreateRequest,
+) -> Result<CopilotChatResult, ApiError> {
+    run_create_chat(request, &state.auth).await
+}
+
+/// Synchronous Chat API turn at `/beta/copilot/conversations/{id}/chat`.
+#[tauri::command]
+async fn copilot_chat_turn(
+    state: State<'_, AppState>,
+    request: CopilotChatTurnRequest,
+) -> Result<CopilotChatResult, ApiError> {
+    run_chat_turn(request, &state.auth).await
+}
+
+/// Streamed Chat API turn at `…/chatOverStream`. The Rust side reads the SSE response to
+/// completion and returns verified JSON conversation snapshots; it does not invent token deltas.
+#[tauri::command]
+async fn copilot_chat_turn_stream(
+    state: State<'_, AppState>,
+    request: CopilotChatTurnRequest,
+) -> Result<CopilotChatStreamResult, ApiError> {
+    run_chat_turn_stream(request, &state.auth).await
+}
+
 #[tauri::command]
 async fn mcp_http_connect(
     state: State<'_, AppState>,
@@ -304,6 +338,9 @@ pub fn run() {
             mcp_disconnect,
             copilot_retrieval_run,
             copilot_retrieval_batch_run,
+            copilot_chat_create,
+            copilot_chat_turn,
+            copilot_chat_turn_stream,
             policy_get_read_only,
             policy_set_read_only,
         ])

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   activeResource,
+  capabilityLabels,
+  CHAT_API_SCOPES,
   defaultScopes,
   ensureOidcScopes,
   profileCapabilities,
@@ -62,6 +64,7 @@ describe('connection-profile scope selection', () => {
     expect(profileCapabilities([SCOPE.workiqRead, SCOPE.workiqAsk])).toEqual({
       graph: false,
       copilotRetrieval: false,
+      copilotChatApi: false,
       workIqRead: true,
       workIqAsk: true,
       workIqAct: false,
@@ -94,5 +97,17 @@ describe('connection-profile scope selection', () => {
     expect(SCOPE_OPTIONS.filter((option) => option.defaultOn).map((option) => option.id)).toEqual([
       SCOPE.workiqRead,
     ]);
+  });
+
+  it('requires every documented Chat API permission and makes each one selectable', () => {
+    expect(CHAT_API_SCOPES).toHaveLength(7);
+    for (const scope of CHAT_API_SCOPES) {
+      expect(SCOPE_OPTIONS.some((option) => option.id === scope)).toBe(true);
+    }
+    expect(profileCapabilities([...CHAT_API_SCOPES]).copilotChatApi).toBe(true);
+    expect(profileCapabilities(CHAT_API_SCOPES.slice(0, 6)).copilotChatApi).toBe(false);
+    expect(profileCapabilities(['Chat.Read', 'User.Read']).copilotChatApi).toBe(false);
+    expect(capabilityLabels([...CHAT_API_SCOPES])).toContain('Copilot Chat API (preview)');
+    expect(CHAT_API_SCOPES).not.toContain('CopilotChat.Read');
   });
 });

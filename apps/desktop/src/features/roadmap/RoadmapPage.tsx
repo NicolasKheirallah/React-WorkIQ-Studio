@@ -134,13 +134,14 @@ const CAPABILITIES: Capability[] = [
   {
     id: 'copilot-chat',
     title: 'Copilot Chat API playground',
-    phase: 'Phase 4 (integration not built)',
-    status: 'planned',
+    phase: 'Phase 4 · added 2026-12-20',
+    status: 'partial',
     icon: <BrainCircuit20Regular />,
     summary:
       'Explore the Microsoft 365 Copilot Chat API with conversation creation, multi-turn messages and streaming.',
-    shipped: 'Research covers the current preview contract and scopes.',
-    gaps: 'No Chat API client. Microsoft currently documents the Graph-hosted Chat API as preview/beta-only and requires a broad set of delegated permissions; it is not the same as Work IQ REST chat.',
+    shipped:
+      '#/chat page with labelled synthetic demo and a desktop Graph-beta path wired to Rust. First send creates POST /beta/copilot/conversations, then sends message.text with locationHint.timeZone, optional contextualResources.files[].uri and per-turn webContext.isWebEnabled. Synchronous chat and chatOverStream (SSE conversation snapshots, read to completion) are both implemented; responses, attributions and sensitivity labels render defensively. Requires all seven current delegated Graph permissions and names those missing on the selected profile. Raw JSON, request preview, preview warning, chat traces and no auto-retries. Demo + mocked-IPC Playwright tests.',
+    gaps: 'Beta preview only; no live tenant verification. Broad seven-permission footprint; no CopilotChat.Read. No token-delta or incremental stream rendering (the backend returns snapshots after the SSE response completes). No saved conversations, image attribution rendering, adaptive-card rendering or Graph v1.0 Chat endpoint (none is documented). Not Work IQ REST chat or MCP ask.',
   },
   {
     id: 'a2a-rest',
@@ -255,7 +256,7 @@ const PHASES = [
     id: '4',
     title: 'Phase 4 — Work IQ intelligence workflows',
     status:
-      'Work IQ Explorer and Retrieval Inspector depth added (live unverified); Copilot Chat planned',
+      'Work IQ Explorer, Copilot Chat API preview and Retrieval Inspector depth added (live unverified)',
     tone: 'partial',
   },
   {

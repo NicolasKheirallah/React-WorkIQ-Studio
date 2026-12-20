@@ -716,6 +716,11 @@ export function ConnectionsPage() {
                         available={capabilities?.copilotRetrieval ?? false}
                         note="Files.Read.All + Sites.Read.All, or ExternalItem.Read.All"
                       />
+                      <CapabilityRow
+                        label="Copilot Chat API (preview)"
+                        available={capabilities?.copilotChatApi ?? false}
+                        note="Seven broad delegated Graph permissions · beta only"
+                      />
                     </div>
                     <p className="field-help">
                       These capabilities reflect the scopes you configured, not a guarantee that the

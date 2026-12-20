@@ -119,8 +119,7 @@ const NAV_GROUPS: NavGroup[] = [
         id: 'copilot-chat',
         label: 'Copilot Chat',
         icon: <Flow20Regular />,
-        focus: 'copilot-chat',
-        planned: true,
+        route: 'chat',
       },
     ],
   },
@@ -513,6 +512,7 @@ export function CommandPalette({
     return [
       go('mcp', 'Open MCP Playground', 'Inspect tools and call them'),
       go('workiq', 'Open Work IQ Explorer', 'Ask, retrieve and discover Work IQ paths'),
+      go('chat', 'Open Copilot Chat', 'Graph-hosted Copilot Chat API beta preview'),
       go(
         'retrieval',
         'Open Retrieval Inspector',

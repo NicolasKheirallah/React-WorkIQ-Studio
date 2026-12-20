@@ -9,10 +9,29 @@ export const SCOPE = {
   graphFilesRead: 'Files.Read.All',
   graphSitesRead: 'Sites.Read.All',
   graphExternalItemRead: 'ExternalItem.Read.All',
+  mailRead: 'Mail.Read',
+  peopleReadAll: 'People.Read.All',
+  onlineMeetingTranscriptReadAll: 'OnlineMeetingTranscript.Read.All',
+  chatRead: 'Chat.Read',
+  channelMessageReadAll: 'ChannelMessage.Read.All',
   workiqAsk: `${WORKIQ_RESOURCE}/WorkIQAgent.Ask`,
   workiqRead: `${WORKIQ_RESOURCE}/WorkIQ.Read`,
   workiqAct: `${WORKIQ_RESOURCE}/WorkIQ.Act`,
 } as const;
+
+/**
+ * The current Graph-hosted Copilot Chat API is preview/beta and documents all seven delegated
+ * permissions as required. CopilotChat.Read is not documented for this API.
+ */
+export const CHAT_API_SCOPES = [
+  SCOPE.graphSitesRead,
+  SCOPE.mailRead,
+  SCOPE.peopleReadAll,
+  SCOPE.onlineMeetingTranscriptReadAll,
+  SCOPE.chatRead,
+  SCOPE.channelMessageReadAll,
+  SCOPE.graphExternalItemRead,
+] as const;
 
 export const OIDC_SCOPES = [SCOPE.openid, SCOPE.profile, SCOPE.offlineAccess] as const;
 
@@ -106,6 +125,58 @@ export const SCOPE_OPTIONS: ScopeOption[] = [
       'Microsoft Graph permission, not a Work IQ permission. It grants read access to connector items and needs admin consent. Use a Graph profile; do not add it to a Work IQ profile.',
     defaultOn: false,
   },
+  {
+    id: SCOPE.mailRead,
+    short: 'Mail.Read',
+    resource: 'graph',
+    label: 'Graph Mail (Mail.Read)',
+    description:
+      'Read mail in the signed-in user’s mailbox. Required by the Copilot Chat API beta preview.',
+    caution:
+      'Broad delegated Graph read access. The preview Chat API requires this together with six other permissions; admin consent is normally required. Use a Graph profile.',
+    defaultOn: false,
+  },
+  {
+    id: SCOPE.peopleReadAll,
+    short: 'People.Read.All',
+    resource: 'graph',
+    label: 'Graph People (People.Read.All)',
+    description:
+      'Read people relevant to the signed-in user. Required by the Copilot Chat API beta preview.',
+    caution:
+      'Broad delegated Graph read access. The preview Chat API requires all seven listed Chat permissions; admin consent is normally required. Use a Graph profile.',
+    defaultOn: false,
+  },
+  {
+    id: SCOPE.onlineMeetingTranscriptReadAll,
+    short: 'OnlineMeetingTranscript.Read.All',
+    resource: 'graph',
+    label: 'Graph meeting transcripts (OnlineMeetingTranscript.Read.All)',
+    description: 'Read online meeting transcripts. Required by the Copilot Chat API beta preview.',
+    caution:
+      'Broad delegated Graph read access. The preview Chat API requires all seven listed Chat permissions; admin consent is normally required. Use a Graph profile.',
+    defaultOn: false,
+  },
+  {
+    id: SCOPE.chatRead,
+    short: 'Chat.Read',
+    resource: 'graph',
+    label: 'Graph chats (Chat.Read)',
+    description: 'Read the signed-in user’s chats. Required by the Copilot Chat API beta preview.',
+    caution:
+      'Broad delegated Graph read access. The preview Chat API requires all seven listed Chat permissions; admin consent is normally required. Use a Graph profile.',
+    defaultOn: false,
+  },
+  {
+    id: SCOPE.channelMessageReadAll,
+    short: 'ChannelMessage.Read.All',
+    resource: 'graph',
+    label: 'Graph channel messages (ChannelMessage.Read.All)',
+    description: 'Read all channel messages. Required by the Copilot Chat API beta preview.',
+    caution:
+      'Broad delegated Graph read access. The preview Chat API requires all seven listed Chat permissions; admin consent is normally required. Use a Graph profile.',
+    defaultOn: false,
+  },
 ];
 
 export function defaultScopes(): string[] {
@@ -176,6 +247,7 @@ export function requiredWorkIqScopes(scopes: readonly string[]): string[] {
 export interface ProfileCapabilities {
   graph: boolean;
   copilotRetrieval: boolean;
+  copilotChatApi: boolean;
   workIqRead: boolean;
   workIqAsk: boolean;
   workIqAct: boolean;
@@ -187,11 +259,13 @@ export function profileCapabilities(scopes: readonly string[]): ProfileCapabilit
   const workIqRead = available.has('WorkIQ.Read') || available.has('WorkIQ.Act');
   const workIqAsk = available.has('WorkIQAgent.Ask');
   const workIqAct = available.has('WorkIQ.Act');
+  const copilotChatApi = CHAT_API_SCOPES.every((scope) => available.has(shortScope(scope)));
   return {
     graph: available.has('User.Read'),
     copilotRetrieval:
       (available.has('Files.Read.All') && available.has('Sites.Read.All')) ||
       available.has('ExternalItem.Read.All'),
+    copilotChatApi,
     workIqRead,
     workIqAsk,
     workIqAct,
@@ -207,5 +281,6 @@ export function capabilityLabels(scopes: readonly string[]): string[] {
   if (caps.workIqAct) labels.push('Work IQ writes');
   if (caps.graph) labels.push('Graph profile');
   if (caps.copilotRetrieval) labels.push('Copilot Retrieval (Graph)');
+  if (caps.copilotChatApi) labels.push('Copilot Chat API (preview)');
   return labels;
 }

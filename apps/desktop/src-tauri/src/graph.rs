@@ -378,7 +378,7 @@ pub async fn run_copilot_retrieval_batch(
     .await
 }
 
-fn build_client() -> Result<reqwest::Client, ApiError> {
+pub(crate) fn build_client() -> Result<reqwest::Client, ApiError> {
     reqwest::Client::builder()
         .user_agent(format!("WorkIQStudio/{}", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(10))
@@ -388,7 +388,7 @@ fn build_client() -> Result<reqwest::Client, ApiError> {
         .map_err(|error| ApiError::new("http_client_error", format!("Could not initialize the Graph HTTP client: {error}")))
 }
 
-async fn bounded_bytes(
+pub(crate) async fn bounded_bytes(
     response: reqwest::Response,
     limit: usize,
     too_large_code: &'static str,
@@ -406,7 +406,7 @@ async fn bounded_bytes(
     Ok(buffer)
 }
 
-fn header_text(headers: &reqwest::header::HeaderMap, name: &str) -> Option<String> {
+pub(crate) fn header_text(headers: &reqwest::header::HeaderMap, name: &str) -> Option<String> {
     headers.get(name).and_then(|value| value.to_str().ok()).map(ToString::to_string)
 }
 
