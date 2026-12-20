@@ -136,6 +136,7 @@ export default function App() {
     () => typeof window !== 'undefined' && window.matchMedia(DARK_MEDIA).matches,
   );
   const [commandOpen, setCommandOpen] = useState(false);
+  const [routeAnnouncement, setRouteAnnouncement] = useState('');
   const { collapsed, toggle } = useSidebar();
   useCrashCapture();
 
@@ -158,6 +159,11 @@ export default function App() {
     document.documentElement.style.colorScheme = actualTheme;
     document.title = `${ROUTE_META[route.route].label} · Work IQ Studio`;
   }, [actualTheme, route.route]);
+
+  useEffect(() => {
+    // SPA navigation does not reload the document; announce the new page to assistive tech.
+    setRouteAnnouncement(`${ROUTE_META[route.route].label} page loaded`);
+  }, [route.route]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -192,6 +198,15 @@ export default function App() {
         data-theme={actualTheme}
         data-density={density}
       >
+        <div
+          className="visually-hidden"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          data-route-announcer
+        >
+          {routeAnnouncement}
+        </div>
         <button type="button" className="skip-link" onClick={skipToWorkspace}>
           Skip to workspace
         </button>

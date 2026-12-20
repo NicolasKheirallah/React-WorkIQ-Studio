@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Route-change screen-reader announcements — 2026-12-20
+- Added a visually-hidden polite live region in App that announces `<route label> page loaded` when the hash route changes (the SPA previously only updated `document.title`).
+- Extended `tests/e2e/accessibility-audit.spec.ts` to assert the live-region semantics and updated text after sidebar navigation from MCP Playground → Work IQ Explorer → Privacy & data.
+- Updated ACCESSIBILITY.md and UX_SPEC: automated announcement text is verified; actual VoiceOver/NVDA/JAWS behavior is still manual and unverified. Focus remains on the activating control unless the skip link is used.
+- Verification: typecheck, fast gate and accessibility-audit E2E.
+
 ### Live-verification runbook — 2026-12-20
 - Added [docs/LIVE_VERIFICATION.md](docs/LIVE_VERIFICATION.md): a manual 16-check runbook (LV-01…LV-16) covering PKCE sign-in, audience/scopes, refresh/sign-out, MCP tools/list and calls, ask/follow-up, schemas, Retrieval, Copilot Chat, Work IQ REST, A2A, Graph paging/delta/batch, compare, cancellation and post-run evidence — plus a redacted JSON evidence template.
 - The runbook explicitly says **not run**, no automated live harness exists, never record tokens or tenant content, and the only prior live probe was a 403 licence refusal. No live claim or capability status changed.

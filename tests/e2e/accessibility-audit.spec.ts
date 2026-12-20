@@ -31,3 +31,19 @@ test('the skip link is the first keyboard stop and moves focus to the workspace'
   await expect(page.locator('#main-content')).toBeFocused();
   await expect(page.locator('#main-content')).toHaveAttribute('tabindex', '-1');
 });
+
+test('route changes update a polite screen-reader announcement', async ({ page }) => {
+  await page.goto('/#/mcp');
+  const announcer = page.locator('[data-route-announcer]');
+  await expect(announcer).toHaveAttribute('aria-live', 'polite');
+  await expect(announcer).toHaveAttribute('aria-atomic', 'true');
+  await expect(announcer).toHaveText('MCP Playground page loaded');
+
+  await page.locator('.sidebar').getByRole('link', { name: 'Work IQ Explorer' }).click();
+  await expect(page.getByRole('heading', { name: 'Work IQ Explorer', level: 1 })).toBeVisible();
+  await expect(announcer).toHaveText('Work IQ Explorer page loaded');
+
+  await page.locator('.sidebar').getByRole('link', { name: 'Privacy & data' }).click();
+  await expect(page.getByRole('heading', { name: 'Privacy & local data', level: 1 })).toBeVisible();
+  await expect(announcer).toHaveText('Privacy & data page loaded');
+});
