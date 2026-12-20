@@ -24,7 +24,7 @@ reqwest = { version = "0.12.28", default-features = false, features = ["json", "
 base64 = "0.22"
 sha2 = "0.10"
 uuid = { version = "1", features = ["v4", "serde"] }
-getrandom = "0.3.4"
+getrandom = "0.4.4"
 url = "2.5"
 thiserror = "2.0"
 keyring = "4.2"
