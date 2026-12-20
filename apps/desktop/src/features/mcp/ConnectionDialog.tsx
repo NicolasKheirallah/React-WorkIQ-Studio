@@ -25,7 +25,7 @@ import { useDialogFocusReturn } from '@/components/useDialogFocusReturn';
 import { desktop, isTauriRuntime, toApiError } from '@/lib/ipc';
 import type { McpConnectResult } from '@/lib/ipc-types';
 import { DEMO_CONNECT_INFO, DEMO_TOOLS } from '@/lib/demo';
-import { ensureOidcScopes, requiredWorkIqScopes } from '@/lib/scopes';
+import { ensureOidcScopes, IQ_ENDPOINT_PRESETS, requiredWorkIqScopes } from '@/lib/scopes';
 import { splitArguments } from '@/lib/format';
 import {
   activeConnectionFromResult,
@@ -399,6 +399,19 @@ export function ConnectionDialog({
                 <label className="field-label" htmlFor="mcp-endpoint">
                   MCP endpoint URL
                 </label>
+                <div className="env-row" style={{ marginBottom: 6 }}>
+                  {IQ_ENDPOINT_PRESETS.map((preset) => (
+                    <Button
+                      key={preset.id}
+                      size="small"
+                      appearance={endpoint === preset.endpoint ? 'primary' : 'subtle'}
+                      onClick={() => setEndpoint(preset.endpoint)}
+                      title={preset.notes}
+                    >
+                      {preset.label}
+                    </Button>
+                  ))}
+                </div>
                 <Input
                   id="mcp-endpoint"
                   value={endpoint}

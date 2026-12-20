@@ -1,5 +1,48 @@
 export const WORKIQ_RESOURCE = 'api://workiq.svc.cloud.microsoft';
 export const GRAPH_RESOURCE = 'https://graph.microsoft.com';
+export const FABRICIQ_RESOURCE = 'https://api.fabric.microsoft.com';
+export const FOUNDRYIQ_RESOURCE = 'https://search.azure.com';
+
+export interface IqEndpointPreset {
+  id: string;
+  label: string;
+  endpoint: string;
+  resource: ScopeResource;
+  notes: string;
+}
+
+/** Built-in Microsoft IQ & enterprise MCP endpoint presets. */
+export const IQ_ENDPOINT_PRESETS: ReadonlyArray<IqEndpointPreset> = [
+  {
+    id: 'workiq-mcp',
+    label: 'Work IQ MCP',
+    endpoint: 'https://workiq.svc.cloud.microsoft/mcp',
+    resource: 'workiq',
+    notes:
+      'Microsoft 365 work data, Copilot ask/retrieve, and preview /sharepoint, /office, /engage paths.',
+  },
+  {
+    id: 'fabriciq-mcp',
+    label: 'Fabric IQ MCP',
+    endpoint: 'https://fabriciq.svc.cloud.microsoft/v1/mcp/fabriciq',
+    resource: 'fabriciq',
+    notes: 'Power BI semantic models, ontologies, and OneLake data via Fabric IQ MCP.',
+  },
+  {
+    id: 'fabriciq-privatelink',
+    label: 'Fabric IQ MCP (Private Link)',
+    endpoint: 'https://api.fabric.microsoft.com/v1/mcp/fabriciq',
+    resource: 'fabriciq',
+    notes: 'Private-link Fabric IQ MCP endpoint.',
+  },
+  {
+    id: 'foundryiq-mcp',
+    label: 'Foundry IQ / Azure AI Search',
+    endpoint: 'https://search.azure.com',
+    resource: 'foundryiq',
+    notes: 'Foundry IQ agentic retrieval knowledge bases built on Azure AI Search.',
+  },
+];
 
 export const SCOPE = {
   openid: 'openid',
@@ -9,14 +52,20 @@ export const SCOPE = {
   graphFilesRead: 'Files.Read.All',
   graphSitesRead: 'Sites.Read.All',
   graphExternalItemRead: 'ExternalItem.Read.All',
+  graphExternalConnectionRead: 'ExternalConnection.Read.All',
   mailRead: 'Mail.Read',
   peopleReadAll: 'People.Read.All',
   onlineMeetingTranscriptReadAll: 'OnlineMeetingTranscript.Read.All',
+  onlineMeetingAiInsightReadAll: 'OnlineMeetingAiInsight.Read.All',
   chatRead: 'Chat.Read',
   channelMessageReadAll: 'ChannelMessage.Read.All',
+  copilotPackagesReadAll: 'CopilotPackages.Read.All',
+  reportsReadAll: 'Reports.Read.All',
   workiqAsk: `${WORKIQ_RESOURCE}/WorkIQAgent.Ask`,
   workiqRead: `${WORKIQ_RESOURCE}/WorkIQ.Read`,
   workiqAct: `${WORKIQ_RESOURCE}/WorkIQ.Act`,
+  fabricDefault: `${FABRICIQ_RESOURCE}/.default`,
+  foundryDefault: `${FOUNDRYIQ_RESOURCE}/user_impersonation`,
 } as const;
 
 /**
@@ -41,12 +90,12 @@ export const OIDC_SCOPES = [SCOPE.openid, SCOPE.profile, SCOPE.offlineAccess] as
  * either the Work IQ resource or Microsoft Graph, never both. OIDC scopes are
  * resource-neutral and accompany whichever resource the profile uses.
  */
-export type ScopeResource = 'workiq' | 'graph' | 'other' | 'oidc';
+export type ScopeResource = 'workiq' | 'graph' | 'fabriciq' | 'foundryiq' | 'other' | 'oidc';
 
 export interface ScopeOption {
   id: string;
   short: string;
-  resource: 'graph' | 'workiq';
+  resource: 'graph' | 'workiq' | 'fabriciq' | 'foundryiq';
   label: string;
   description: string;
   caution?: string;
@@ -177,6 +226,57 @@ export const SCOPE_OPTIONS: ScopeOption[] = [
       'Broad delegated Graph read access. The preview Chat API requires all seven listed Chat permissions; admin consent is normally required. Use a Graph profile.',
     defaultOn: false,
   },
+  {
+    id: SCOPE.onlineMeetingAiInsightReadAll,
+    short: 'OnlineMeetingAiInsight.Read.All',
+    resource: 'graph',
+    label: 'Meeting AI Insights (OnlineMeetingAiInsight.Read.All)',
+    description: 'Read Copilot meeting notes, action items, and mentions via Graph v1.0.',
+    defaultOn: false,
+  },
+  {
+    id: SCOPE.graphExternalConnectionRead,
+    short: 'ExternalConnection.Read.All',
+    resource: 'graph',
+    label: 'Copilot Connectors (ExternalConnection.Read.All)',
+    description: 'Inspect Copilot Connector connections and queryable schema properties.',
+    defaultOn: false,
+  },
+  {
+    id: SCOPE.copilotPackagesReadAll,
+    short: 'CopilotPackages.Read.All',
+    resource: 'graph',
+    label: 'Agent 365 Catalog (CopilotPackages.Read.All)',
+    description: 'Read-only access to the tenant Agent 365 package catalog (admin role required).',
+    caution: 'Requires an administrator role and Agent 365 entitlement.',
+    defaultOn: false,
+  },
+  {
+    id: SCOPE.reportsReadAll,
+    short: 'Reports.Read.All',
+    resource: 'graph',
+    label: 'Copilot Usage Reports (Reports.Read.All)',
+    description: 'Read-only access to Microsoft 365 Copilot usage reports (admin role required).',
+    caution: 'Requires a reporting or administrator role.',
+    defaultOn: false,
+  },
+  {
+    id: SCOPE.fabricDefault,
+    short: 'Fabric.Default',
+    resource: 'fabriciq',
+    label: 'Fabric IQ MCP (api.fabric.microsoft.com/.default)',
+    description:
+      'Delegated access to Fabric IQ MCP (Power BI semantic models, ontologies, OneLake).',
+    defaultOn: false,
+  },
+  {
+    id: SCOPE.foundryDefault,
+    short: 'FoundryIQ.User',
+    resource: 'foundryiq',
+    label: 'Foundry IQ / Azure AI Search (user_impersonation)',
+    description: 'Delegated access to Foundry IQ agentic retrieval knowledge bases.',
+    defaultOn: false,
+  },
 ];
 
 export function defaultScopes(): string[] {
@@ -199,20 +299,28 @@ export function scopeResource(scope: string): ScopeResource {
   const value = scope.trim();
   if ((OIDC_SCOPES as readonly string[]).includes(value)) return 'oidc';
   if (value.startsWith(`${WORKIQ_RESOURCE}/`)) return 'workiq';
-  // Unqualified Graph permission names (User.Read, Files.Read.All, ...) do not contain
-  // slashes. A full custom API URI, a Graph URL or any other slash-form is not one of
-  // the two resources this alpha can safely request.
+  if (
+    value.startsWith(`${FABRICIQ_RESOURCE}/`) ||
+    value.startsWith('api://fabriciq.svc.cloud.microsoft/')
+  ) {
+    return 'fabriciq';
+  }
+  if (value.startsWith(`${FOUNDRYIQ_RESOURCE}/`)) return 'foundryiq';
   if (value.startsWith('https://') || value.startsWith('api://') || value.includes('/'))
     return 'other';
   return 'graph';
 }
 
 /** The single resource a profile targets, or null if no resource scope is selected / mixed. */
-export function activeResource(scopes: readonly string[]): 'workiq' | 'graph' | null {
+export function activeResource(
+  scopes: readonly string[],
+): 'workiq' | 'graph' | 'fabriciq' | 'foundryiq' | null {
   const resources = new Set(scopes.map(scopeResource).filter((resource) => resource !== 'oidc'));
   if (resources.size !== 1) return null;
   const [only] = resources;
-  return only === 'workiq' || only === 'graph' ? only : null;
+  return only === 'workiq' || only === 'graph' || only === 'fabriciq' || only === 'foundryiq'
+    ? only
+    : null;
 }
 
 /**

@@ -73,6 +73,8 @@ pub const READ_METHODS: &[&str] = &[
     "resources/read",
     "prompts/list",
     "prompts/get",
+    "completion/complete",
+    "subscriptions/listen",
     "tasks/get",
     "tasks/result",
 ];

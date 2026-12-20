@@ -92,7 +92,7 @@ describe('connection-profile scope selection', () => {
     ).toEqual(['WorkIQAgent.Ask', 'WorkIQ.Read']);
     // Every selectable option belongs to exactly one supported resource, and only WorkIQ.Read is on by default.
     expect(new Set(SCOPE_OPTIONS.map((option) => option.resource))).toEqual(
-      new Set(['workiq', 'graph']),
+      new Set(['workiq', 'graph', 'fabriciq', 'foundryiq']),
     );
     expect(SCOPE_OPTIONS.filter((option) => option.defaultOn).map((option) => option.id)).toEqual([
       SCOPE.workiqRead,

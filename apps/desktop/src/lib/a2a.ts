@@ -1,7 +1,8 @@
 /** Requests and events for A2A 1.0 and 0.3. */
 
 export type A2aVersion = '1.0' | '0.3';
-export type A2aAction = 'send' | 'stream' | 'get' | 'cancel';
+export type A2aAction =
+  'send' | 'stream' | 'get' | 'cancel' | 'subscribe' | 'list' | 'extendedCard';
 
 const METHODS: Record<A2aVersion, Record<A2aAction, string>> = {
   '1.0': {
@@ -9,12 +10,18 @@ const METHODS: Record<A2aVersion, Record<A2aAction, string>> = {
     stream: 'SendStreamingMessage',
     get: 'GetTask',
     cancel: 'CancelTask',
+    subscribe: 'SubscribeToTask',
+    list: 'ListTasks',
+    extendedCard: 'GetExtendedAgentCard',
   },
   '0.3': {
     send: 'message/send',
     stream: 'message/stream',
     get: 'tasks/get',
     cancel: 'tasks/cancel',
+    subscribe: 'tasks/resubscribe',
+    list: 'tasks/list',
+    extendedCard: 'agent/getAuthenticatedExtendedCard',
   },
 };
 
@@ -52,11 +59,39 @@ export function buildA2aCall(
     /** An answer to a pause request, sent instead of text (1.0 only). */
     data?: Record<string, unknown>;
     location?: A2aLocation;
+    historyLength?: number;
+    blocking?: boolean;
+    referenceTaskIds?: string[];
   },
 ): { method: string; params: Record<string, unknown> } {
   const method = METHODS[version][action];
-  if (action === 'get' || action === 'cancel') return { method, params: { id: input.taskId } };
+  if (action === 'get' || action === 'cancel' || action === 'subscribe') {
+    return {
+      method,
+      params: {
+        id: input.taskId,
+        ...(action === 'get' && input.historyLength !== undefined
+          ? { historyLength: input.historyLength }
+          : {}),
+      },
+    };
+  }
+  if (action === 'list') {
+    return {
+      method,
+      params: {
+        ...(input.contextId ? { contextId: input.contextId } : {}),
+        ...(input.historyLength !== undefined ? { historyLength: input.historyLength } : {}),
+      },
+    };
+  }
+  if (action === 'extendedCard') {
+    return { method, params: {} };
+  }
   const modern = version === '1.0';
+  const configuration: Record<string, unknown> = {};
+  if (input.historyLength !== undefined) configuration.historyLength = input.historyLength;
+  if (input.blocking !== undefined) configuration.blocking = input.blocking;
   return {
     method,
     params: {
@@ -74,7 +109,9 @@ export function buildA2aCall(
         ...(input.location ? { metadata: { Location: input.location } } : {}),
         ...(input.taskId ? { taskId: input.taskId } : {}),
         ...(input.contextId ? { contextId: input.contextId } : {}),
+        ...(input.referenceTaskIds?.length ? { referenceTaskIds: input.referenceTaskIds } : {}),
       },
+      ...(Object.keys(configuration).length > 0 ? { configuration } : {}),
     },
   };
 }
@@ -98,8 +135,14 @@ export type A2aInteraction =
   | { type: 'form'; sourceRequestId: string; actionId: string; fields: A2aField[] }
   | { type: 'text' };
 
+export type A2aRichPart =
+  | { kind: 'data'; mediaType?: string; data: unknown }
+  | { kind: 'url'; url: string; mediaType?: string; name?: string }
+  | { kind: 'file'; name?: string; mediaType?: string; bytes?: string; uri?: string };
+
 export interface A2aEvent {
   interactions?: A2aInteraction[];
+  parts?: A2aRichPart[];
   kind: 'task' | 'status' | 'artifact' | 'message' | 'error' | 'other';
   state: string;
   text: string;
@@ -114,6 +157,46 @@ const record = (value: unknown): Record<string, unknown> =>
 const str = (value: unknown) => (typeof value === 'string' ? value : '');
 const textOf = (parts: unknown) =>
   Array.isArray(parts) ? parts.map((part) => str(record(part).text)).join('') : '';
+
+function richPartsOf(parts: unknown): A2aRichPart[] {
+  if (!Array.isArray(parts)) return [];
+  const out: A2aRichPart[] = [];
+  for (const raw of parts) {
+    const part = record(raw);
+    const mediaType = str(part.mediaType) || str(part.mimeType) || undefined;
+    if (part.data !== undefined && mediaType !== INTERACTION_TYPE) {
+      out.push({ kind: 'data', ...(mediaType ? { mediaType } : {}), data: part.data });
+    } else if (str(part.url)) {
+      out.push({
+        kind: 'url',
+        url: str(part.url),
+        ...(mediaType ? { mediaType } : {}),
+        ...(str(part.filename) || str(part.name)
+          ? { name: str(part.filename) || str(part.name) }
+          : {}),
+      });
+    } else if (part.file && typeof part.file === 'object') {
+      const f = record(part.file);
+      out.push({
+        kind: 'file',
+        ...(str(f.name) ? { name: str(f.name) } : {}),
+        ...(str(f.mimeType) || str(f.mediaType)
+          ? { mediaType: str(f.mimeType) || str(f.mediaType) }
+          : {}),
+        ...(str(f.bytes) ? { bytes: str(f.bytes) } : {}),
+        ...(str(f.uri) ? { uri: str(f.uri) } : {}),
+      });
+    } else if (str(part.raw)) {
+      out.push({
+        kind: 'file',
+        ...(str(part.filename) ? { name: str(part.filename) } : {}),
+        ...(mediaType ? { mediaType } : {}),
+        bytes: str(part.raw),
+      });
+    }
+  }
+  return out;
+}
 
 /** `TASK_STATE_INPUT_REQUIRED` and `input-required` are the same state. */
 const stateOf = (status: unknown) =>
@@ -252,22 +335,47 @@ export function readA2aEvent(message: unknown): A2aEvent {
   const asking = interactions.length ? { interactions } : {};
   const artifacts = Array.isArray(result.artifacts) ? result.artifacts : [result.artifact];
   const artifactText = artifacts.map((entry) => textOf(record(entry).parts)).join('');
+  const artifactRichParts = artifacts.flatMap((entry) => richPartsOf(record(entry).parts));
+  const statusRichParts = richPartsOf(statusParts);
+  const messageRichParts = richPartsOf(result.parts);
 
   switch (kind) {
-    case 'task':
+    case 'task': {
+      const parts = [...artifactRichParts, ...statusRichParts];
       return {
         ...ids,
         kind: 'task',
         state: stateOf(result.status),
         text: artifactText || statusText,
+        ...(parts.length ? { parts } : {}),
         ...asking,
       };
+    }
     case 'status-update':
-      return { ...ids, kind: 'status', state: stateOf(result.status), text: statusText, ...asking };
+      return {
+        ...ids,
+        kind: 'status',
+        state: stateOf(result.status),
+        text: statusText,
+        ...(statusRichParts.length ? { parts: statusRichParts } : {}),
+        ...asking,
+      };
     case 'artifact-update':
-      return { ...ids, kind: 'artifact', state: '', text: artifactText };
+      return {
+        ...ids,
+        kind: 'artifact',
+        state: '',
+        text: artifactText,
+        ...(artifactRichParts.length ? { parts: artifactRichParts } : {}),
+      };
     case 'message':
-      return { ...ids, kind: 'message', state: '', text: textOf(result.parts) };
+      return {
+        ...ids,
+        kind: 'message',
+        state: '',
+        text: textOf(result.parts),
+        ...(messageRichParts.length ? { parts: messageRichParts } : {}),
+      };
     default:
       return { ...ids, kind: 'other', state: '', text: '' };
   }

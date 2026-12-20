@@ -53,6 +53,38 @@ export const toolsChanged = (frames: readonly WireFrame[]) =>
       record(frame.message).method === 'notifications/tools/list_changed',
   );
 
+export interface McpResourceTemplate {
+  uriTemplate: string;
+  name: string;
+  description: string;
+}
+
+export const readResourceTemplates = (result: unknown): McpResourceTemplate[] =>
+  list(record(result).resourceTemplates).map((entry) => ({
+    uriTemplate: text(entry.uriTemplate),
+    name: text(entry.name) || text(entry.uriTemplate),
+    description: text(entry.description),
+  }));
+
+export const readCompletions = (result: unknown): string[] => {
+  const completion = record(record(result).completion);
+  return Array.isArray(completion.values)
+    ? completion.values.filter((v): v is string => typeof v === 'string')
+    : [];
+};
+
+export interface CacheHints {
+  ttlMs?: number;
+  cacheScope?: string;
+}
+
+export const readCacheHints = (result: unknown): CacheHints | null => {
+  const meta = record(record(result)._meta);
+  const ttlMs = typeof meta.ttlMs === 'number' ? meta.ttlMs : undefined;
+  const cacheScope = text(meta.cacheScope) || undefined;
+  return ttlMs !== undefined || cacheScope ? { ttlMs, cacheScope } : null;
+};
+
 export interface ElicitationField {
   name: string;
   type: 'string' | 'number' | 'integer' | 'boolean';
@@ -60,28 +92,47 @@ export interface ElicitationField {
   required: boolean;
   description: string;
 }
+export interface ElicitationQuestion {
+  key: string;
+  mode: 'form' | 'url';
+  message: string;
+  url?: string;
+  fields: ElicitationField[];
+}
 export interface Elicitation {
   requestState?: unknown;
   taskId?: string;
-  questions: Array<{ key: string; message: string; fields: ElicitationField[] }>;
+  questions: ElicitationQuestion[];
 }
 
-/** Null when the server asks for something other than a form, which is not answered. */
+/** Parse form-mode and URL-mode MCP `elicitation/create` requests. */
 export function parseElicitation(result: unknown): Elicitation | null {
   const root = record(result);
   const requests = Object.entries(record(root.inputRequests));
   if (requests.length === 0) return null;
-  const questions = [];
+  const questions: ElicitationQuestion[] = [];
   for (const [key, value] of requests) {
     const request = record(value);
     if (request.method !== 'elicitation/create') return null;
     const params = record(request.params);
-    // Only form questions are declared; a server asking for another mode is not answered.
+    if (params.mode === 'url') {
+      const url = text(params.url);
+      if (!url) return null;
+      questions.push({
+        key,
+        mode: 'url',
+        message: text(params.message) || 'Complete the external workflow in your browser.',
+        url,
+        fields: [],
+      });
+      continue;
+    }
     if (params.mode !== undefined && params.mode !== 'form') return null;
     const schema = record(params.requestedSchema);
     const required = Array.isArray(schema.required) ? schema.required : [];
     questions.push({
       key,
+      mode: 'form',
       message: text(params.message),
       fields: Object.entries(record(schema.properties)).map(([name, property]) => {
         const shape = record(property);

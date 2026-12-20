@@ -14,6 +14,8 @@ export interface ChatDraft {
   timeZone: string;
   fileUrisText: string;
   webEnabled: boolean;
+  /** Optional additionalContext lines (`text` or `text | description`). */
+  additionalContextText?: string;
 }
 
 export const DEFAULT_CHAT_DRAFT: ChatDraft = {
@@ -21,6 +23,7 @@ export const DEFAULT_CHAT_DRAFT: ChatDraft = {
   timeZone: '',
   fileUrisText: '',
   webEnabled: true,
+  additionalContextText: '',
 };
 
 export interface CopilotChatCreateRequest {
@@ -34,6 +37,7 @@ export interface CopilotChatTurnRequest {
   timeZone: string;
   fileUris: string[];
   webEnabled: boolean;
+  additionalContext?: string[];
 }
 
 export interface CopilotChatResult {
@@ -138,12 +142,26 @@ export function chatDraftProblem(draft: ChatDraft): string | null {
   return null;
 }
 
+export function parseChatAdditionalContext(text: string | undefined): string[] {
+  if (!text) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    out.push(trimmed);
+  }
+  return out;
+}
+
 /**
  * Build the Chat API continuation request body. Web grounding defaults on; the UI sends
  * isWebEnabled explicitly so the per-turn choice is visible in request previews and traces.
  */
 export function buildChatTurnBody(draft: ChatDraft): Record<string, unknown> {
   const files = parseFileUris(draft.fileUrisText).map((uri) => ({ uri }));
+  const context = parseChatAdditionalContext(draft.additionalContextText);
   return {
     message: { text: draft.message.trim() },
     locationHint: { timeZone: draft.timeZone.trim() },
@@ -151,7 +169,35 @@ export function buildChatTurnBody(draft: ChatDraft): Record<string, unknown> {
       ...(files.length > 0 ? { files } : {}),
       webContext: { isWebEnabled: draft.webEnabled },
     },
+    ...(context.length > 0 ? { additionalContext: context.map((text) => ({ text })) } : {}),
   };
+}
+
+export interface InlineEntityToken {
+  kind: 'text' | 'Person' | 'File' | 'Event';
+  value: string;
+}
+
+/** Split documented inline `<Person>`, `<File>`, and `<Event>` tags into safe display tokens. */
+export function parseInlineEntityTags(text: string): InlineEntityToken[] {
+  const tokens: InlineEntityToken[] = [];
+  const pattern = /<(Person|File|Event)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi;
+  let lastIndex = 0;
+  for (const match of text.matchAll(pattern)) {
+    const index = match.index ?? 0;
+    if (index > lastIndex) {
+      tokens.push({ kind: 'text', value: text.slice(lastIndex, index) });
+    }
+    const rawKind = match[1]?.toLowerCase();
+    const kind: InlineEntityToken['kind'] =
+      rawKind === 'person' ? 'Person' : rawKind === 'file' ? 'File' : 'Event';
+    tokens.push({ kind, value: (match[2] ?? '').trim() });
+    lastIndex = index + match[0].length;
+  }
+  if (lastIndex < text.length) {
+    tokens.push({ kind: 'text', value: text.slice(lastIndex) });
+  }
+  return tokens;
 }
 
 export interface ChatAttribution {
@@ -171,6 +217,7 @@ export interface ChatMessage {
   text: string;
   createdDateTime?: string;
   adaptiveCardsCount: number;
+  adaptiveCards?: Record<string, unknown>[];
   attributions: ChatAttribution[];
   sensitivityLabel?: string;
 }
@@ -237,6 +284,9 @@ function parseChatMessage(value: unknown): ChatMessage | null {
       ? { createdDateTime: optionalString(value.createdDateTime) }
       : {}),
     adaptiveCardsCount: Array.isArray(value.adaptiveCards) ? value.adaptiveCards.length : 0,
+    ...(Array.isArray(value.adaptiveCards) && value.adaptiveCards.length > 0
+      ? { adaptiveCards: value.adaptiveCards.filter(isRecord) }
+      : {}),
     attributions: Array.isArray(value.attributions)
       ? value.attributions
           .map(parseAttribution)

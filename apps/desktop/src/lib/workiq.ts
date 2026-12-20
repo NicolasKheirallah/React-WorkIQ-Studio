@@ -36,6 +36,16 @@ export interface RetrieveDraft {
   strategy: RetrievalStrategy;
   capabilities: WorkIqCapability[];
   agentId: string;
+  /** Optional SharePoint/OneDrive canonical URLs (one per line) for OneDriveAndSharePoint scoping. */
+  itemsByUrlText?: string;
+  /** Optional SharePoint site/web/list/item IDs (one per line: siteId,webId,listId,itemId). */
+  itemsBySharepointIdsText?: string;
+  /** Optional shared mailbox address for Email scoping. */
+  sharedMailbox?: string;
+  /** Optional Copilot Connector connection IDs (comma/newline separated) for GraphConnectors scoping. */
+  connectionIdsText?: string;
+  /** Optional additional search terms for GraphConnectors scoping. */
+  additionalSearchTerms?: string;
 }
 
 export const DEFAULT_RETRIEVE_DRAFT: RetrieveDraft = {
@@ -43,6 +53,11 @@ export const DEFAULT_RETRIEVE_DRAFT: RetrieveDraft = {
   strategy: 'grounding',
   capabilities: [],
   agentId: '',
+  itemsByUrlText: '',
+  itemsBySharepointIdsText: '',
+  sharedMailbox: '',
+  connectionIdsText: '',
+  additionalSearchTerms: '',
 };
 
 export interface RetrievalPreset {
@@ -125,6 +140,48 @@ export function toggleRetrievalCapability(
   return { ...draft, capabilities };
 }
 
+function parseNonEmptyLines(text: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    out.push(trimmed);
+  }
+  return out;
+}
+
+function parseCommaOrLines(text: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of text.split(/[,\r\n]/)) {
+    const trimmed = part.trim();
+    if (!trimmed || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    out.push(trimmed);
+  }
+  return out;
+}
+
+function validateHttpsUrls(urls: readonly string[], label: string): string | null {
+  if (urls.length > 20) return `At most 20 ${label} URLs can be supplied in one request.`;
+  for (const [index, uri] of urls.entries()) {
+    try {
+      const parsed = new URL(uri);
+      if (parsed.protocol !== 'https:' || !parsed.hostname) {
+        return `${label} ${index + 1} must be an https URL.`;
+      }
+      if (parsed.username || parsed.password) {
+        return `${label} ${index + 1} must not contain credentials.`;
+      }
+    } catch {
+      return `${label} ${index + 1} is not a valid URL.`;
+    }
+  }
+  return null;
+}
+
 export function retrievalDraftProblem(draft: RetrieveDraft): string | null {
   const query = draft.query.trim();
   if (!query) return 'Enter a natural-language query before running retrieve.';
@@ -137,16 +194,53 @@ export function retrievalDraftProblem(draft: RetrieveDraft): string | null {
   if (draft.agentId.trim() && draft.capabilities.length > 0) {
     return 'Do not combine a non-default agentId with a non-empty capabilities array.';
   }
+  const urlProblem = validateHttpsUrls(
+    parseNonEmptyLines(draft.itemsByUrlText ?? ''),
+    'Scoped item URL',
+  );
+  if (urlProblem) return urlProblem;
   return null;
 }
 
 export function buildRetrieveArguments(draft: RetrieveDraft): Record<string, unknown> {
+  const itemsByUrl = parseNonEmptyLines(draft.itemsByUrlText ?? '');
+  const sharepointIds = parseNonEmptyLines(draft.itemsBySharepointIdsText ?? '');
+  const sharedMailbox = (draft.sharedMailbox ?? '').trim();
+  const connectionIds = parseCommaOrLines(draft.connectionIdsText ?? '');
+  const extraTerms = (draft.additionalSearchTerms ?? '').trim();
+
+  const capabilities = draft.capabilities.map((name) => {
+    const entry: Record<string, unknown> = { name };
+    if (name === 'OneDriveAndSharePoint') {
+      if (itemsByUrl.length > 0) entry.items_by_url = itemsByUrl.map((url) => ({ url }));
+      if (sharepointIds.length > 0) {
+        entry.items_by_sharepoint_ids = sharepointIds.map((line) => {
+          const [site_id, web_id, list_id, unique_id] = line.split(',').map((s) => s.trim());
+          return {
+            ...(site_id ? { site_id } : {}),
+            ...(web_id ? { web_id } : {}),
+            ...(list_id ? { list_id } : {}),
+            ...(unique_id ? { unique_id } : {}),
+          };
+        });
+      }
+    }
+    if (name === 'Email' && sharedMailbox) {
+      entry.shared_mailbox = sharedMailbox;
+    }
+    if (name === 'GraphConnectors') {
+      if (connectionIds.length > 0) {
+        entry.connections = connectionIds.map((connection_id) => ({ connection_id }));
+      }
+      if (extraTerms) entry.additional_search_terms = extraTerms;
+    }
+    return entry;
+  });
+
   return {
     query: draft.query.trim(),
     strategy: draft.strategy,
-    ...(draft.capabilities.length > 0
-      ? { capabilities: draft.capabilities.map((name) => ({ name })) }
-      : {}),
+    ...(capabilities.length > 0 ? { capabilities } : {}),
     ...(draft.agentId.trim() ? { agentId: draft.agentId.trim() } : {}),
   };
 }
@@ -154,11 +248,15 @@ export function buildRetrieveArguments(draft: RetrieveDraft): Record<string, unk
 export interface AskDraft {
   question: string;
   timeZone: string;
+  agentId?: string;
+  fileUrlsText?: string;
 }
 
 export const DEFAULT_ASK_DRAFT: AskDraft = {
   question: 'What should I prioritize for the Contoso launch this week?',
   timeZone: '',
+  agentId: '',
+  fileUrlsText: '',
 };
 
 export function askDraftProblem(draft: AskDraft): string | null {
@@ -171,6 +269,8 @@ export function askDraftProblem(draft: AskDraft): string | null {
       return `“${timeZone}” is not a recognised IANA time zone. Example: Europe/Stockholm.`;
     }
   }
+  const urlProblem = validateHttpsUrls(parseNonEmptyLines(draft.fileUrlsText ?? ''), 'File URL');
+  if (urlProblem) return urlProblem;
   return null;
 }
 
@@ -178,12 +278,147 @@ export function buildAskArguments(
   draft: AskDraft,
   conversationId?: string,
 ): Record<string, unknown> {
+  const fileUrls = parseNonEmptyLines(draft.fileUrlsText ?? '');
   return {
     question: draft.question.trim(),
+    ...(draft.agentId?.trim() ? { agentId: draft.agentId.trim() } : {}),
+    ...(fileUrls.length > 0 ? { fileUrls } : {}),
     ...(draft.timeZone.trim() ? { timeZone: draft.timeZone.trim() } : {}),
     ...(conversationId ? { conversationId } : {}),
   };
 }
+
+export interface WorkIqAgentInfo {
+  agentId: string;
+  name: string;
+  provider?: string;
+}
+
+/** Parse the JSON array returned by the Work IQ `list_agents` MCP tool. */
+export function extractAgentList(result: unknown): WorkIqAgentInfo[] {
+  const text = contentText(result).trim();
+  if (!text) return [];
+  try {
+    const parsed: unknown = JSON.parse(text);
+    const list = Array.isArray(parsed)
+      ? parsed
+      : parsed &&
+          typeof parsed === 'object' &&
+          Array.isArray((parsed as { agents?: unknown }).agents)
+        ? (parsed as { agents: unknown[] }).agents
+        : [];
+    const agents: WorkIqAgentInfo[] = [];
+    for (const item of list) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      const rec = item as Record<string, unknown>;
+      const agentId = typeof rec.agentId === 'string' ? rec.agentId.trim() : '';
+      const name = typeof rec.name === 'string' ? rec.name.trim() : agentId;
+      if (!agentId) continue;
+      const provider = typeof rec.provider === 'string' ? rec.provider.trim() : undefined;
+      agents.push({ agentId, name, ...(provider ? { provider } : {}) });
+    }
+    return agents;
+  } catch {
+    return [];
+  }
+}
+
+export interface WorkIqPathPreset {
+  id: string;
+  label: string;
+  filter: string;
+  prefix: string;
+  preview: boolean;
+  hint: string;
+}
+
+/** Workload path presets including Work IQ preview resource paths (/sharepoint, /office, /engage, Pages). */
+export const WORKIQ_PATH_PRESETS: ReadonlyArray<WorkIqPathPreset> = [
+  {
+    id: 'mail-events',
+    label: 'Mail & Calendar (/me/)',
+    filter: 'messages',
+    prefix: '/me/',
+    preview: false,
+    hint: 'Core Graph v1.0 mailbox and calendar paths under /me/ (default $top 25, max 100; $skip blocked).',
+  },
+  {
+    id: 'sharepoint',
+    label: 'SharePoint & Document Understanding (/sharepoint/)',
+    filter: 'sharepoint',
+    prefix: '/sharepoint/',
+    preview: true,
+    hint: 'Preview: 60+ native SharePoint operations (lists, libraries, versions, approvals, document outlines & page renders). Requires WorkIQ.Read or WorkIQ.Act.',
+  },
+  {
+    id: 'office',
+    label: 'Office Documents (/office/)',
+    filter: 'office',
+    prefix: '/office/',
+    preview: true,
+    hint: 'Preview: Word, Excel, and PowerPoint structural content and metadata paths.',
+  },
+  {
+    id: 'pages',
+    label: 'Pages & Loop (/pages/)',
+    filter: 'pages',
+    prefix: '/pages/',
+    preview: true,
+    hint: 'Preview: SharePoint Pages and collaborative Loop/Fluid canvas sections.',
+  },
+  {
+    id: 'engage',
+    label: 'Viva Engage (/engage/)',
+    filter: 'engage',
+    prefix: '/engage/',
+    preview: true,
+    hint: 'Preview: Search Viva Engage communities, threads, and posts accessible to the signed-in user.',
+  },
+];
+
+export interface TranscriptSegment {
+  id: string;
+  speaker: string;
+  text: string;
+  language: string;
+  timestamp: string;
+  synthetic?: boolean;
+}
+
+export const SYNTHETIC_TRANSCRIPT_SEGMENTS: ReadonlyArray<TranscriptSegment> = [
+  {
+    id: 'seg-1',
+    speaker: 'Alex Rivera (Synthetic)',
+    text: 'Welcome everyone — let us review the Contoso launch milestones before sign-off.',
+    language: 'en-US',
+    timestamp: '2026-12-20T09:00:04Z',
+    synthetic: true,
+  },
+  {
+    id: 'seg-2',
+    speaker: 'Priya Nair (Synthetic)',
+    text: 'Security sign-off is complete. Action item: publish the Work IQ MCP tenant policy checklist by Thursday.',
+    language: 'en-US',
+    timestamp: '2026-12-20T09:00:18Z',
+    synthetic: true,
+  },
+  {
+    id: 'seg-3',
+    speaker: 'Samir Patel (Synthetic)',
+    text: 'Confirmed — I will share the updated SharePoint Embedded container IDs in the project channel right after this call.',
+    language: 'en-US',
+    timestamp: '2026-12-20T09:00:32Z',
+    synthetic: true,
+  },
+];
+
+export const WORKIQ_LIMIT_HINTS: ReadonlyArray<string> = [
+  'Default $top is 25 (max 100); Teams chat messages are capped at 10 per request.',
+  '$skip and $skiptoken are blocked on Work IQ entity fetch paths.',
+  'Default allowed prefixes are /me/, /users/, /sites/; /authentication/ and /servicePrincipals/ are blocked by default.',
+  'fetch supports an optional query parameter for untrusted-content sanitization.',
+  'Mutations (create_entity, update_entity, delete_entity, do_action) are blocked by default in tenant policy; policy changes take up to 24 hours.',
+];
 
 export interface AskResultView {
   response: string;

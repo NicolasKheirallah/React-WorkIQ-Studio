@@ -185,6 +185,62 @@ export function missingSummary(
   return 'Select at least one Work IQ or Microsoft Graph scope on this profile to evaluate it.';
 }
 
+export interface LiveTokenDiff {
+  status: 'verified' | 'missing-in-token' | 'audience-mismatch';
+  detail: string;
+}
+
+/** Compare decoded live JWT `scp` and `aud` claims against each capability rule. */
+export function diffTokenClaimsAgainstRules(
+  claims: Record<string, unknown>,
+  evaluations: readonly AccessEvaluation[],
+): Record<string, LiveTokenDiff> {
+  const audRaw = claims.aud;
+  const aud = typeof audRaw === 'string' ? audRaw.toLowerCase() : '';
+  const scpRaw = claims.scp;
+  const tokenScopes = new Set(
+    (typeof scpRaw === 'string'
+      ? scpRaw.split(/\s+/)
+      : Array.isArray(scpRaw)
+        ? scpRaw.map(String)
+        : []
+    )
+      .map((s) => shortScope(s).toLowerCase())
+      .filter(Boolean),
+  );
+
+  const out: Record<string, LiveTokenDiff> = {};
+  for (const { rule } of evaluations) {
+    const expectedAud =
+      rule.resource === 'workiq' ? 'workiq.svc.cloud.microsoft' : 'graph.microsoft.com';
+    if (aud && !aud.includes(expectedAud)) {
+      out[rule.id] = {
+        status: 'audience-mismatch',
+        detail: `Live token aud (${audRaw}) does not match ${expectedAud}.`,
+      };
+      continue;
+    }
+    const matched = rule.requirement.find((option) =>
+      option.every((scope) => tokenScopes.has(shortScope(scope).toLowerCase())),
+    );
+    if (matched) {
+      out[rule.id] = {
+        status: 'verified',
+        detail: `Live JWT scp includes ${matched.join(' + ')}.`,
+      };
+    } else {
+      const missing = rule.requirement[0]?.filter(
+        (scope) => !tokenScopes.has(shortScope(scope).toLowerCase()),
+      );
+      out[rule.id] = {
+        status: 'missing-in-token',
+        detail: `Live JWT scp is missing ${missing?.join(', ') || 'required scopes'}.`,
+      };
+    }
+  }
+  return out;
+}
+
 export interface AccessReportRule {
   id: string;
   name: string;
@@ -206,7 +262,7 @@ export interface AccessReport {
     clientId: string;
     scopes: string[];
   };
-  activeResource: 'workiq' | 'graph' | null;
+  activeResource: 'workiq' | 'graph' | 'fabriciq' | 'foundryiq' | null;
   counts: { ready: number; missing: number; other: number };
   rules: AccessReportRule[];
   caveat: string;

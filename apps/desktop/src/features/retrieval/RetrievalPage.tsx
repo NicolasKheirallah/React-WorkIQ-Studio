@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { Button, Checkbox, Input, Textarea, ToggleButton } from '@fluentui/react-components';
+import {
+  Button,
+  Checkbox,
+  Input,
+  Select,
+  Textarea,
+  ToggleButton,
+  Tooltip,
+} from '@fluentui/react-components';
 import {
   Add16Regular,
   ArrowClockwise20Regular,
@@ -19,6 +27,7 @@ import { useAppStore, type ConnectionProfile } from '@/app/store';
 import { useLibraryStore } from '@/app/library-store';
 import { navigate } from '@/app/routes';
 import { JsonView } from '@/components/JsonView';
+import { ModeSegmentedControl } from '@/components/ModeSegmentedControl';
 import { copyText, downloadText } from '@/lib/download';
 import { desktop, isTauriRuntime, openExternalUrl, toApiError } from '@/lib/ipc';
 import type {
@@ -64,6 +73,8 @@ import { ErrorExplanations } from '@/components/ErrorExplanations';
 import { SavedCalls } from '@/components/SavedCalls';
 import { HitSummary } from './HitSummary';
 import { EvaluationPanel } from './EvaluationPanel';
+import { CopilotSearchSection } from './CopilotSearchSection';
+import { RetrievalBatchMatrix } from './RetrievalBatchMatrix';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -695,11 +706,11 @@ export function RetrievalPage() {
   };
 
   const chooseDataSource = (next: RetrievalDataSource) => {
-    // Connector connection IDs are only meaningful for externalItem; clearing them on a
-    // switch avoids a surprising validation error from stale hidden input.
+    // Connector connection IDs and containerTypeId are specific to their data sources.
     updateDraft({
       dataSource: next,
       ...(next === 'externalItem' ? {} : { connectionIds: '' }),
+      ...(next === 'sharePointEmbedded' ? {} : { containerTypeId: '' }),
     });
   };
 
@@ -707,6 +718,7 @@ export function RetrievalPage() {
     updateDraftB({
       dataSource: next,
       ...(next === 'externalItem' ? {} : { connectionIds: '' }),
+      ...(next === 'sharePointEmbedded' ? {} : { containerTypeId: '' }),
     });
   };
 
@@ -1050,8 +1062,7 @@ export function RetrievalPage() {
             <ChevronDown16Regular className="retrieval-limits__chevron" aria-hidden="true" />
           </summary>
           <div className="retrieval-limits__body">
-            The browser preview runs only the clearly labelled synthetic demo. The desktop path
-            sends{' '}
+            The browser preview runs only the clearly labeled synthetic demo. The desktop path sends{' '}
             <code>
               POST https://graph.microsoft.com/
               <wbr />
@@ -1086,28 +1097,14 @@ export function RetrievalPage() {
               </Button>
             </div>
 
-            <div className="retrieval-mode" role="group" aria-label="Run mode">
-              <ToggleButton
-                appearance="subtle"
-                checked={mode === 'demo'}
-                onClick={() => chooseMode('demo')}
-              >
-                Synthetic demo
-              </ToggleButton>
-              <ToggleButton
-                appearance="subtle"
-                checked={mode === 'live'}
-                disabled={!isDesktop}
-                title={
-                  isDesktop
-                    ? 'Send a real Microsoft Graph request from the desktop backend'
-                    : 'Live Graph calls run only in the desktop app. The browser preview is offline.'
-                }
-                onClick={() => chooseMode('live')}
-              >
-                Live Graph (desktop)
-              </ToggleButton>
-            </div>
+            <ModeSegmentedControl
+              mode={mode}
+              onChange={chooseMode}
+              desktopAvailable={isDesktop}
+              liveLabel="Live Graph (desktop)"
+              liveDisabledReason="Live Graph calls run only in the desktop app. The browser preview is offline."
+              ariaLabel="Run mode"
+            />
             <p className="field-help retrieval-mode-help">
               {mode === 'demo'
                 ? 'Offline fixture data generated in the browser. Every source, name and score is synthetic; no network request is made.'
@@ -1115,28 +1112,44 @@ export function RetrievalPage() {
             </p>
 
             <div className="retrieval-version-row">
-              <div className="retrieval-mode" role="group" aria-label="Graph API version">
+              <div className="segmented-control" role="group" aria-label="Graph API version">
                 <ToggleButton
-                  appearance="subtle"
+                  size="small"
+                  appearance={version === 'v1.0' ? 'primary' : 'subtle'}
                   checked={version === 'v1.0'}
                   onClick={() => setVersion('v1.0')}
                 >
                   Graph v1.0
                 </ToggleButton>
                 <ToggleButton
-                  appearance="subtle"
+                  size="small"
+                  appearance={version === 'beta' ? 'primary' : 'subtle'}
                   checked={version === 'beta'}
                   onClick={() => setVersion('beta')}
                 >
                   Graph beta (preview)
                 </ToggleButton>
               </div>
-              <Checkbox
-                checked={version === 'beta' && includeThumbnails}
-                disabled={version !== 'beta'}
-                onChange={(_, data) => setIncludeThumbnails(Boolean(data.checked))}
-                label="Include thumbnails and page numbers (beta preview only)"
-              />
+              {version === 'beta' ? (
+                <Checkbox
+                  checked={includeThumbnails}
+                  onChange={(_, data) => setIncludeThumbnails(Boolean(data.checked))}
+                  label="Include thumbnails and page numbers (beta preview only)"
+                />
+              ) : (
+                <Tooltip
+                  content="Switch to Graph beta (preview) to request thumbnails and page numbers."
+                  relationship="description"
+                >
+                  <span>
+                    <Checkbox
+                      checked={false}
+                      disabled
+                      label="Include thumbnails and page numbers (beta preview only)"
+                    />
+                  </span>
+                </Tooltip>
+              )}
             </div>
             {version === 'beta' ? (
               <p className="field-help retrieval-mode-help">
@@ -1160,12 +1173,11 @@ export function RetrievalPage() {
                   Microsoft Graph profile
                 </label>
                 {graphProfiles.length > 0 ? (
-                  <select
+                  <Select
                     id="retrieval-profile"
-                    className="native-select"
                     value={selectedProfile?.id ?? ''}
-                    onChange={(event) => {
-                      setChosenProfileId(event.target.value);
+                    onChange={(_, data) => {
+                      setChosenProfileId(data.value);
                       setError(null);
                     }}
                   >
@@ -1174,7 +1186,7 @@ export function RetrievalPage() {
                         {profile.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 ) : (
                   <p className="inline-error" role="status">
                     No ready Graph profile exists. A Graph profile needs a valid tenant, application
@@ -1237,18 +1249,17 @@ export function RetrievalPage() {
                 <label className="field-label" htmlFor="retrieval-data-source">
                   Data source
                 </label>
-                <select
+                <Select
                   id="retrieval-data-source"
-                  className="native-select"
                   value={draft.dataSource}
-                  onChange={(event) => chooseDataSource(event.target.value as RetrievalDataSource)}
+                  onChange={(_, data) => chooseDataSource(data.value as RetrievalDataSource)}
                 >
                   {RETRIEVAL_DATA_SOURCES.map((source) => (
                     <option key={source.id} value={source.id}>
                       {source.label}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <p className="field-help">
                   {RETRIEVAL_DATA_SOURCES.find((source) => source.id === draft.dataSource)?.hint}{' '}
                   One source per request; results from different sources cannot be interleaved.{' '}
@@ -1343,6 +1354,25 @@ export function RetrievalPage() {
                   Comma- or newline-separated. Blank sends no <code>dataSourceConfiguration</code>,
                   so Graph may search all connectors your app can access. At most 50 IDs here. The
                   entries shown in this field are examples only.
+                </p>
+              </div>
+            ) : null}
+
+            {draft.dataSource === 'sharePointEmbedded' ? (
+              <div className="form-field retrieval-field">
+                <label className="field-label" htmlFor="retrieval-container-type-id">
+                  SharePoint Embedded containerTypeId{' '}
+                  <span className="retrieval-optional">required</span>
+                </label>
+                <Input
+                  id="retrieval-container-type-id"
+                  value={draft.containerTypeId ?? ''}
+                  onChange={(_, data) => updateDraft({ containerTypeId: data.value })}
+                  placeholder="00000000-0000-0000-0000-000000000000"
+                  spellCheck={false}
+                />
+                <p className="field-help">
+                  Sent as <code>dataSourceConfiguration.sharePointEmbedded.containerTypeId</code>.
                 </p>
               </div>
             ) : null}
@@ -1684,6 +1714,15 @@ export function RetrievalPage() {
               updateDraft({ ...DEFAULT_RETRIEVAL_DRAFT, ...Object.fromEntries(known) });
             }}
           />
+
+          <RetrievalBatchMatrix
+            mode={mode}
+            profile={selectedProfile}
+            apiVersion={version}
+            includeThumbnails={includeThumbnails}
+          />
+
+          <CopilotSearchSection mode={mode} profile={selectedProfile} />
 
           <EvaluationPanel live={mode === 'live'} blocked={evaluationBlocked} search={searchOnce} />
         </div>

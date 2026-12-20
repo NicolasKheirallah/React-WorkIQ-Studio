@@ -21,9 +21,9 @@ test('protocol contracts compares seven surfaces and explains which ones do not 
   await expect(chat).toContainText('beta only');
   await expect(chat).toContainText('Chat.Read');
   await expect(chat).toContainText('CopilotChat.Read');
-  await expect(chat).toContainText('WIRED IN PART');
+  await expect(chat).toContainText('Wired in part');
   const graph = page.locator('#compare-graph-resource');
-  await expect(graph).toContainText('PLANNED');
+  await expect(graph).toContainText('Planned');
   await expect(graph).toContainText('still planned');
   const a2a = page.locator('#compare-workiq-a2a');
   await expect(a2a).toContainText('no A2A message or task transport');

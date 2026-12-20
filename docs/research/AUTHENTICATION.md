@@ -29,7 +29,7 @@ Sources: [Work IQ permissions](https://learn.microsoft.com/en-us/microsoft-365/c
 |---|---|---|
 | Work IQ MCP / A2A / REST | `api://workiq.svc.cloud.microsoft` | `WorkIQAgent.Ask`, `WorkIQ.Read`, `WorkIQ.Act` as applicable |
 | Copilot Retrieval API (Graph) | `https://graph.microsoft.com` | `Files.Read.All` and `Sites.Read.All`, or `ExternalItem.Read.All` |
-| Graph-hosted Copilot Chat API (beta preview) | `https://graph.microsoft.com` | Current list: `Sites.Read.All`, `Mail.Read`, `People.Read.All`, `OnlineMeetingTranscript.Read.All`, `Chat.Read`, `ChannelMessage.Read.All`, `ExternalItem.Read.All` — not `CopilotChat.Read` |
+| Graph-hosted Copilot Chat API (beta preview) | `https://graph.microsoft.com` | Current list: `Sites.Read.All`, `Mail.Read`, `People.Read.All`, `OnlineMeetingTranscript.Read.All`, `Chat.Read`, `ChannelMessage.Read.All`, `ExternalItem.Read.All` (not `CopilotChat.Read`) |
 | Signed-in user's profile | `https://graph.microsoft.com` | `User.Read` |
 
 Studio stores profiles with selected scopes and **one resource per profile**: either the Work IQ resource (`api://workiq.svc.cloud.microsoft`) or Microsoft Graph (`https://graph.microsoft.com`). The UI groups scopes by resource and disables the other group's checkboxes while one resource is selected; the Rust auth normalization independently rejects a request that mixes resources, selects no resource, or uses a foreign resource scope. The token request contains only that profile's resource scopes plus OIDC (`openid profile offline_access`). OIDC scopes are resource-neutral and accompany whichever resource the profile uses.

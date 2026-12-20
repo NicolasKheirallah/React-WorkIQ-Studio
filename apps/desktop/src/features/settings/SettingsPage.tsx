@@ -1,6 +1,6 @@
 import { SHORTCUT_ACTIONS, shortcutLabel, shortcutProblem } from '@/lib/shortcuts';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Button, Select, Switch } from '@fluentui/react-components';
+import { Button, Select, Switch, ToggleButton } from '@fluentui/react-components';
 import {
   ArrowClockwise20Regular,
   Checkmark16Filled,
@@ -227,17 +227,17 @@ export function SettingsPage() {
                     visible.
                   </p>
                 </div>
-                <div className="segmented" role="group" aria-label="Interface density">
+                <div className="segmented-control" role="group" aria-label="Interface density">
                   {(['comfortable', 'compact'] as const).map((density) => (
-                    <button
+                    <ToggleButton
                       key={density}
-                      type="button"
-                      className={`segmented__item${settings.density === density ? ' segmented__item--active' : ''}`}
-                      aria-pressed={settings.density === density}
+                      size="small"
+                      appearance={settings.density === density ? 'primary' : 'subtle'}
+                      checked={settings.density === density}
                       onClick={() => updateSettings({ density })}
                     >
                       {density === 'comfortable' ? 'Comfortable' : 'Compact'}
-                    </button>
+                    </ToggleButton>
                   ))}
                 </div>
               </div>

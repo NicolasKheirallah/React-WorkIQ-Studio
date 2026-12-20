@@ -29,14 +29,14 @@ test('permission inspector evaluates a profile, exports a report and explains ac
   await expect(page.locator('.access-scopes')).toContainText('openid');
 
   const readCard = page.getByRole('article', { name: 'Work IQ MCP read tools' });
-  await expect(readCard.locator('.access-state')).toHaveText('SCOPES PRESENT');
+  await expect(readCard.locator('.access-state')).toHaveText('Scopes present');
   await expect(readCard).toContainText('Satisfied by WorkIQ.Read');
   const askCard = page.getByRole('article', { name: 'Work IQ MCP ask and retrieve grounding' });
-  await expect(askCard.locator('.access-state')).toHaveText('MISSING SCOPES');
+  await expect(askCard.locator('.access-state')).toHaveText('Missing scopes');
   await expect(askCard).toContainText('Add WorkIQAgent.Ask to this Work IQ profile');
   await expect(askCard.locator('.access-rule__missing')).toContainText('WorkIQAgent.Ask');
   const graphCard = page.getByRole('article', { name: 'Copilot Retrieval API (Graph v1.0)' });
-  await expect(graphCard.locator('.access-state')).toHaveText('OTHER RESOURCE');
+  await expect(graphCard.locator('.access-state')).toHaveText('Other resource');
   await expect(graphCard).toContainText('This profile targets Work IQ');
   await expect(page.locator('.access-rule')).toHaveCount(8);
   await expectNoAxeViolations(page, 'Permission inspector');

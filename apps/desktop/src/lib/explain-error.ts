@@ -86,5 +86,40 @@ export function explainError(text: string): Explanation[] {
       fix: 'For Work IQ, ask an administrator to turn on Copilot Credits billing and add you to a spending policy that includes the Work IQ API. The Copilot APIs on Microsoft Graph (Chat, Search, Retrieval) need a Microsoft 365 Copilot licence; Retrieval also has a pay-as-you-go preview that does not cover OneDrive.',
     });
   }
+  if (/400 AuthenticationError|Error authenticating with resource/i.test(text)) {
+    found.push({
+      code: 'home-tenant',
+      cause: 'The token was issued by a different tenant than the one the user belongs to.',
+      fix: 'For users from another tenant, register the app as multitenant and sign them in through their own tenant: put that tenant in the profile.',
+    });
+  }
+  // Microsoft does not publish the wording of a policy refusal, so this matches loosely.
+  // Sign-in and billing policies have their own rules above.
+  if (
+    !/AADSTS|conditional access|spending policy/i.test(text) &&
+    /polic(y|ies)[^.]{0,40}(den(y|ied)|block|not allowed|disallow)|(den(y|ied)|block(ed)?( by)?|not allowed|disallow(ed)?( by)?)[^.]{0,40}polic(y|ies)/i.test(
+      text,
+    )
+  ) {
+    found.push({
+      code: 'policy',
+      cause: 'A tenant policy refused the call. Retrying will not help.',
+      fix: 'Work IQ does not allow create, update, delete or action calls until an administrator turns them on: Microsoft 365 admin center → Agents → Tools → Work IQ MCP → Policy. A change can take up to 24 hours. By default only paths under /me/, /users/ and /sites/ are allowed.',
+    });
+  }
+  if (/EnableWorkIQTranscriptAccess|real-?time transcript/i.test(text)) {
+    found.push({
+      code: 'transcript-access',
+      cause: 'Real-time meeting transcript access is not enabled for this tenant or Teams policy.',
+      fix: 'Ask a Teams administrator to enable EnableWorkIQTranscriptAccess, ensure live transcription is started in the meeting, and verify Copilot Credits billing.',
+    });
+  }
+  if (/insufficient_scope/i.test(text)) {
+    found.push({
+      code: 'step-up-scope',
+      cause: 'The MCP or API server returned HTTP 403 insufficient_scope (OAuth step-up required).',
+      fix: 'Add the requested scope from the WWW-Authenticate header to your connection profile in Connections, grant consent if needed, and sign in again.',
+    });
+  }
   return found;
 }

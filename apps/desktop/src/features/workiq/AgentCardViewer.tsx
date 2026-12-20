@@ -1,10 +1,17 @@
 import { useState } from 'react';
-import { Textarea } from '@fluentui/react-components';
+import { Button, Textarea } from '@fluentui/react-components';
 import { UntrustedNotice } from '@/components/UntrustedNotice';
-import { readAgentCard, type AgentCard } from '@/lib/agent-card';
+import {
+  readAgentCard,
+  verifyAgentCardSignature,
+  type AgentCard,
+  type JwsVerificationResult,
+} from '@/lib/agent-card';
 
 export function AgentCardViewer() {
   const [source, setSource] = useState('');
+  const [jwk, setJwk] = useState('');
+  const [verifyResult, setVerifyResult] = useState<JwsVerificationResult | null>(null);
   let card: AgentCard | null = null;
   let problem = '';
   if (source.trim()) {
@@ -16,11 +23,12 @@ export function AgentCardViewer() {
   }
 
   return (
-    <details className="evaluation">
-      <summary>Read an A2A agent card</summary>
+    <details className="page-extra evaluation">
+      <summary>Read &amp; verify an A2A agent card</summary>
       <p className="field-help">
-        Paste the JSON from an agent’s <code>/.well-known/agent-card.json</code>. It is read here
-        and nothing is fetched or sent. Sending A2A messages is not supported yet.
+        Paste the JSON from an agent’s <code>/.well-known/agent-card.json</code>. It is parsed
+        locally and nothing is fetched or sent. Optionally supply a public JWK to verify RFC 7515
+        JWS signatures.
       </p>
       <Textarea
         aria-label="Agent card JSON"
@@ -75,6 +83,40 @@ export function AgentCardViewer() {
                 <li key={warning}>{warning}</li>
               ))}
             </ul>
+          ) : null}
+          {card.signaturesCount > 0 ? (
+            <div style={{ marginTop: 10 }}>
+              <label className="field-label" htmlFor="agent-card-jwk">
+                Public JWK for RFC 7515 JWS verification ({card.signaturesCount} signature
+                {card.signaturesCount === 1 ? '' : 's'} present)
+              </label>
+              <Textarea
+                id="agent-card-jwk"
+                rows={3}
+                value={jwk}
+                onChange={(_, data) => {
+                  setJwk(data.value);
+                  setVerifyResult(null);
+                }}
+                placeholder='{"kty":"EC","crv":"P-256","x":"...","y":"..."}'
+                style={{ width: '100%' }}
+              />
+              <Button
+                size="small"
+                appearance="secondary"
+                disabled={!jwk.trim()}
+                onClick={() => void verifyAgentCardSignature(source, jwk).then(setVerifyResult)}
+                style={{ marginTop: 6 }}
+              >
+                Verify JWS signature
+              </Button>
+              {verifyResult ? (
+                <p role="status" className="field-help" style={{ marginTop: 6 }}>
+                  <strong>{verifyResult.valid ? 'Verified:' : 'Not verified:'}</strong>{' '}
+                  {verifyResult.message}
+                </p>
+              ) : null}
+            </div>
           ) : null}
         </>
       ) : null}

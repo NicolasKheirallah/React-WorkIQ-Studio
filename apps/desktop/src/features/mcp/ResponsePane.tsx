@@ -16,6 +16,9 @@ import { SafeMarkdown } from './SafeMarkdown';
 import {
   contentText,
   extractAskAnswer,
+  extractBlobResult,
+  extractMcpAppResource,
+  extractResourceLinks,
   extractRetrievalResults,
   type RetrievalResultView,
 } from '@/lib/mcp-result';
@@ -29,7 +32,14 @@ import { ScoreGauge } from '@/components/ScoreGauge';
 import { UntrustedNotice } from '@/components/UntrustedNotice';
 import { routeHref } from '@/app/routes';
 import type { JsonSchema } from '@workiq-studio/core';
-import { ElapsedTime, OutputSchemaCheck, ResultExplorer } from './ResultExtras';
+import {
+  BlobPreview,
+  ElapsedTime,
+  McpAppSandbox,
+  OutputSchemaCheck,
+  ResourceLinksView,
+  ResultExplorer,
+} from './ResultExtras';
 
 type ResultView = 'result' | 'raw';
 
@@ -48,7 +58,10 @@ function statusCopy(status: McpOutcome['status']): { label: string; className: s
 
 function metadataLine(result: RetrievalResultView): string {
   const parts: string[] = [];
-  for (const key of ['source', 'lastModifiedDateTime', 'sensitivityLabel']) {
+  if (result.entityType) parts.push(result.entityType);
+  if (result.sensitivityLabelDisplayName) parts.push(result.sensitivityLabelDisplayName);
+  if (result.contentProtection) parts.push(result.contentProtection);
+  for (const key of ['source', 'lastModifiedDateTime']) {
     const value = result.metadata[key];
     if (typeof value === 'string' && value.trim()) {
       parts.push(value.length > 80 ? truncateMiddle(value, 80) : value);
@@ -71,12 +84,20 @@ export function ResponsePane({
   isRunning,
   cancelRequested,
   outputSchema,
+  onReadResource,
+  onInspectEntityUrl,
+  onFetchAppHtml,
+  onPrefillToolCall,
 }: {
   toolName: string | null;
   outcome: McpOutcome | null;
   isRunning: boolean;
   cancelRequested: boolean;
   outputSchema?: JsonSchema;
+  onReadResource?: (uri: string) => void;
+  onInspectEntityUrl?: (entityUrl: string) => void;
+  onFetchAppHtml?: (uri: string) => Promise<string | null>;
+  onPrefillToolCall?: (name: string, args: Record<string, unknown>) => void;
 }) {
   const [view, setView] = useState<ResultView>('result');
   const addToast = useAppStore((state) => state.addToast);
@@ -95,6 +116,18 @@ export function ResponsePane({
   );
   const resultText = useMemo(
     () => (outcome?.result ? contentText(outcome.result) : ''),
+    [outcome?.result],
+  );
+  const blobResult = useMemo(
+    () => (outcome?.result ? extractBlobResult(outcome.result) : null),
+    [outcome?.result],
+  );
+  const resourceLinks = useMemo(
+    () => (outcome?.result ? extractResourceLinks(outcome.result) : []),
+    [outcome?.result],
+  );
+  const mcpApp = useMemo(
+    () => (outcome?.result ? extractMcpAppResource(outcome.result) : null),
     [outcome?.result],
   );
 
@@ -275,11 +308,24 @@ export function ResponsePane({
                 <JsonView value={outcome.result ?? {}} label="Raw tool result JSON" />
               </div>
             ) : retrieval ? (
-              <RetrievalResults results={retrieval} />
+              <RetrievalResults results={retrieval} onInspectEntityUrl={onInspectEntityUrl} />
             ) : askAnswer ? (
               <AskAnswer answer={askAnswer} />
             ) : (
-              <GenericResult result={outcome.result ?? {}} text={resultText} />
+              <>
+                {blobResult ? <BlobPreview blob={blobResult} /> : null}
+                {mcpApp ? (
+                  <McpAppSandbox
+                    app={mcpApp}
+                    onFetchHtml={onFetchAppHtml}
+                    onPrefillToolCall={onPrefillToolCall}
+                  />
+                ) : null}
+                {resourceLinks.length > 0 ? (
+                  <ResourceLinksView links={resourceLinks} onReadResource={onReadResource} />
+                ) : null}
+                <GenericResult result={outcome.result ?? {}} text={resultText} />
+              </>
             )}
           </>
         )}
@@ -316,7 +362,13 @@ function FailureDetails({
   );
 }
 
-function RetrievalResults({ results }: { results: RetrievalResultView[] }) {
+function RetrievalResults({
+  results,
+  onInspectEntityUrl,
+}: {
+  results: RetrievalResultView[];
+  onInspectEntityUrl?: (entityUrl: string) => void;
+}) {
   if (results.length === 0) {
     return (
       <div className="pane-empty">
@@ -369,6 +421,17 @@ function RetrievalResults({ results }: { results: RetrievalResultView[] }) {
               <span>{safeHost(result.url)}</span>
               <span className="source-link__path">{truncateMiddle(result.url, 72)}</span>
             </button>
+          ) : null}
+          {result.entityUrl && onInspectEntityUrl ? (
+            <div className="env-row" style={{ marginTop: 6 }}>
+              <Button
+                size="small"
+                appearance="subtle"
+                onClick={() => onInspectEntityUrl(result.entityUrl!)}
+              >
+                Inspect with fetch: {truncateMiddle(result.entityUrl, 48)}
+              </Button>
+            </div>
           ) : null}
         </article>
       ))}

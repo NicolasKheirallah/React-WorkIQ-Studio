@@ -40,6 +40,12 @@ export const RETRIEVAL_DATA_SOURCES: ReadonlyArray<{
     hint: 'Connector content only. Optionally restrict to specific connection IDs below.',
     requiredScopes: ['ExternalItem.Read.All'],
   },
+  {
+    id: 'sharePointEmbedded',
+    label: 'SharePoint Embedded',
+    hint: 'App-owned SharePoint Embedded containers. Requires a containerTypeId.',
+    requiredScopes: ['Files.Read.All', 'Sites.Read.All'],
+  },
 ];
 
 export const DEFAULT_RETRIEVAL_QUERY = 'How do I request access to the Contoso design system?';
@@ -51,6 +57,7 @@ export interface RetrievalDraft {
   resourceMetadata: string;
   filterExpression: string;
   connectionIds: string;
+  containerTypeId?: string;
 }
 
 export const DEFAULT_RETRIEVAL_DRAFT: RetrievalDraft = {
@@ -60,6 +67,7 @@ export const DEFAULT_RETRIEVAL_DRAFT: RetrievalDraft = {
   resourceMetadata: 'title, author',
   filterExpression: '',
   connectionIds: '',
+  containerTypeId: '',
 };
 
 /** Split comma/newline-separated values into trimmed, non-empty, unique strings. */
@@ -113,6 +121,16 @@ export function retrievalDraftProblem(draft: RetrievalDraft): string | null {
   if (connections.some((id) => Array.from(id).length > MAX_CONNECTION_ID_LENGTH)) {
     return `Each connector connection ID must be at most ${MAX_CONNECTION_ID_LENGTH} characters.`;
   }
+  const containerTypeId = (draft.containerTypeId ?? '').trim();
+  if (draft.dataSource === 'sharePointEmbedded' && !containerTypeId) {
+    return 'SharePoint Embedded retrieval requires a containerTypeId.';
+  }
+  if (draft.dataSource !== 'sharePointEmbedded' && containerTypeId) {
+    return 'containerTypeId can only be used with the SharePoint Embedded data source.';
+  }
+  if (Array.from(containerTypeId).length > MAX_CONNECTION_ID_LENGTH) {
+    return `containerTypeId must be at most ${MAX_CONNECTION_ID_LENGTH} characters.`;
+  }
   return null;
 }
 
@@ -134,6 +152,7 @@ export function retrievalPayload(draft: RetrievalDraft): CopilotRetrievalPayload
   const filter = draft.filterExpression.trim();
   const metadata = parseList(draft.resourceMetadata);
   const connections = parseList(draft.connectionIds);
+  const containerTypeId = (draft.containerTypeId ?? '').trim();
   return {
     queryString: draft.queryString.trim(),
     dataSource: draft.dataSource,
@@ -143,6 +162,7 @@ export function retrievalPayload(draft: RetrievalDraft): CopilotRetrievalPayload
     ...(draft.dataSource === 'externalItem' && connections.length > 0
       ? { connectionIds: connections }
       : {}),
+    ...(draft.dataSource === 'sharePointEmbedded' && containerTypeId ? { containerTypeId } : {}),
   };
 }
 
@@ -443,6 +463,21 @@ const SYNTHETIC_SOURCES: Record<RetrievalDataSource, SyntheticSource[]> = {
         {
           text: 'If the workspace is still unavailable, open a ticket with the service desk and include the request form confirmation number. Synthetic connector content.',
           // Deliberately omitted: connector extracts may not have a relevanceScore.
+        },
+      ],
+    },
+  ],
+  sharePointEmbedded: [
+    {
+      title: 'Contoso Legal Agreement — Container Extract (synthetic)',
+      author: 'Contoso App Container (synthetic)',
+      url: 'https://contoso.sharepoint.com/contentstorage/CSP_00000000/Agreement-2026.docx',
+      resourceType: 'driveItem',
+      label: 'Confidential · Synthetic',
+      extracts: [
+        {
+          text: 'Master Services Agreement Section 4.2: access to embedded client containers is governed by containerTypeId permissions and delegated user context. Synthetic SharePoint Embedded fixture.',
+          relevanceScore: 0.91,
         },
       ],
     },

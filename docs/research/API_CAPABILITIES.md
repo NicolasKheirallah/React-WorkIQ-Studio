@@ -20,7 +20,7 @@ Sources: [Work IQ overview](https://learn.microsoft.com/en-us/microsoft-365/copi
 |---|---|---|---|
 | **Work IQ remote MCP** | Documented (GA), except `retrieve` preview | `https://workiq.svc.cloud.microsoft/mcp` | Streamable HTTP. Responses may be `application/json` or one-shot `text/event-stream`. OAuth protected-resource metadata: `https://workiq.svc.cloud.microsoft/.well-known/oauth-protected-resource` |
 | **Work IQ local MCP** | Documented | Child-process **stdio** started by `workiq mcp` (or `npx -y @microsoft/workiq mcp`) | Different from the hosted plugin; transport version is handled by the CLI/MCP SDK |
-| **Work IQ A2A** | Documented (GA) | `https://workiq.svc.cloud.microsoft/a2a/` — JSON-RPC 2.0 over HTTP POST | `A2A-Version: 1.0` selects v1. Missing or `A2A-Version: 0.3` selects v0.3. Agent card at `https://workiq.svc.cloud.microsoft/a2a/.well-known/agent-card.json` |
+| **Work IQ A2A** | Documented (GA) | `https://workiq.svc.cloud.microsoft/a2a/` (JSON-RPC 2.0 over HTTP POST) | `A2A-Version: 1.0` selects v1. Missing or `A2A-Version: 0.3` selects v0.3. Agent card at `https://workiq.svc.cloud.microsoft/a2a/.well-known/agent-card.json` |
 | **Work IQ REST Chat** | Production path documented; `/rest/beta` preview | `https://workiq.svc.cloud.microsoft/rest` (+ `/beta`) → `POST /conversations`, `/conversations/{id}/chat`, `/conversations/{id}/chatOverStream` | `Authorization: Bearer …`, `Content-Type: application/json`; no API version header documented |
 | **Work IQ CLI** | GA documented; EULA text conflicts | `@microsoft/workiq` npm package; `workiq ask`, `workiq mcp`, `workiq version` etc. | Local MCP stdio; not a wire inspector; Node.js required; EULA acceptance documented |
 | **Copilot Retrieval API** | Documented (GA) on Microsoft Graph | `POST https://graph.microsoft.com/v1.0/copilot/retrieval` | **Different API** from Work IQ `retrieve`. Delegated `Files.Read.All` + `Sites.Read.All` (or `ExternalItem.Read.All`), one data source, query ≤1500 chars, 1–25 results, 200 requests/user/hour documented |
@@ -48,7 +48,7 @@ The tool reference lists **12** tools. The product overview still says "10 gener
 | `fetch` | Read | Read one or more entities by relative path. `entityUrls` required. Default `$top` 25, max 100; chat messages capped at 10/request. `$skip`/`$skiptoken` blocked. |
 | `fetch_blob` | Read | Fetch binary/base64 by path. 4 MB default limit; metadata + base64 in `structuredContent`. |
 | `call_function` | Read | Call a Graph function or connector read. `functionUrl` required; `jsonBody` may be object or JSON string. Docs example has a defect (`parentUrl` name); follow live schema. |
-| `get_schema` | Read | Get OpenAPI/JSON Schema/TypeScript for one operation. `operationType` required; docs list `fetch`, `create`, `update` — `function`/`action` gaps are unverified. Only Graph v1.0 paths currently. |
+| `get_schema` | Read | Get OpenAPI/JSON Schema/TypeScript for one operation. `operationType` required; docs list `fetch`, `create`, `update` (`function`/`action` gaps are unverified). Only Graph v1.0 paths currently. |
 | `search_paths` | Read | Discover paths before other calls. Learn says the argument is `filter`; the plugin README says `query`. Live schema is authoritative. |
 | `create_entity` | Write-like | Collection create. `parentUrl`, `jsonBody` (JSON-encoded **string**) required. Mutations blocked by default in tenant policy. |
 | `update_entity` | Write-like | Update. `entityUrl`, `jsonBody` string required. |
@@ -89,7 +89,7 @@ Sources: [A2A overview](https://learn.microsoft.com/en-us/microsoft-365/copilot/
 ## 5. Work IQ REST Chat
 
 - Production base `https://workiq.svc.cloud.microsoft/rest`; beta `/rest/beta` is preview. OAuth delegated token with `WorkIQAgent.Ask` (delegated only, no app-only) for the documented methods.
-- Create a conversation with `POST /conversations`; send a turn with `POST /conversations/{conversationId}/chat`; stream with `chatOverStream` (SSE framing — check the docs for event structure rather than assuming OpenAI/Graph chat format).
+- Create a conversation with `POST /conversations`; send a turn with `POST /conversations/{conversationId}/chat`; stream with `chatOverStream` (SSE framing; check the docs for event structure rather than assuming OpenAI or Graph chat format).
 - **Limits:** text-only responses, no actions, no long-running tasks; gateway timeouts are possible. Work IQ REST chat is **not** the Graph-hosted Microsoft 365 Copilot Chat API; they have different URLs, permission sets and status.
 
 Sources: [REST overview](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/rest/overview) · [Create conversation](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/rest/copilotroot-post-conversations) · [chat](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/rest/copilotconversation-chat) · [chatOverStream](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/rest/copilotconversation-chatoverstream).
@@ -98,7 +98,7 @@ Sources: [REST overview](https://learn.microsoft.com/en-us/microsoft-365/copilot
 
 ## 6. Microsoft Graph Copilot APIs (separate product family)
 
-### 6.1 Copilot Retrieval API — GA documented
+### 6.1 Copilot Retrieval API (GA documented)
 
 - `POST https://graph.microsoft.com/v1.0/copilot/retrieval` (beta adds fields such as thumbnails; prefer v1.0 for production).
 - Delegated permissions: `Files.Read.All` **and** `Sites.Read.All`, or `ExternalItem.Read.All`. This is a Microsoft Graph token, not a Work IQ token.
@@ -110,7 +110,7 @@ Source: [Copilot Retrieval API](https://learn.microsoft.com/en-us/microsoft-365-
 
 **Studio status (2026-12-20):** Copilot Retrieval Inspector implements the direct Graph request flow: synthetic offline demo plus a desktop path through Rust to the fixed v1.0 endpoint, with opt-in beta evidence. It adds A/B comparison matched by normalized URL, a Graph JSON `$batch` path (Rust validates 1–20 subrequests and the union of required scopes; the UI sends two), beta `includeThumbnails` with safe thumbnail/page-number parsing, measured latency plus response-reported usage/cost only, sanitized Markdown/JSON report export, and sanitized retrieval traces (`protocol: graph`, `surface: retrieval`). Request/response shape and the 1–25/1,500-char limits are covered by Rust and TS tests and an in-process mock HTTP server. A 2026-12-19 live probe with a delegated Graph token (via Microsoft Graph Explorer, not a Studio sign-in) reached the exact endpoint and returned **HTTP 403 `Authorization Failed - User does not have valid license`**; the Rust client mapped it to `graph_forbidden`. Successful live retrieval, live beta and live `$batch` remain unverified. Still not implemented: automatic retry, background refresh, saved retrieval queries, beta `sharePointEmbedded`, or a UI for more than two comparison requests. See [ADR-0006](../adr/0006-copilot-retrieval-inspector.md).
 
-### 6.2 Graph-hosted Copilot Chat API — preview / beta only
+### 6.2 Graph-hosted Copilot Chat API (preview / beta only)
 
 - **Current docs list `beta` endpoints only.** Not a production surface.
 - Current permission set documented for the chat endpoints: `Sites.Read.All`, `Mail.Read`, `People.Read.All`, `OnlineMeetingTranscript.Read.All`, `Chat.Read`, `ChannelMessage.Read.All`, `ExternalItem.Read.All`. **Do not substitute `CopilotChat.Read`**, which older material mentions; it is not in the current permission table checked.
@@ -142,7 +142,7 @@ Source: [Copilot Retrieval API](https://learn.microsoft.com/en-us/microsoft-365-
 | A2A Playground | **Implemented synthetic demo + mocked desktop path** (1.0/0.3 send, stream, get, cancel, paused replies, card fetch); **live unverified**; no subscription or push notifications |
 | Graph Explorer | **Implemented synthetic demo + mocked desktop/mock-HTTP path** (v1.0/beta request builder, paging/delta, `$batch`, throttling hints, opt-in throttled GET retry, permission hints); **live unverified**; no SDK snippets or metadata browser |
 | Remaining protocol work | Graph SDK snippets/metadata browser, A2A task subscription/push notifications, general REST builder; research/core only |
-| Live tenant sign-in, refresh and MCP verification | **Blocked** — no tenant/consent/billing available; live flows remain unverified |
+| Live tenant sign-in, refresh and MCP verification | **Blocked:** no tenant, consent, or billing available; live flows remain unverified |
 
 ## 9. Primary sources
 

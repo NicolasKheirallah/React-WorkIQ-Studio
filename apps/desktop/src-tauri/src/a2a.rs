@@ -21,12 +21,16 @@ const METHODS: &[(&str, &str, bool)] = &[
     ("1.0", "SendMessage", true),
     ("1.0", "SendStreamingMessage", true),
     ("1.0", "GetTask", false),
+    ("1.0", "ListTasks", false),
     ("1.0", "SubscribeToTask", false),
+    ("1.0", "GetExtendedAgentCard", false),
     ("1.0", "CancelTask", true),
     ("0.3", "message/send", true),
     ("0.3", "message/stream", true),
     ("0.3", "tasks/get", false),
+    ("0.3", "tasks/list", false),
     ("0.3", "tasks/resubscribe", false),
+    ("0.3", "agent/getAuthenticatedExtendedCard", false),
     ("0.3", "tasks/cancel", true),
 ];
 

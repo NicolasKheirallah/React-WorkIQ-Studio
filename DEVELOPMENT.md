@@ -1,106 +1,120 @@
 # Development guide
 
-## Mock MCP server
-
-```bash
-node tests/mock-server/mcp-http.mjs
-```
-
-Connect Studio to the printed URL with no connection profile. Tools inject throttling, refusal, `isError`, SSE and slow replies; `--legacy` and `--unsupported-version` exercise version negotiation.
+This guide covers local setup, running the web preview and desktop app, testing against the local mock MCP server, and navigating the repository.
 
 ## Prerequisites
 
-- Node.js **≥22** (tested on 22.23.2) and the pnpm version in `packageManager` (**12.29.0**). `corepack enable` or install pnpm globally.
-- Rust stable (tested with 1.98) with Cargo. Tauri 2 builds need the platform prerequisites from the [Tauri guide](https://v2.tauri.app/start/prerequisites/): on macOS Xcode command line tools; Windows Build Tools/WebView2; Linux WebKitGTK and related libs.
-- Playwright Chromium matching the pinned Playwright version for E2E (cache ~300 MB; browsers are not committed).
-- Optional: a local `workiq` CLI for the Connections detection feature.
+- **Node.js 22 or newer** (tested on 22.23.2) and **pnpm 12.29.0** (pinned via `packageManager`). Run `corepack enable` or install pnpm globally.
+- **Rust stable** (tested on 1.98) with Cargo, plus the OS prerequisites listed in the [Tauri 2 prerequisites guide](https://v2.tauri.app/start/prerequisites/): Xcode Command Line Tools on macOS, Build Tools and WebView2 on Windows, or WebKitGTK libraries on Linux.
+- **Playwright Chromium** matching the pinned Playwright version for end-to-end tests (~300 MB cache; browsers are not committed).
+- **Optional:** a local `workiq` CLI binary if you want to test CLI detection on the Connections page.
 
 ## Install and run
 
 ```bash
 pnpm install
-pnpm dev                    # Vite dev server on http://127.0.0.1:1420 (browser preview, offline demo only)
-pnpm tauri dev              # desktop app (Rust + webview); starts Vite on 1420 via Tauri
-pnpm build                  # production web bundle -> apps/desktop/dist
-pnpm preview                # preview at http://127.0.0.1:4173
+pnpm dev                    # Vite dev server at http://127.0.0.1:1420 (offline demo only)
+pnpm tauri dev              # Tauri desktop app (Rust + webview; starts Vite on 1420)
+pnpm build                  # Production web bundle in apps/desktop/dist
+pnpm preview                # Static preview at http://127.0.0.1:4173
 pnpm --filter @workiq-studio/desktop tauri build --debug --no-bundle
 ```
 
-The browser preview cannot use real HTTP/stdio MCP or Entra sign-in. That is intentional. Use the desktop app for those flows. The webview CSP blocks external network access; Rust makes outbound requests.
+The browser preview deliberately disables real HTTP/stdio MCP transports and Microsoft Entra sign-in. The webview CSP blocks external network access, and the Rust backend performs all outbound requests. Use `pnpm tauri dev` when working on live transports or authentication.
 
-## Checks
+## Local mock MCP server
 
-| Command | What it does |
+Use the built-in mock HTTP server to test real MCP client flows without a Microsoft 365 tenant:
+
+```bash
+node tests/mock-server/mcp-http.mjs
+```
+
+Connect Studio to the printed URL with no connection profile. The mock server exposes tools that trigger throttling, refusals, `isError` responses, SSE streams, and slow replies. Pass `--legacy` or `--unsupported-version` to test MCP version negotiation.
+
+## Verification commands
+
+| Command | Purpose |
 |---|---|
-| `pnpm typecheck` | `tsc -p tsconfig.json --noEmit` (strict; covers app, core, tests, configs) |
-| `pnpm lint` | ESLint 10 flat config (TypeScript, React hooks correctness rules, refresh warnings) |
-| `pnpm test` | Vitest unit tests (core and desktop helpers) |
-| `pnpm test:coverage` | Core coverage (scoped thresholds; see `vitest.config.ts`) |
-| `pnpm exec playwright install chromium` | Once per machine/Playwright version: browser for E2E |
-| `pnpm test:e2e` / `pnpm exec playwright test` | Builds via configured webServer and runs the full Chromium Playwright suite; uses port 4173 by default. Gate/unset-CI behaviour: `gate-e2e` sets `CI=1` and an ephemeral `WORKIQ_E2E_PORT` (fresh build + server, cannot accidentally reuse a stale preview; `--bypass-lock` still allows a manual preview to stay open on 4173). Direct `playwright test` with `CI` unset reuses an existing server on 4173, so stop any stale preview first or the suite may test an older build. |
-| `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml -- --test-threads=2` | Rust unit + fixture + in-process HTTP mock tests |
-| `pnpm gate:fast` / `gate:rust` / `gate:e2e` / `gate:all` | Validation runners (`scripts/gate-*.mjs`) printing PASS markers; gate-fast runs all Vitest tests |
-| `node scripts/gate-docs.mjs` | Required docs exist/nonempty/no placeholders |
-| `node scripts/gate-claims.mjs` | Docs-versus-actual gauntlet: route inventory agreement, capability-map parse/counts, claims ledger evidence paths |
-| `node scripts/gate-privacy.mjs` | No-default-telemetry tripwire: direct webview egress primitives, external app-shell assets, analytics dependencies, updater plugin |
-| `node scripts/verify-live-record.mjs <record.json>` | Validate a redacted manual live-verification record; add `--require-complete` to require all 16 checks passing. Never contacts Microsoft. |
+| `pnpm typecheck` | Run `tsc -p tsconfig.json --noEmit` across the app, core package, tests, and configs |
+| `pnpm lint` | Run ESLint 10 flat config (TypeScript, React hooks rules, refresh warnings) |
+| `pnpm test` | Run Vitest unit tests for core and desktop helpers |
+| `pnpm test:coverage` | Check core package coverage against thresholds in `vitest.config.ts` |
+| `pnpm format:check` | Verify Prettier formatting (`pnpm format` fixes files in place) |
+| `pnpm exec playwright install chromium` | Download Chromium for Playwright (once per machine or Playwright upgrade) |
+| `pnpm test:e2e` | Run the Chromium Playwright suite against port 4173 |
+| `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml -- --test-threads=2` | Run Rust unit, fixture, and in-process HTTP mock tests |
+| `pnpm gate:fast` | Run typecheck, lint, Vitest, and production web build |
+| `pnpm gate:rust` | Run `cargo clippy --all-targets -D warnings` and Rust tests |
+| `pnpm gate:e2e` | Run a fresh production build and Playwright suite with `CI=1` on an ephemeral port |
+| `pnpm gate:docs` | Verify required documentation files exist, contain no placeholders, and have valid relative links |
+| `pnpm gate:claims` | Cross-check route inventories, capability map counts, and claims ledger evidence paths |
+| `pnpm gate:privacy` | Static check ensuring no direct webview network egress, external app-shell assets, analytics packages, or updater plugins |
+| `pnpm gate:all` | Run all local validation gates in sequence |
+| `node scripts/verify-live-record.mjs <record.json>` | Validate a redacted manual live-verification record (`--require-complete` requires all 16 checks to pass; never contacts Microsoft) |
 
-`pnpm gate:e2e` sets `CI=1`, so Playwright runs its own build and starts a fresh preview on 4173. Stop any other server on that port first. When iterating, `pnpm exec playwright test tests/e2e/mcp.spec.ts -g "cancelled"` with an existing preview is faster.
+### Playwright port note
 
-The scripts are local developer conveniences; `.github/workflows/ci.yml` is the continuous-integration source of truth. A passing test suite does not verify a live Microsoft 365 tenant.
+`pnpm gate:e2e` sets `CI=1` and chooses an ephemeral `WORKIQ_E2E_PORT` so it always builds and tests a fresh server. Running `pnpm exec playwright test` directly with `CI` unset reuses any server already listening on port 4173, so stop stale preview servers first. When iterating on a single spec against a running preview, pass a filter such as:
+
+```bash
+pnpm exec playwright test tests/e2e/mcp.spec.ts -g "cancelled"
+```
+
+Local gate scripts mirror `.github/workflows/ci.yml`, which is the source of truth for CI. Passing all automated tests does not verify behavior against a live Microsoft 365 tenant.
 
 ## Repository layout
 
-```
-apps/desktop/                 React app (Vite), Tauri shell (src-tauri)
-  src/app/                    Zustand stores, routes
-  src/components/             Chrome (sidebar/topbar/palette/toasts), timeline, JSON view, dialogs, error boundary
-  src/features/               mcp, retrieval, traces, collections, connections, settings, roadmap
-  src/lib/                    demo catalog, retrieval helpers/fixtures, IPC wrappers/types, storage, scopes, trace, result extraction, format
-  src/styles/studio/          Studio token layer + app CSS (layered under Fluent v9)
-  src-tauri/src/              Rust: auth, mcp, storage, cli, lib commands
-  src-tauri/tests/fixtures/   Node stdio MCP fixture servers (modern/legacy/crash)
-  src-tauri/src/graph.rs      Fixed Graph v1.0 Copilot Retrieval client (validation, bounded HTTP, error mapping)
-packages/core/src/            Pure shared TS: redaction, policy, json-schema, evaluation, ids (+ tests)
-tests/e2e/                    Playwright specs + axe helper
-scripts/                      Validation runners
-docs/                         Research, ADRs, UX spec, design system, threat model, screenshots
+```text
+apps/desktop/                 React app (Vite) and Tauri shell (src-tauri)
+  src/app/                    Zustand stores and route registry
+  src/components/             App chrome, timeline, JSON view, dialogs, error boundary
+  src/features/               Feature pages (mcp, workiq, retrieval, chat, workiq-rest, graph, a2a, compare, access, traces, collections, connections, privacy, settings, roadmap)
+  src/lib/                    Demo fixtures, protocol helpers, IPC wrappers/types, storage, scopes, tracing, formatting
+  src/styles/studio/          Studio tokens and per-area CSS layered under Fluent UI v9
+  src-tauri/src/              Rust backend (auth, mcp, graph, chat, workiq_rest, graph_explorer, a2a, storage, cli, lib commands)
+  src-tauri/tests/fixtures/   Node stdio MCP fixture servers (modern, legacy, crash)
+packages/core/src/            Shared TypeScript logic: redaction, policy, JSON Schema validation, evaluation metrics, IDs
+tests/e2e/                    Playwright specs and axe accessibility helper
+tests/mock-server/            Local mock MCP HTTP server
+scripts/                      Validation gates and release preflight runners
+docs/                         Specs, threat model, ADRs, research, and screenshots
 ```
 
-Path aliases: `@workiq-studio/core` → `packages/core/src/index.ts`; `@/` → `apps/desktop/src/`.
+Path aliases: `@workiq-studio/core` maps to `packages/core/src/index.ts`, and `@/` maps to `apps/desktop/src/`.
 
 ## Testing notes
 
-- Playwright `webServer` command builds and previews on 4173. Config uses one Chromium project, `workers: 1`, reduced motion, 1440×900. Tests start from a clean browser context (fresh localStorage) except the helper imports.
-- **Axe:** `expectNoAxeViolations` in `tests/e2e/helpers.ts` uses `@axe-core/playwright` and excludes only `i[data-tabster-dummy]` — Fluent UI's focus sentinel elements (aria-hidden `<i tabindex=0>`). Those are library focus guards, not application controls. Do not broaden exclusions without documenting why. Wait ~250 ms after opening Fluent dialogs before axe scans because entrance animations lower contrast transiently.
-- **Demo hooks:** `TRIGGER_ERROR` anywhere in arguments returns a synthetic `isError: true` 429 tool result; `TRIGGER_SLOW` makes a synthetic call wait 1.5 s. No network. Only the demo uses these; never add such shortcuts to live paths.
-- **Trace/search/collections storage** in the browser preview uses `localStorage` keys `workiq-studio.documents.traces` and `.saved_requests`. Desktop uses SQLite commands. Tests read localStorage to verify redaction.
-- Rust auth tests mock network at the service-function boundary; MCP HTTP mock tests start a tiny in-process HTTP/1.1 server (tokio TcpListener) and assert headers/body/pagination/session/cancel/DELETE on both MCP eras. Graph Retrieval tests use a one-shot in-process HTTP server to assert POST path, bearer, content type, body and 429 mapping. No test contacts Microsoft. The Retrieval Inspector E2E "live mode" test injects a fake `window.__TAURI_INTERNALS__` that handles only `documents_list` and `copilot_retrieval_run`; it verifies the IPC payload contains no token and displays the returned hit as "LIVE PATH (UNVERIFIED IN THIS BUILD)" — it does not contact Tauri or Graph.
-- A Tauri debug build was run on macOS arm64. A debug binary is not a distributable release.
+- **Playwright defaults:** `playwright.config.ts` runs one Chromium project with `workers: 1`, reduced motion enabled, and a 1440×900 viewport. Each test starts with clean browser storage.
+- **Axe accessibility checks:** `expectNoAxeViolations` in `tests/e2e/helpers.ts` excludes only `i[data-tabster-dummy]` (Fluent UI's hidden focus sentinels). Do not broaden exclusions without documenting why. Wait roughly 250 ms after opening Fluent dialogs before scanning so entrance transitions settle.
+- **Synthetic demo hooks:** placing `TRIGGER_ERROR` anywhere in demo arguments returns a synthetic 429 tool error; `TRIGGER_SLOW` adds a 1.5-second delay for cancellation tests. Never add hooks like these to live transport paths.
+- **Browser preview storage:** traces and saved requests live in `localStorage` under `workiq-studio.documents.traces` and `workiq-studio.documents.saved_requests`. Desktop mode uses SQLite through Tauri commands. E2E specs inspect `localStorage` directly to confirm redaction.
+- **Rust and mocked-IPC tests:** Rust auth tests mock network calls at the service-function boundary. MCP HTTP and Graph Retrieval tests spin up in-process `tokio::net::TcpListener` servers to verify headers, bodies, pagination, cancellation, and error mapping. No automated test contacts Microsoft. The Retrieval Inspector live-mode E2E test injects a mock `window.__TAURI_INTERNALS__` handler to verify that no token crosses IPC and that results display the unverified live banner.
+- **Debug binaries:** a local Tauri debug build links the web bundle and Rust binary on your host OS, but it is not a signed or distributable release.
 
 ## Code map hints
 
-- A tool is classified in `packages/core/src/policy.ts` and `apps/desktop/src-tauri/src/mcp/policy.rs`; keep both in sync and update tests. `ask` is intentionally unclassified. Annotations must only tighten.
-- `performCall` in `features/mcp/McpPlayground.tsx` handles validation → policy → run → trace. It builds only client-observed spans; do not add fake internal stages.
-- Transport version logic is in `src-tauri/src/mcp/{protocol,http,stdio}.rs`. HTTP mock tests live at the bottom of `http.rs`.
-- Redaction lives in `packages/core/src/redaction.ts`; sanitize before display/storage/export. Adding a new credential key? Add a redaction test.
-- Saved request loading uses `#/mcp?focus=request:<id>` and an effect watching current connection + hydrated saved requests; it only prefills.
-- `app/store.ts` persists settings/profiles/layouts via zustand; `app/library-store.ts` persists traces/saved requests and sets `storageError` on failure. Surface new storage errors in UI.
-- Styles live under `apps/desktop/src/styles/studio/` (`tokens`, `base`, `shell`, `workspace`, `pages`, `retrieval`, `ledger`, `responsive`, imported through `index.css`). Fluent theme tokens come from `theme.ts`; `tokens.css` mirrors the stock Fluent values used by the studio stylesheet. Keep `--faint` and status colours readable on selected backgrounds; axe will catch regressions.
-- ESLint disables two React Compiler advisory rules (`set-state-in-effect`, `preserve-manual-memoization`) because of intentional dialog-reset effects and optional-chain memo keys; correctness rules remain on. If you remove those disables, refactor to derived state/keys instead of suppressing.
+- **Policy parity:** tool classification lives in both `packages/core/src/policy.ts` and `apps/desktop/src-tauri/src/mcp/policy.rs`. Keep them aligned and update both test suites together. `ask` is intentionally unclassified, and server annotations may only tighten classification.
+- **Execution pipeline:** `performCall` in `apps/desktop/src/features/mcp/McpPlayground.tsx` handles validation, policy evaluation, execution, and trace recording. Record only client-observed spans; never fabricate server-internal stages.
+- **MCP protocol negotiation:** version logic lives in `apps/desktop/src-tauri/src/mcp/{protocol,http,stdio}.rs`, with HTTP mock tests at the bottom of `http.rs`.
+- **Redaction:** `packages/core/src/redaction.ts` sanitizes values before display, storage, and export. Add a unit test whenever you add a new sensitive key or pattern.
+- **Saved request prefill:** loading a saved request navigates to `#/mcp?focus=request:<id>` and prefills form fields without executing.
+- **Stores:** `apps/desktop/src/app/store.ts` persists settings, profiles, and layouts via Zustand. `apps/desktop/src/app/library-store.ts` manages traces and saved requests and surfaces storage failures via `storageError`.
+- **Styles:** studio CSS lives in `apps/desktop/src/styles/studio/` behind `index.css`. Fluent theme tokens come from `theme.ts`, and `tokens.css` mirrors the stock Fluent values. Keep muted text (`--faint`) and status colors readable on selected backgrounds so axe contrast checks pass.
+- **ESLint rules:** two React Compiler advisory rules (`set-state-in-effect` and `preserve-manual-memoization`) are disabled for intentional dialog-reset effects and optional-chain memo keys. Correctness rules remain active.
 
 ## Known development caveats
 
-- Vite warns the main JS chunk is >500 kB (about 795 kB minified / 231 kB gzip). Route-level lazy loading is in place (route chunks under 46 kB); further component-level splitting is debt.
-- Rust builds clean under `cargo clippy --all-targets -D warnings`; keep it that way.
-- `pnpm format:check` runs in CI; run `pnpm format` before committing to avoid style churn.
-- Disk use: Rust `target/` can reach several GB; browser caches ~0.5 GB. If disk is tight, run `cargo clean` / remove `apps/desktop/src-tauri/target` after collecting evidence, not during an active build.
-- Keep generated build output (`dist/`, `target/`, coverage, Playwright reports) out of commits; `.gitignore` covers them.
+- Vite warns that the main JavaScript chunk exceeds 500 kB (~795 kB minified / 231 kB gzip). Non-MCP routes are already lazy-loaded (route chunks are under 46 kB); deeper component splitting remains open work.
+- Rust must build cleanly under `cargo clippy --all-targets -D warnings`.
+- Run `pnpm format` before committing so `pnpm format:check` passes in CI.
+- Rust build artifacts under `apps/desktop/src-tauri/target` can grow to several gigabytes, and Playwright caches use roughly 500 MB. Run `cargo clean` when you need disk space, not during an active build.
+- Never commit `dist/`, `target/`, `coverage/`, or Playwright report directories.
 
-## Changing protocol/auth assumptions
+## Changing protocol or auth assumptions
 
-Before altering endpoint defaults, scopes, aud/issuer checks, storage or redaction, read [AUTHENTICATION.md](docs/research/AUTHENTICATION.md), [API_LIMITATIONS.md](docs/research/API_LIMITATIONS.md) and [THREAT_MODEL.md](docs/THREAT_MODEL.md). Update research docs with source URLs and dates, keep official conflicts visible, and add tests. Never claim a live verification you did not perform. If you gain a tenant, record only sanitized evidence (no real tokens or tenant data in the repo).
+Before modifying endpoint defaults, scopes, audience/issuer checks, storage, or redaction rules, read [AUTHENTICATION.md](docs/research/AUTHENTICATION.md), [API_LIMITATIONS.md](docs/research/API_LIMITATIONS.md), and [THREAT_MODEL.md](docs/THREAT_MODEL.md). Cite official URLs and page dates when updating research docs, keep official documentation conflicts visible, and add tests. Never claim a live verification you did not run. If you test against a consenting tenant, record only redacted evidence.
 
 ## Release status
 
-This is a 0.1 alpha repository. No tags, packages, installers, signing or publishing/release artifacts exist yet. Any release requires explicit maintainer/user authorization and completion of the hardening phase plus live verification. See [ROADMAP.md](ROADMAP.md).
+This repository is a 0.1 alpha. No release tags, signed installers, or published artifacts exist. Any release requires maintainer approval, completion of the hardening checklist in [docs/RELEASE.md](docs/RELEASE.md), and live tenant verification. See [ROADMAP.md](ROADMAP.md).

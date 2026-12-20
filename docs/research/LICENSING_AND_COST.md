@@ -7,7 +7,7 @@
 - **Work IQ API reached general availability on 2026-06-16.** Microsoft's GA notice says there is **no separate Work IQ API subscription, SKU, or per-user license**. Access is billed through a **consumption model using Copilot Credits**.
 - **Work IQ API usage is not a Microsoft 365 Copilot license entitlement.** Microsoft's overview and December 2026 Copilot Credits Guide say API access is independent of Microsoft 365 Copilot licensing and is available through usage-based billing; native Copilot experiences carry no incremental Work IQ charge, but API calls in your own or third-party agents consume Copilot Credits.
 - **Required regardless of the licence question:** tenant enablement; delegated Entra authentication with tenant-wide admin consent; **Copilot Credits usage-based billing enabled**; calling users covered by a **spending policy that includes the Work IQ API service**; users' existing Microsoft 365 data permissions; and tenant policy coverage. Missing billing/consent typically appears as 401/403, not a free fallback.
-- **The Microsoft 365 Copilot licence prerequisite is genuinely unresolved in official documentation.** Several current pages say API access is independent of Copilot licensing. An older Foundry quickstart still says every calling user needs a Copilot licence, and the A2A quickstart has a residual statement about a recently assigned Copilot licence and index build time. Do not state either side as universal fact; verify the exact integration path and tenant with Microsoft or a tenant admin.
+- **The Microsoft 365 Copilot licence prerequisite is unresolved in official documentation.** Several current pages say API access is independent of Copilot licensing. An older Foundry quickstart still says every calling user needs a Copilot licence, and the A2A quickstart has a residual statement about a recently assigned Copilot licence and index build time. Do not state either side as universal fact; verify the exact integration path and tenant with Microsoft or a tenant admin.
 
 ## 2. What is charged
 
@@ -15,8 +15,8 @@ Official sources describe a two-part model:
 
 | Consumption | Published rate | Confidence / caveats |
 |---|---|---|
-| **Work IQ Tools API** — actions/tools invoked through Work IQ | **Static 0.1 Copilot Credits per API call** | Stated in the GA notice and Dec 2026 Copilot Credits Guide. Which individual MCP tools count as Tools vs Chat/Context is not enumerated publicly. |
-| **Work IQ Chat/Context API** — query-style grounding, retrieval, reasoning | **Variable**, driven by models, runtime, context and tools | No formula or credits-per-message table is published in the Work IQ section. |
+| **Work IQ Tools API** (actions/tools invoked through Work IQ) | **Static 0.1 Copilot Credits per API call** | Stated in the GA notice and Dec 2026 Copilot Credits Guide. Which individual MCP tools count as Tools vs Chat/Context is not enumerated publicly. |
+| **Work IQ Chat/Context API** (query-style grounding, retrieval, reasoning) | **Variable**, driven by models, runtime, context and tools | No formula or credits-per-message table is published in the Work IQ section. |
 | **Native Copilot experiences** (Work IQ in Microsoft Copilot chats, Word/Excel/PowerPoint, native agents) | No incremental Work IQ charge | Covered by the Copilot subscription for those experiences. A Copilot licence does not make API calls free. |
 | **Work IQ API use in custom/third-party agents** | Billed in Copilot Credits under the tenant's billing/spending policy | Copilot Credits are pooled at tenant level and shared with other eligible Microsoft AI services. |
 

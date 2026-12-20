@@ -1,8 +1,6 @@
-# Claims ledger — docs-versus-actual gauntlet
+# Claims ledger
 
-This ledger names the evidence behind the project's load-bearing claims. It is deliberate
-overlap with the narrative docs: the prose explains intent, while this table points at the
-code, tests and scripts that would fail if the claim drifted.
+This ledger maps the project's core claims to verifiable repository evidence. Narrative docs explain design intent, while this table links each claim to the code, tests, or scripts that fail if behavior drifts.
 
 `node scripts/gate-claims.mjs` checks that every route and capability-map id appears here, that
 each claim has a recognised status and that every backticked evidence path exists. It cannot
@@ -20,9 +18,7 @@ local automation and therefore not live-tenant verified". See
 `evaluations`, `protocol-comparison`, `security-inspector`, `security-redaction`,
 `live-verification`, `release-pipeline`.
 
-Status vocabulary: `local` = implemented and covered by local automation; `partial` = some
-honest local coverage, with a named gap; `live-blocked` = needs a consenting tenant;
-`planned` = not built.
+Status vocabulary: `local` = implemented and covered by local automation; `partial` = verified local coverage with a named gap; `live-blocked` = requires a consenting tenant; `planned` = not built.
 
 | Claim | Status | Evidence (must exist) |
 | --- | --- | --- |
@@ -59,11 +55,6 @@ honest local coverage, with a named gap; `live-blocked` = needs a consenting ten
 
 ## Reading the limits
 
-- **Partial** is not a quiet synonym for done: each partial capability is limited by a live
-  tenant, a browser/origin constraint or an implementation scope named in
-  [FEATURES.md](../FEATURES.md) and the capability map.
-- **Planned** items are not demoable. A route that happens to exist must not be read as
-  permission to claim the end-to-end capability is live.
-- Local automation cannot validate Microsoft consent, tenant policy, licences, throttling,
-  billing or the semantics of a live service. The single live retrieval probe returned HTTP
-  403 for licensing; see [RELEASE.md](RELEASE.md).
+- **Partial** does not mean done: each partial capability has a named live-tenant, browser-origin, or implementation scope limit listed in [FEATURES.md](../FEATURES.md) and the capability map.
+- **Planned** items are not demoable. A route existing in the sidebar does not mean the end-to-end capability is live.
+- Local automation cannot verify Microsoft consent, tenant policy, licences, throttling, billing, or live service behavior. The single live retrieval probe returned HTTP 403 for licensing; see [RELEASE.md](RELEASE.md).

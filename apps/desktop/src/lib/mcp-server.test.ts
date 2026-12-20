@@ -52,16 +52,15 @@ describe('elicitation', () => {
     });
   });
 
-  it('carries the task id and leaves url questions alone', () => {
+  it('carries the task id and parses url-mode elicitation questions', () => {
     const asked = parseElicitation({ ...result, taskId: 'task-1' })!;
     expect(buildResponses(asked, {}, 'decline').taskId).toBe('task-1');
-    expect(
-      parseElicitation({
-        inputRequests: {
-          x: { method: 'elicitation/create', params: { mode: 'url', url: 'https://example.com' } },
-        },
-      }),
-    ).toBeNull();
+    const urlAsked = parseElicitation({
+      inputRequests: {
+        x: { method: 'elicitation/create', params: { mode: 'url', url: 'https://example.com' } },
+      },
+    });
+    expect(urlAsked?.questions[0]).toMatchObject({ mode: 'url', url: 'https://example.com' });
   });
 
   it('gives up on a request it cannot show', () => {

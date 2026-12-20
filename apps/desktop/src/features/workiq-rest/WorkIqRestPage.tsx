@@ -13,6 +13,13 @@ import { useAppStore, type ConnectionProfile } from '@/app/store';
 import { useLibraryStore } from '@/app/library-store';
 import { navigate } from '@/app/routes';
 import { JsonView } from '@/components/JsonView';
+import { ModeSegmentedControl } from '@/components/ModeSegmentedControl';
+import {
+  AdaptiveCardsViewer,
+  ChatHistoryPanel,
+  ChatTextWithEntities,
+} from '@/components/ChatRichContent';
+import { downloadText } from '@/lib/download';
 import { isTauriRuntime, desktop, openExternalUrl, toApiError } from '@/lib/ipc';
 import type { AuthRequest } from '@/lib/ipc-types';
 import { activeResource, ensureOidcScopes, profileCapabilities } from '@/lib/scopes';
@@ -498,6 +505,13 @@ export function WorkIqRestPage() {
           .filter(Boolean),
         webEnabled: draft.webEnabled,
         additionalContext: contextItems,
+        ...(draft.latitude?.trim() && Number.isFinite(Number(draft.latitude))
+          ? { latitude: Number(draft.latitude) }
+          : {}),
+        ...(draft.longitude?.trim() && Number.isFinite(Number(draft.longitude))
+          ? { longitude: Number(draft.longitude) }
+          : {}),
+        ...(draft.countryOrRegion?.trim() ? { countryOrRegion: draft.countryOrRegion.trim() } : {}),
       };
       const turnStarted = nowMs();
       try {
@@ -622,37 +636,23 @@ export function WorkIqRestPage() {
           <span>
             <strong>Text-only REST chat; not live-verified here.</strong> The documented production
             path is <code>/rest</code>; <code>/rest/beta</code> is preview and subject to change.
-            The REST overview is not labelled preview, but Studio has not independently verified a
-            GA designation. The only documented delegated permission is <code>WorkIQAgent.Ask</code>
-            — a broad grant that includes access available to agents. No actions, content-
-            generation skills, tools, uploads, long-running tasks or model selection are exposed.
+            The REST overview is not labeled preview, but Studio has not independently verified a GA
+            designation. The only documented delegated permission is <code>WorkIQAgent.Ask</code>— a
+            broad grant that includes access available to agents. No actions, content- generation
+            skills, tools, uploads, long-running tasks or model selection are exposed.
           </span>
         </div>
 
         <div className="chat-toolbar">
-          <div className="chat-mode-switch" role="group" aria-label="Work IQ REST mode">
-            <ToggleButton
-              appearance="subtle"
-              checked={mode === 'demo'}
-              onClick={() => chooseMode('demo')}
-              disabled={running}
-            >
-              Synthetic demo
-            </ToggleButton>
-            <ToggleButton
-              appearance="subtle"
-              checked={mode === 'live'}
-              onClick={() => chooseMode('live')}
-              disabled={!isDesktop || running}
-              title={
-                isDesktop
-                  ? 'Use a Work IQ profile and call the REST endpoints from the desktop backend'
-                  : 'Live Work IQ REST calls are available only in the Work IQ Studio desktop app'
-              }
-            >
-              Live Work IQ (desktop)
-            </ToggleButton>
-          </div>
+          <ModeSegmentedControl
+            mode={mode}
+            onChange={chooseMode}
+            desktopAvailable={isDesktop}
+            disabled={running}
+            liveLabel="Live Work IQ (desktop)"
+            liveDisabledReason="Live Work IQ REST calls are available only in the Work IQ Studio desktop app."
+            ariaLabel="Work IQ REST mode"
+          />
           <div className="chat-mode-switch" role="group" aria-label="Work IQ REST version path">
             <ToggleButton
               appearance="subtle"
@@ -841,7 +841,7 @@ export function WorkIqRestPage() {
                           >
                             <div className="chat-response__text">
                               {message.text.trim() ? (
-                                message.text
+                                <ChatTextWithEntities text={message.text} />
                               ) : (
                                 <span className="chat-muted">
                                   This response message contained no text.
@@ -853,12 +853,13 @@ export function WorkIqRestPage() {
                                 <span className="chat-pill">{message.sensitivityLabel}</span>
                               ) : null}
                               {message.adaptiveCardsCount > 0 ? (
-                                <span className="chat-muted">
+                                <span className="chat-pill">
                                   {message.adaptiveCardsCount} adaptive card
-                                  {message.adaptiveCardsCount === 1 ? '' : 's'} not rendered
+                                  {message.adaptiveCardsCount === 1 ? '' : 's'}
                                 </span>
                               ) : null}
                             </div>
+                            <AdaptiveCardsViewer cards={message.adaptiveCards} />
                             {message.attributions.length > 0 ? (
                               <ul className="chat-attributions" aria-label="Response attributions">
                                 {message.attributions.map((attribution, attributionIndex) => (
@@ -870,6 +871,18 @@ export function WorkIqRestPage() {
                                       <span className="chat-pill">
                                         {attribution.attributionType}
                                       </span>
+                                    ) : null}
+                                    {attribution.imageWebUrl ? (
+                                      <button
+                                        type="button"
+                                        className="chat-link-button"
+                                        onClick={() => openExternalUrl(attribution.imageWebUrl!)}
+                                        title={attribution.imageWebUrl}
+                                      >
+                                        Image ({attribution.imageWidth ?? '?'}×
+                                        {attribution.imageHeight ?? '?'})
+                                        <Open16Regular aria-hidden="true" />
+                                      </button>
                                     ) : null}
                                     {attribution.seeMoreWebUrl ? (
                                       <button
@@ -1056,10 +1069,61 @@ export function WorkIqRestPage() {
                   placeholder="Example: John Doe’s birthday is January 1st."
                 />
                 <p className="field-help">
-                  Each non-empty line becomes <code>additionalContext[].text</code>.{' '}
+                  Each non-empty line becomes <code>additionalContext[].text</code> (or use{' '}
+                  <code>text | description</code> to include an optional <code>description</code>).{' '}
                   {contextItems.length} / 25 items · each up to 4,000 characters (local guards).
                 </p>
               </div>
+
+              <details className="workiq-advanced">
+                <summary>
+                  Optional locationHint geo coordinates (latitude, longitude, country)
+                </summary>
+                <div className="chat-composer__grid">
+                  <div className="form-field">
+                    <label className="field-label" htmlFor="workiq-rest-lat">
+                      Latitude <span className="chat-optional">-90 to 90</span>
+                    </label>
+                    <Input
+                      id="workiq-rest-lat"
+                      value={draft.latitude ?? ''}
+                      onChange={(_, data) =>
+                        setDraft((current) => ({ ...current, latitude: data.value }))
+                      }
+                      placeholder="59.3293"
+                      spellCheck={false}
+                    />
+                  </div>
+                  <div className="form-field">
+                    <label className="field-label" htmlFor="workiq-rest-lon">
+                      Longitude <span className="chat-optional">-180 to 180</span>
+                    </label>
+                    <Input
+                      id="workiq-rest-lon"
+                      value={draft.longitude ?? ''}
+                      onChange={(_, data) =>
+                        setDraft((current) => ({ ...current, longitude: data.value }))
+                      }
+                      placeholder="18.0686"
+                      spellCheck={false}
+                    />
+                  </div>
+                  <div className="form-field">
+                    <label className="field-label" htmlFor="workiq-rest-country">
+                      Country or region <span className="chat-optional">ISO code</span>
+                    </label>
+                    <Input
+                      id="workiq-rest-country"
+                      value={draft.countryOrRegion ?? ''}
+                      onChange={(_, data) =>
+                        setDraft((current) => ({ ...current, countryOrRegion: data.value }))
+                      }
+                      placeholder="SE"
+                      spellCheck={false}
+                    />
+                  </div>
+                </div>
+              </details>
 
               <div className="chat-options">
                 <Checkbox
@@ -1094,6 +1158,23 @@ export function WorkIqRestPage() {
                 >
                   {running ? 'Waiting for Copilot…' : 'Send message'}
                 </Button>
+                {turns.length > 0 ? (
+                  <Button
+                    appearance="subtle"
+                    onClick={() =>
+                      downloadText(
+                        'workiq-rest-transcript.json',
+                        JSON.stringify(
+                          { version, conversationId: conversation?.id, turns },
+                          null,
+                          2,
+                        ),
+                      )
+                    }
+                  >
+                    Export transcript
+                  </Button>
+                ) : null}
                 {running && arriving ? (
                   <p className="compare-answer__text" aria-live="polite">
                     {arriving}
@@ -1159,9 +1240,7 @@ export function WorkIqRestPage() {
                 </li>
                 <li>Gateway timeouts are possible; numeric REST rate limits are not published.</li>
                 <li>SSE is conversation snapshots, not token deltas. Beta is preview only.</li>
-                <li>
-                  No automatic retry. 90 s local timeout. Live tenant behaviour is unverified.
-                </li>
+                <li>No automatic retry. 90 s local timeout. Live tenant behavior is unverified.</li>
               </ul>
             </section>
 
@@ -1177,6 +1256,16 @@ export function WorkIqRestPage() {
                 maxChars={8_000}
               />
             </details>
+            <ChatHistoryPanel
+              collection="workiq_rest_conversations"
+              currentId={conversation?.id}
+              mode={mode}
+              turns={turns.map((t) => ({
+                question: t.question,
+                answer: t.responses.map((m) => m.text).join('\n'),
+                at: t.at,
+              }))}
+            />
           </aside>
         </div>
       </div>

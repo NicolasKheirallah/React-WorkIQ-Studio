@@ -4,11 +4,20 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### API Deep Dive — Work IQ, Microsoft IQ, Copilot Graph APIs, MCP 2026-07-28 & A2A 1.0
+- **Work IQ Explorer & Listen:** added Listen (Preview) real-time Teams meeting transcript SSE workflow (synthetic stream + live Rust `workiq_listen_stream` SSE consumer), `list_agents` agent picker for `ask` and `retrieve`, `fileUrls` on `ask`, full `retrieve` source scoping (`items_by_url`, `items_by_sharepoint_ids`, `shared_mailbox`, `connections[]`, `additional_search_terms`), workload path presets (`/sharepoint/`, `/office/`, `/pages/`, `/engage/`), Work IQ limit hints, and citation `sensitivityLabel.displayName` + one-click "Inspect with `fetch`".
+- **Copilot Search API & Retrieval:** added `POST /beta/copilot/search` (Rust `copilot_search_run`, Retrieval UI section, and Compare Surfaces integration), `sharePointEmbedded` (`containerTypeId`) data source support, and a 1–20 query Graph `$batch` matrix UI.
+- **Graph Explorer Copilot & Connectors:** added presets, permission hints, and synthetic fixtures for Meeting AI Insights (`aiInsights` structured viewer), Copilot Connectors (`external/connections` + `isQueryable` schema table), read-only Copilot Cost Management, Agent 365 Package Catalog, and Copilot Usage Reports, plus Graph SDK snippet generation (TypeScript, C#, Python, PowerShell).
+- **Copilot Chat & Work IQ REST Chat:** added `additionalContext` on Graph Chat, `description` and geo `locationHint` (`latitude`, `longitude`, `countryOrRegion`) on Work IQ REST, inline `<Person>`/`<File>`/`<Event>` entity chips, safe Adaptive Cards viewer, image attribution links, transcript export, and auto-persisted local conversation history.
+- **MCP `2026-07-28` & Multi-IQ Profiles:** added Fabric IQ and Foundry IQ resource/audience support with Rust token-destination pinning and Connection Dialog endpoint presets; added URL-mode elicitation, `subscriptions/listen` with auto-refresh toggle, `resources/templates/list`, `completion/complete`, `ttlMs`/`cacheScope` display, `fetch_blob` binary preview/save, `resource_link` rendering, opt-in sandboxed MCP Apps (`ui://`) iframe viewer with controlled `postMessage` bridge, and one-click `403 insufficient_scope` step-up scope merge.
+- **A2A `1.0` & Permission Inspector:** added `SubscribeToTask`, `ListTasks`, `GetExtendedAgentCard`, `historyLength`/`blocking`, custom `/a2a/{agent-id}/` URL helper, `data`/`url`/`file` part rendering, RFC 7515/8785 JWS Agent Card signature verification, and live JWT claim-to-rule diffing in Permission Inspector.
+
 ### Protocol mismatches found against the published docs
 - MCP: modern sessions declare form elicitation and the Tasks extension. A call that returns a task is followed to its result, task questions are answered with `tasks/update`, and cancelling a call cancels its task. The Work IQ Explorer can now answer server questions.
 - A2A: Work IQ confirmation, input and sign-in requests can be answered, and messages to Work IQ carry the time zone.
 - Retrieve: source titles come from `resourceMetadata`; a run that stops with an error is reported as failed.
 - The licensing error hint describes Copilot Credits and spending policies.
+- Connections shows the one-time command that enables Work IQ in a tenant, and there are error hints for a policy refusal and for a multitenant sign-in failure.
 
 ## [0.1.0] — 2026-12-20 (prepared, not published)
 

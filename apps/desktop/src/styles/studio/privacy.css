@@ -12,10 +12,9 @@
   display: block;
   margin-bottom: 4px;
   color: var(--accent);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .privacy-summary {
@@ -46,11 +45,11 @@
   line-height: 1.55;
 }
 
-.privacy-retention {
+.privacy-summary .privacy-retention {
   padding-left: 14px;
   border-left: 2px solid var(--accent-line);
-  color: var(--text-soft) !important;
-  font-size: 13px !important;
+  color: var(--text-soft);
+  font-size: 13px;
 }
 
 .privacy-section-head {

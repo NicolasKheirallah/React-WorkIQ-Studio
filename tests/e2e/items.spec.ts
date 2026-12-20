@@ -91,7 +91,7 @@ test('a trace search can be kept as a view', async ({ page }) => {
 
 test('an agent card is read without fetching it', async ({ page }) => {
   await page.goto('/#/workiq');
-  await page.getByText('Read an A2A agent card').click();
+  await page.getByText(/Read .*A2A agent card/).click();
   await page
     .getByRole('textbox', { name: 'Agent card JSON' })
     .fill(

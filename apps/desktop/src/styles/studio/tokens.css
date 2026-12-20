@@ -157,6 +157,55 @@
   --hl-soft: #082338;
 }
 
+/*
+ * Live FluentProvider token bridge: inside FluentProvider, studio custom properties
+ * resolve directly from Fluent UI React v9's injected CSS variables so theme switches
+ * and high-contrast themes propagate automatically without manual hex drift.
+ * The :root fallbacks above remain for document-level styling outside FluentProvider.
+ */
+.fui-FluentProvider {
+  --bg: var(--colorNeutralBackground3);
+  --bg-elevated: var(--colorNeutralBackground2);
+  --surface: var(--colorNeutralBackground1);
+  --surface-2: var(--colorNeutralBackground2);
+  --surface-3: var(--colorNeutralBackground4);
+  --surface-hover: var(--colorNeutralBackground1Hover);
+  --surface-selected: var(--colorNeutralBackground1Selected);
+  --code-bg: var(--colorNeutralBackground2);
+  --code-text: var(--colorNeutralForeground1);
+
+  --border: var(--colorNeutralStroke1);
+  --border-soft: var(--colorNeutralStroke2);
+  --divider: var(--colorNeutralStroke2);
+  --text: var(--colorNeutralForeground1);
+  --text-soft: var(--colorNeutralForeground2);
+  --muted: var(--colorNeutralForeground3);
+  --faint: var(--colorNeutralForeground4);
+
+  --accent: var(--colorBrandForeground1);
+  --accent-strong: var(--colorBrandForeground2);
+  --accent-fill: var(--colorBrandBackground);
+  --accent-fill-hover: var(--colorBrandBackgroundHover);
+  --accent-fill-pressed: var(--colorBrandBackgroundPressed);
+  --accent-ink: var(--colorNeutralForegroundOnBrand);
+  --accent-soft: var(--colorBrandBackground2);
+  --accent-line: var(--colorBrandStroke2);
+
+  --success-soft: var(--colorStatusSuccessBackground1);
+  --success-line: var(--colorStatusSuccessBorder1);
+  --warning-soft: var(--colorStatusWarningBackground1);
+  --warning-line: var(--colorStatusWarningBorder1);
+  --danger-soft: var(--colorStatusDangerBackground1);
+  --danger-line: var(--colorStatusDangerBorder1);
+
+  --selection-bg: var(--colorBrandBackground2Hover);
+  --scrim: var(--colorBackgroundOverlay);
+  --shadow-soft: var(--shadow4);
+  --shadow-popover: var(--shadow16);
+  --shadow: var(--shadow64);
+  --focus-ring: var(--colorStrokeFocus2);
+}
+
 :root {
   /* Type — Windows-first Fluent stack. Segoe UI Variable where installed. */
   --font-ui:

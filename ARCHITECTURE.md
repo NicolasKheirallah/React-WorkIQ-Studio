@@ -1,206 +1,193 @@
 # Architecture
 
-Work IQ Studio 0.1 alpha is a **Tauri 2 desktop application** with a React/Fluent UI front end, a Rust backend, and a small pure TypeScript core package. The browser preview runs only the offline synthetic demo. This document describes the intended system and the parts that exist today; status details live in [FEATURES.md](FEATURES.md), and live-tenant verification remains blocked.
+Work IQ Studio 0.1 alpha is a Tauri 2 desktop application with a React and Fluent UI front end, a Rust backend, and a pure TypeScript core package (`@workiq-studio/core`). The browser preview runs only the offline synthetic demo.
 
-## 1. System shape
+This document describes the system layout, trust boundaries, runtime data flows, and module map. For exact feature readiness, see [FEATURES.md](FEATURES.md).
 
-```
+## 1. System overview
+
+```text
 ┌──────────────────────────── Tauri WebView (React 19 + Fluent v9) ───────────────────────────┐
 │  Sidebar · Topbar · CommandPalette · ToastStack                                              │
-│  MCP Playground: tool catalog · request editor (form/JSON) · response · timeline             │
-│  Copilot Retrieval Inspector (demo / Graph v1.0 or beta / compare) · Traces · Collections     │
-│  Connections · Settings · Capability map                                                    │
-│  Zustand preferences/profiles (webview storage) · library store (traces / saved requests)    │
+│  MCP Playground · Work IQ Explorer · Retrieval Inspector · Copilot Chat · Work IQ REST       │
+│  Graph Explorer · A2A Playground · Compare · Protocol Contracts · Permission Inspector       │
+│  Traces · Collections · Connections · Privacy · Settings · Capability Map                    │
+│  Zustand stores (profiles, settings, layouts) · Library store (traces, saved requests)       │
 └───────────────────────────────┬─────────────────────────────────────────────────────────────┘
                                 │ Tauri invoke (typed JSON; sanitized models only)
 ┌───────────────────────────────▼───────────────────────────── Rust backend ──────────────────┐
 │  lib.rs commands: app_info · open_external · auth_* · detect_cli · documents_* · mcp_*        │
-│    · copilot_retrieval_run · copilot_retrieval_batch_run (fixed Graph endpoints only)        │
-│    · copilot_chat_create · copilot_chat_turn · copilot_chat_turn_stream (Graph beta only)   │
-│    · workiq_rest_create · workiq_rest_turn · workiq_rest_turn_stream (Work IQ REST)        │
-│    · graph_request · a2a_send · fetch_metadata · mcp_read · mcp_wire                        │
+│    · copilot_retrieval_run · copilot_retrieval_batch_run · copilot_search_run                │
+│    · copilot_chat_create · copilot_chat_turn · copilot_chat_turn_stream                      │
+│    · workiq_rest_create · workiq_rest_turn · workiq_rest_turn_stream · workiq_listen_stream  │
+│    · graph_request · a2a_send · fetch_metadata · mcp_read · mcp_wire                         │
 │  auth: PKCE + loopback listener + token exchange/refresh · OS keychain via keyring · claims   │
-│  mcp: tool headers · protocol (modern+legacy) · policy · http (Streamable HTTP) · stdio      │
-│  graph: Retrieval validation · all-required scope check · fixed Graph POST / $batch            │
-│  storage: rusqlite (traces, saved_requests) · cli: `workiq version` detection                 │
+│  mcp: tool headers · protocol (modern + legacy) · policy · http (Streamable HTTP) · stdio    │
+│  graph: Retrieval validation · all-required scope check · fixed Graph POST / $batch          │
+│  storage: rusqlite (traces, saved_requests, conversations, crash_reports) · cli detection    │
 └───────────────┬──────────────────────────────┬───────────────────────────────┬──────────────┘
                 │ HTTPS (reqwest, rustls)       │ child process stdio           │ local disk
-      Work IQ remote MCP endpoint      workiq mcp / custom trusted command     SQLite + OS keychain
-      Graph /copilot/retrieval (fixed)  (no shell; explicit trust)             + webview storage
+      Work IQ remote MCP / REST / A2A   workiq mcp / custom trusted command    SQLite + OS keychain
+      Microsoft Graph (fixed paths)     (no shell; explicit trust)             + webview storage
       Entra login/token endpoints
 ```
 
-Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema validation, evaluation metrics, IDs) consumed by both the UI and tests.
+The shared `packages/core` package provides credential redaction, tool policy classification, bounded JSON Schema validation, evaluation metrics, and ID helpers used by both the UI and tests.
 
-## 2. Trust boundaries (summary)
+## 2. Trust boundaries
 
 | Boundary | Rule |
 |---|---|
-| Webview ↔ Rust | Tokens never cross. IPC returns only typed sanitized models (`AuthStatus`, `McpConnectResult`, tool results with credential-shaped fields redacted). Capability grants `core:default` only. |
-| Webview network | CSP restricts to self/IPC; outbound HTTP/stdio is done by Rust. Browser preview does not make live connections. |
-| Rust ↔ Entra | System browser + PKCE S256 + state/nonce; fixed authority host; loopback `127.0.0.1`; redirect `http://localhost:{port}`; no client secret. |
-| Rust ↔ OS | Refresh token stored in OS credential store via `keyring`. Access token only in memory. SQLite under app data dir with 0600 (Unix). |
-| Rust ↔ MCP server | A profile's bearer token is attached only for the API it was issued for (`workiq.svc.cloud.microsoft` or `graph.microsoft.com`, HTTPS 443); other servers are reached without one. TLS validation via rustls; redirects disabled; endpoint must be HTTPS or loopback HTTP; response size caps and timeout. Server output is untrusted data. |
-| Rust ↔ Microsoft Graph Retrieval | Only the fixed Graph Retrieval endpoints (`/v1.0/copilot/retrieval`, opt-in `/beta/copilot/retrieval`, and their `/…/$batch` counterparts); a Graph-resource token covering every required scope (union across batch items) is attached in Rust. Redirects disabled, 30 s timeout, 16 MB success cap, 64 KB error-body cap, no automatic retry. The bearer token never enters IPC, results or errors. Graph output is untrusted data. |
-| Rust ↔ stdio child | Spawn directly without a shell, only after a native dialog shows the exact command and arguments; allow-listed environment; the process group is stopped on disconnect and exit; stdout reserved for JSON-RPC, stderr tail bounded. |
-| Webview ↔ Rust authority | Rust holds read-only state (on at every launch). Leaving it, each write-like or unclassified call, and each new local command are confirmed in native dialogs the webview cannot open or answer ([ADR-0007](docs/adr/0007-rust-authority.md)). |
-| App ↔ local data | Traces/saved requests/export sanitized; email redaction opt-in; response-body persistence opt-out; no default telemetry. See [THREAT_MODEL.md](docs/THREAT_MODEL.md). |
+| Webview to Rust | Access and refresh tokens never cross IPC. Rust returns typed, sanitized models (`AuthStatus`, `McpConnectResult`, and redacted tool results). Tauri capability grants `core:default` only. |
+| Webview network | CSP restricts the webview to self and IPC. Rust performs all outbound HTTP and stdio traffic. The browser preview makes no live network calls. |
+| Rust to Entra ID | System browser with PKCE S256, state, and nonce against a fixed authority host. Uses loopback `127.0.0.1` (`http://localhost:{port}`) and no client secret. |
+| Rust to OS | Refresh tokens live in the OS credential store via `keyring`. Access tokens stay in Rust memory only. Local SQLite sits in the app data directory with `0600` permissions on Unix. |
+| Rust to MCP servers | A bearer token is attached only for the API host it was issued for (`workiq.svc.cloud.microsoft`, `graph.microsoft.com`, or configured Fabric/Foundry IQ hosts over HTTPS 443). Other endpoints run without a token. TLS uses rustls, redirects are disabled, response sizes and timeouts are capped, and all server output is untrusted data. |
+| Rust to Microsoft Graph Retrieval | Calls only fixed Graph Retrieval endpoints (`/v1.0/copilot/retrieval`, opt-in `/beta/copilot/retrieval`, and their `/$batch` endpoints) with a Graph token covering all required scopes. Redirects are disabled, timeout is 30 s, success responses cap at 16 MB, error bodies cap at 64 KB, and calls never auto-retry. |
+| Rust to stdio child processes | Spawns directly without a shell after a native dialog displays the exact command and arguments. Uses an allow-listed environment, terminates the process group on disconnect or exit, reserves stdout for JSON-RPC, and caps stderr tails. |
+| Webview to Rust authority | Rust owns the read-only flag (on at every launch). Disabling read-only mode, running write-like or unclassified tools, and launching a local stdio command require native confirmation dialogs that the webview cannot bypass ([ADR-0007](docs/adr/0007-rust-authority.md)). |
+| App to local storage | Traces, saved requests, and exports are redacted before writing. Email redaction is opt-in, response-body persistence is opt-out, and there is no default telemetry. See [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md). |
 
-## 3. Runtime data flow: an MCP tool call
+## 3. Runtime data flows
 
-1. User connects: demo fixture or real HTTP/stdio. `McpConnectResult` includes era/protocol version, server info, capabilities, tools, warnings and session handle. UI receives **tools only**, not session secrets.
-2. UI classifies each tool with the shared core policy (mirrored in Rust), selects the first tool (demo: `retrieve`) and builds initial arguments from demo sample or schema defaults.
-3. As the user edits the form or raw JSON, the UI parses JSON and runs the bounded schema validator. Unvalidated schema keywords are disclosed; the server remains the final authority. Invalid arguments disable execution.
-4. Execution:
-   - `runReadOrApprove`: re-parse/validate, evaluate policy with read-only setting; read tools may run; write-like/unclassified opens the approval dialog with redacted arguments when read-only is off; blocked in read-only.
-   - On approval, `performCall(approved)` validates again, records client-observed validate/policy spans, then calls demo `invokeDemoTool` (local, 180 ms; `TRIGGER_SLOW` 1.5 s; `TRIGGER_ERROR` synthetic 429) or `desktop.mcpCallTool` (requestId, name, arguments, timeout; no approval flags).
-5. Backend applies its own read-only state, asks for native confirmation of a write-like call, performs the MCP call and returns the result object; errors are structured with typed `code`, message, optional details/retryable.
-6. UI redacts result for display and trace, measures duration, builds a `TraceRecord` with requested/effective policy snapshot, response status (`success`, `tool_error`, `error`, `cancelled`), result (unless response persistence off), error and spans, adds it to the library store (persisted locally), then updates the response pane and timeline.
-7. Cancellation: UI sets cancelling, aborts demo timeout, calls `mcp_cancel_call` for a real session, or the backend cancels its token. It records a cancelled outcome; a write-like call may have an ambiguous remote outcome and is never auto-retried.
+### 3.1 MCP tool call
 
-## 3a. Runtime data flow: Copilot Retrieval Inspector
+1. **Connect:** the user connects to the demo fixture or a desktop HTTP/stdio server. `McpConnectResult` returns protocol version, server info, capabilities, tools, warnings, and a session handle. No session secrets reach the UI.
+2. **Classify and edit:** the UI classifies each tool with `packages/core` policy (mirrored in Rust), pre-selects a tool, and populates arguments from demo samples or schema defaults. As the user edits the form or raw JSON, the bounded validator checks types and constraints. Unsupported JSON Schema keywords are disclosed, and invalid arguments disable execution.
+3. **Gate and approve:** `runReadOrApprove` re-validates arguments and evaluates policy against read-only mode. Read tools run directly; write-like and unclassified tools are blocked in read-only mode and require per-call approval when read-only mode is off.
+4. **Execute:** `performCall` records client-observed validate/policy spans and calls either `invokeDemoTool` (local demo: 180 ms, `TRIGGER_SLOW` 1.5 s, `TRIGGER_ERROR` synthetic 429) or `desktop.mcpCallTool`.
+5. **Enforce in Rust:** the backend checks its own read-only state, opens a native confirmation dialog for write-like or unclassified calls, executes the MCP request, and returns a structured result or typed error.
+6. **Redact and trace:** the UI redacts the result, measures elapsed time, writes a `TraceRecord` (policy snapshot, status, optional result, error, and client-observed spans) to local storage, and updates the response and timeline panes.
+7. **Cancel:** cancelling aborts the demo timer or invokes `mcp_cancel_call`. Write-like calls that time out or cancel display a warning because remote completion is unknown, and Studio never retries them automatically.
 
-1. `#/retrieval` opens in **Synthetic demo** mode (the only mode available in browser preview). `runSyntheticRetrieval` validates the draft and returns Graph-shaped synthetic `retrievalHits` after 240 ms, clearly labelled "SYNTHETIC DEMO — NOT MICROSOFT 365". No network request is made. Graph `v1.0` is the default; `beta` is opt-in and may add synthetic page numbers/thumbnails. The user can add a second query (request B) with its own data source/filter/connector IDs; shared settings are max results, resource metadata and API version.
-2. In the desktop app the user can choose **Live Graph (desktop)** and a saved Graph-resource profile. `readyGraphProfile` requires UUID client ID, non-empty tenant and a capability heuristic (`Files.Read.All` + `Sites.Read.All`, or `ExternalItem.Read.All`). For both drafts the UI computes required scopes, shows missing scopes/blockers and disables Run.
-3. A single run sends `copilot_retrieval_run` with the profile's auth metadata, validated request fields and `apiVersion`/`includeThumbnails`. A comparison sends one `copilot_retrieval_batch_run` with both payloads in a Graph JSON `$batch`; Rust validates 1–20 items, builds the fixed `/copilot/retrieval` subrequests, requires the union of their scopes and keeps per-item status/request ID. No access token or arbitrary endpoint is accepted from the webview. The Rust command re-validates in `graph.rs`, asks `AuthService.access_token_requiring_all` for a token covering every required scope, then POSTs the fixed Graph endpoint.
-4. Rust caps response and error bodies, applies timeouts and disables redirects. Top-level HTTP 401/403/429/5xx map to typed errors with sanitized details (request ID, Graph code/message truncated, Retry-After); per-item non-2xx statuses stay attached to their query. No automatic retry is performed. Success JSON returns to the webview with status and elapsed ms; for `$batch`, Graph exposes only whole-batch latency. The bearer token is never returned.
-5. The webview's `readRetrievalHits` defensively reads the JSON and renders hit cards, extract text, cosine similarity (or "no relevanceScore returned"), sensitivity-label display name, requested metadata and a Raw JSON tab. Beta page numbers are validated; thumbnail bytes are accepted only for PNG/JPEG/WebP/GIF valid base64 (documented `mediaType` or example `mimeType`, 25 per hit, 2 MB chars each) and otherwise omitted with a warning. A shape warning is shown if `retrievalHits` is missing; no citation object is invented. Comparison matches hits by normalized URL (title/extract fallback), and shows shared/only-A/only-B counts, ranks and score deltas. The page shows measured latency and only response-reported usage/cost (never estimates); it exports sanitized Markdown/JSON reports and records each run as a `protocol: graph`, `surface: retrieval` trace in Trace Inspector.
-6. **Not implemented:** background refresh, automatic retries, live-tenant validation, beta `sharePointEmbedded` or other unlisted beta fields, and a UI for more than two comparison requests (the Rust batch path accepts up to 20). The MCP Playground's synthetic `retrieve` tool is unrelated to this Graph client and remains separate.
+### 3.2 Copilot Retrieval Inspector
 
-## 3b. Runtime data flow: Work IQ Explorer
+1. `#/retrieval` defaults to **Synthetic demo** mode (the only mode in browser preview). `runSyntheticRetrieval` returns labelled synthetic `retrievalHits` after 240 ms with no network activity. Users can add a second query (request B) for side-by-side comparison and optionally toggle `Graph beta (preview)` for synthetic page numbers and thumbnails.
+2. On desktop, **Live Graph** requires a complete Graph-resource profile with `Files.Read.All` + `Sites.Read.All` (SharePoint/OneDrive) or `ExternalItem.Read.All` (connectors). Missing scopes disable the Run button.
+3. Single runs invoke `copilot_retrieval_run`; comparisons invoke `copilot_retrieval_batch_run` with both queries in one Graph JSON `$batch` (Rust supports 1–20 subrequests and checks the union of required scopes). No bearer token or arbitrary URL crosses IPC.
+4. Rust enforces timeouts, size caps, and disabled redirects, maps HTTP 401/403/429/5xx to typed errors, and never retries automatically. Per-item non-2xx statuses stay attached to their query.
+5. `readRetrievalHits` renders hit cards, extracts, cosine similarity (or `no relevanceScore returned`), sensitivity label display name, requested metadata, and raw JSON. Beta thumbnails accept only valid PNG, JPEG, WebP, or GIF base64 payloads (max 25 per hit, 2,000,000 base64 chars each). Comparison matches hits by normalized URL (falling back to title/extract) and shows rank and score deltas.
+6. Each run records a `protocol: graph`, `surface: retrieval` trace and supports sanitized Markdown/JSON report export. Usage and cost appear only when returned by the API.
 
-1. `#/workiq` starts with the labelled synthetic `ask`/`retrieve`/`search_paths`/`get_schema` catalog. The same `ConnectionDialog` can replace it with an HTTP or stdio session; session cleanup uses `mcp_disconnect`. No Explorer-specific Tauri command exists.
-2. `lib/workiq.ts` holds draft validation and argument builders: retrieve strategy/capability presets, the local agentId-versus-capabilities guard and the optional 4,000-character local query guard; ask question/time zone plus optional conversationId. `lib/workiq-conversations.ts` lists/saves/deletes the local `workiq_conversations` documents using the shared storage layer (SQLite desktop, localStorage preview).
-3. The page evaluates the shared `classifyTool`/`evaluateInvocation` policy. `retrieve`, `search_paths` and `get_schema` are recognised read tools. `ask` is unclassified and requires the per-call `ApprovalDialog` after read-only is turned off; read-only blocks it without a request or trace. The connection mode cannot mix with a saved transcript from another mode.
-4. Every call uses the same boundary as the Playground: demo `invokeDemoTool`, or `desktop.mcpCallTool({sessionId, requestId, name, arguments, timeoutMs})`. No auto-retries and no arbitrary endpoint. A `TraceRecord` is written for each call (provider `Work IQ Explorer`, arguments, policy snapshot, synthetic flag, result/error, one client-observed transport span).
-5. Ask reads the documented JSON-string content block via `extractAskAnswer` (plain text fallback keeps `structured: false`), shows the answer through the constrained `SafeMarkdown` renderer, appends a turn and saves the record. Follow-ups pass only the returned `conversationId`. Retrieve extracts `application/vnd.ms-workiq.retrieval` results via `extractRetrievalResults` for source cards; a missing shape is a warning, never an invented hit. Discovery parses `search_paths` paths defensively, then requests `get_schema` only for declared fetch/create/update operations and pretty-prints JSON or shows text verbatim.
-6. **Not implemented:** live-tenant verification, A2A messaging inside the Explorer (the separate `#/a2a` page covers A2A transport — see 3e), resource-fetch UI, server-side conversation listing and history sync. The only live evidence is mocked Tauri IPC in Playwright.
+### 3.3 Work IQ Explorer
 
-## 3c. Runtime data flow: Copilot Chat API preview
+1. `#/workiq` opens with a synthetic `ask`/`retrieve`/`search_paths`/`get_schema` catalog and reuses `ConnectionDialog` and `mcp_call_tool` for desktop HTTP/stdio sessions.
+2. `lib/workiq.ts` validates retrieve presets, strategies, capability allow-lists, the `agentId`-versus-capabilities guard, and the local 4,000-character query limit. `lib/workiq-conversations.ts` persists `workiq_conversations` locally (SQLite on desktop, `localStorage` in preview).
+3. `retrieve`, `search_paths`, and `get_schema` are read tools. `ask` stays unclassified and requires read-only mode off plus per-call approval. Demo and live modes never share a `conversationId`.
+4. `extractAskAnswer` parses documented JSON text blocks (falling back to plain text without inventing a conversation ID) and renders text through `SafeMarkdown`. `extractRetrievalResults` builds numbered source cards from `application/vnd.ms-workiq.retrieval` payloads. Discovery lists `search_paths` results and requests `get_schema` only for declared `fetch`, `create`, or `update` operations.
+5. Every call records a sanitized `TraceRecord` under provider `Work IQ Explorer`.
 
-1. `#/chat` is explicitly preview-only. It targets the **Graph-hosted** Copilot Chat API — `https://graph.microsoft.com/beta/copilot/conversations` — never Work IQ REST or MCP `ask`. Browser preview uses labelled synthetic conversations; live mode is disabled outside Tauri. A live profile must be a complete Graph-resource profile with all seven permissions in `CHAT_API_SCOPES` (`Sites.Read.All`, `Mail.Read`, `People.Read.All`, `OnlineMeetingTranscript.Read.All`, `Chat.Read`, `ChannelMessage.Read.All`, `ExternalItem.Read.All`; not `CopilotChat.Read`). Missing scopes and blockers are shown; the page never calls Graph itself.
-2. On first live send, Rust `copilot_chat_create` receives the profile auth metadata (no tokens), requires all seven scopes via `access_token_requiring_all`, POSTs `{}` to the fixed create endpoint and returns a `CopilotChatResult` (parsed conversation JSON, status, duration, request id). The returned id is retained for follow-up turns; `New conversation` clears page state only.
-3. `copilot_chat_turn` / `copilot_chat_turn_stream` validate a typed turn in `chat.rs` — message (local 8,000-char guard), locationHint.timeZone, optional https file URIs (20 max, no credentials), per-turn web grounding. The client builds the body (`message.text`, `locationHint`, `contextualResources.files[]` and `webContext.isWebEnabled`) and uses fixed encoded paths (`/chat` or `/chatOverStream`); the conversation id cannot alter the host. HTTP is limited to 90 s overall, disables redirects, caps success/error bodies, maps 401/403/429/5xx to typed errors and never retries. No bearer token enters IPC, traces or results.
-4. The synchronous response is parsed into `ChatConversation` (`lib/chat.ts`). `chatOverStream` is read in full (and forwarded snapshot by snapshot, see below); `parse_chat_sse` joins multi-line `data:` fields, ignores comments/event/id/`[DONE]`, and returns JSON conversation snapshots. The webview picks the last parseable snapshot, shows per-snapshot counts and says explicitly that these are snapshots, not token deltas. While the response is read, each snapshot is also sent to the webview and the newest text is shown until it completes. No adaptive-card rendering or image hotlinking.
-5. Message role inference: the reviewed preview docs do not show a dedicated role field. The parser prefers `@odata.type` containing `ResponseMessage`; absent that it scopes to messages after the exact echoed prompt. If no response remains it warns rather than promoting an echoed prompt. Attributions are rendered from structured `messages[].attributions`; inline reference markers are not parsed into invented citations.
-6. Each create/turn records a sanitized `TraceRecord` with `protocol: 'chat'`, `surface: 'chat'`, operation, request body (no auth), result/error, measured duration and one client-observed transport span. **Not implemented:** live verification, saving conversations, tools/actions, adaptive cards, Graph v1.0 Chat.
+### 3.4 Copilot Chat API preview
 
-## 3d. Runtime data flow: Work IQ REST Chat
+1. `#/chat` targets the Graph-hosted beta Copilot Chat API (`https://graph.microsoft.com/beta/copilot/conversations`), separate from Work IQ REST and MCP `ask`. Live desktop mode requires a Graph profile with all seven permissions in `CHAT_API_SCOPES` (`Sites.Read.All`, `Mail.Read`, `People.Read.All`, `OnlineMeetingTranscript.Read.All`, `Chat.Read`, `ChannelMessage.Read.All`, `ExternalItem.Read.All`).
+2. The first live message calls `copilot_chat_create` (`POST /beta/copilot/conversations` with `{}`) and retains the returned conversation ID for follow-ups.
+3. `copilot_chat_turn` (`/chat`) and `copilot_chat_turn_stream` (`/chatOverStream`) validate message text (8,000-char local guard), required IANA `locationHint.timeZone`, optional HTTPS file URIs (max 20, no credentials), and per-turn web grounding. Rust enforces a 90 s timeout, disabled redirects, size caps, typed error mapping, and no retries.
+4. `parse_chat_sse` parses multi-line `data:` SSE payloads into conversation snapshots (not token deltas) and streams each snapshot to the webview as it arrives.
+5. `lib/chat.ts` infers response messages by preferring `@odata.type` containing `ResponseMessage`, or by selecting messages after the echoed prompt. Attributions come only from structured `messages[].attributions`. Each create/turn records a `protocol: chat`, `surface: chat` trace.
 
-1. `#/workiq-rest` calls the Work IQ REST chat API at `https://workiq.svc.cloud.microsoft` with the explicit production `/rest` path (default) or preview `/rest/beta` path. It is separate from the Graph-hosted Copilot Chat API (`graph.microsoft.com/beta`) and MCP `ask`. The only documented delegated scope is `WorkIQAgent.Ask`; a live profile must be a complete Work IQ resource profile and must contain it (`WorkIQ.Read` alone is blocked). Browser preview offers only the labelled synthetic demo. No conversation is saved.
-2. First live send calls `workiq_rest_create` → `POST …/conversations` with `{}`. Rust requires `WorkIQAgent.Ask` via `access_token_requiring_all` and returns the parsed conversation (id, state/status, turnCount, messages, raw JSON, duration, status, request id). Follow-ups use the returned id. Changing the version path or `New conversation` clears local state.
-3. `workiq_rest_turn` / `workiq_rest_turn_stream` target only the fixed `…/conversations/{id}/chat` and `…/chatOverStream` URLs (id validated as one path segment, URL segments encoded). Body validation reuses chat's message (8,000-char local guard), required IANA `locationHint.timeZone`, optional https file URIs (dedupe, 20 max, no credentials), per-turn `contextualResources.webContext.isWebEnabled`, and adds optional `additionalContext: [{text}]` (one per line, local 25 × 4,000-char guard). The request preview never contains auth.
-4. `workiq_rest.rs` mirrors the Graph chat safety envelope: 90 s local timeout, no redirects, 16 MB success cap / 64 KB error cap, typed 401/403/429/5xx mapping (no numeric REST rate limit is documented), no automatic retry, no token in results or traces. `chatOverStream` is read to completion; the shared `parse_chat_sse` returns conversation snapshots, not token deltas. While it is read, each snapshot is also sent to the webview over a channel and the newest text is shown until the reply is complete; the UI then shows the snapshot count/list and the final conversation.
-5. Response display reuses the defensive conversation parser (`state` or `status`, `turnCount`, `@odata.type` response messages, structured attributions, sensitivity-label display name, adaptive-card count). Echo-safe selection prefers response-typed messages; otherwise it scopes to messages after the echoed prompt. Each create/turn records a sanitized trace with `protocol: 'rest'`, `surface: 'rest'`, operation, request body (no auth), result/error, duration and one client-observed span.
-6. Work IQ Explorer also embeds a local A2A **agent-card reader**: pasted JSON is parsed for 1.0 `supportedInterfaces` or 0.3 `url` shapes, interfaces/bindings, skills, auth and warnings. It is read-only, fetches nothing and sends no A2A requests. The A2A message transport lives on the separate `#/a2a` page described in 3e. **Not implemented for REST:** conversation listing/deletion, uploads, tools, incremental token deltas, numeric REST rate limits and live verification; **not implemented for A2A:** subscription/resubscribe, push notifications and live-agent verification.
+### 3.5 Work IQ REST Chat
 
-## 3e. Runtime data flow: Graph Explorer, A2A and compare
+1. `#/workiq-rest` calls `https://workiq.svc.cloud.microsoft` using either the production `/rest` prefix (default) or preview `/rest/beta`. Live mode requires a Work IQ profile with delegated `WorkIQAgent.Ask` (`WorkIQ.Read` alone is blocked).
+2. `workiq_rest_create` calls `POST .../conversations` with `{}`. Follow-up turns call `workiq_rest_turn` or `workiq_rest_turn_stream` against fixed encoded `/chat` and `/chatOverStream` paths, adding optional `additionalContext` lines (max 25 × 4,000 chars).
+3. `workiq_rest.rs` applies the same 90 s timeout, 16 MB/64 KB caps, disabled redirects, typed error mapping, and no-retry rules as Graph Chat. SSE snapshots stream to the webview as they arrive, and each operation writes a `protocol: rest`, `surface: rest` trace.
+4. Work IQ Explorer also embeds a local read-only A2A agent-card reader (`AgentCardViewer.tsx`) that parses pasted 1.0 or 0.3 JSON without making network requests. Full A2A transport lives on `#/a2a`.
 
-1. `#/graph` sends a typed request through `graph_request` (Rust `graph_explorer.rs`) to Microsoft Graph v1.0 or beta only. It uses a complete Graph profile, approval for non-GET, a bounded response and the existing auth audience. It parses paging/delta links and `$batch` rows client-side, surfaces status/headers/throttling hints and offers an opt-in throttled-GET retry (up to twice). Browser demo is labelled synthetic. No SDK snippets, metadata browser beyond raw `$metadata`, or live verification.
-2. `#/a2a` builds JSON-RPC 2.0 requests selecting `A2A-Version` 1.0 (`SendMessage`, `SendStreamingMessage`, `GetTask`, `CancelTask`) or 0.3 methods. `a2a_send` in Rust applies read-only/approval (sending messages is a write-like action), bounds the work, streams events through a channel and returns the parsed events; `fetch_metadata` retrieves agent cards or discovery documents after URL validation. The UI shows a task/status/artifact timeline and replies to paused tasks. No subscription, push notifications, live agent verification, or general REST builder.
-3. `#/compare` runs one question through the selected surfaces — Work IQ MCP ask/retrieve (via a connected MCP session), Work IQ REST chat, A2A message and Graph Retrieval API — and puts only the extracted text and source links side by side (`lib/compare.ts`). It does not judge answer quality or claim semantic equivalence. `#/protocol-contracts` is a static, cited contract comparison for seven surfaces (`lib/protocol-compare.ts`), with auth resources/scopes, request/response shapes, streaming/state, limits, a task-based chooser and naming traps.
-4. MCP fast-follows: the Server dialog lists resources/prompts and checks and cancels tasks; a protocol log shows redacted wire frames; modern sessions declare form elicitation and the Tasks extension, a returned task is polled to its result, and `input_required` questions are answered by resuming the call or with `tasks/update`; `fetch_metadata`/OAuth discovery reads metadata documents. These additions do not make the client a full MCP inspector (list-changed, subscriptions and arbitrary extensions are not implemented).
-5. Sign-in and library additions: a `401` claims challenge is recorded in Rust and added to the next authorization request; `auth_claims` returns an allow-list of token claims; saved Graph, A2A and Retrieval forms use the `saved_calls` collection, cleared with saved requests.
+### 3.6 Graph Explorer, A2A, compare, and MCP server tools
 
-## 3f. Runtime data flow: Permission inspector
+1. **Graph Explorer (`#/graph`):** sends typed requests through `graph_request` (`graph_explorer.rs`) to Microsoft Graph `v1.0` or `beta`. Non-`GET` methods require approval. Client helpers parse `@odata.nextLink`, `@odata.deltaLink`, and `$batch` rows, display throttling headers, and support an opt-in retry for throttled `GET` calls (up to twice).
+2. **A2A Playground (`#/a2a`):** builds JSON-RPC 2.0 requests for `A2A-Version: 1.0` (`SendMessage`, `SendStreamingMessage`, `GetTask`, `CancelTask`) or 0.3 (`message/send`, `message/stream`, `tasks/get`, `tasks/cancel`). `a2a_send` enforces read-only/approval rules and streams task/artifact events; `fetch_metadata` retrieves agent cards after URL validation.
+3. **Compare (`#/compare`) and Protocol Contracts (`#/protocol-contracts`):** Compare sends one prompt across selected surfaces (MCP ask/retrieve, Work IQ REST, A2A, Graph Retrieval) and displays replies and links side by side without judging equivalence. Protocol Contracts provides a static, cited reference across seven surfaces.
+4. **MCP server dialog and extensions:** lists resources and prompts, inspects and cancels tasks, displays a redacted wire log and server metadata, handles `input_required` elicitation forms, and reads OAuth discovery metadata.
+5. **Sign-in and saved calls:** Rust records `401` Conditional Access claims challenges for the next interactive sign-in, `auth_claims` exposes an allow-list of non-personal token claims, and saved Graph/A2A/Retrieval forms live in the `saved_calls` collection.
 
-1. `#/permissions` reads only local `ConnectionProfile` records. `lib/access-inspector.ts` evaluates eight documented scope requirements: Work IQ MCP read (WorkIQ.Read or WorkIQ.Act), MCP ask/retrieve grounding and Work IQ REST chat and A2A (WorkIQAgent.Ask), MCP writes (WorkIQ.Act), basic Graph (User.Read), Copilot Retrieval API (Files.Read.All + Sites.Read.All, or ExternalItem.Read.All) and Copilot Chat API preview (all seven listed Graph scopes). It labels rules `ready`, `missing`, `other-resource` or `no-resource`, and reports the closest missing alternative.
-2. A ready row means only that the saved profile contains an expected scope combination. The page states explicitly that it cannot inspect issued token claims, consent grants, licence/billing, tenant enablement, service policy or runtime tool availability. Scope checks do not replace read-only mode, approval or a live Connection test.
-3. The page can copy or download a deterministic local report (schema `workiq-studio.permission-inspector`, version 1) containing profile identity, stored scopes, deductions and a caveat. It contains no token, refresh token or secret.
-4. The error field runs `explainError` (known AADSTS and licence hints) plus local rules for 401 and 403 access messages. A 403 is explicitly treated as ambiguous (scope, consent, licence, enablement or policy), not proof of a missing permission. No network call is made.
+### 3.7 Permission inspector
 
-## 3g. Runtime data flow: trace analysis, privacy and crash diagnostics
+1. `#/permissions` reads local `ConnectionProfile` records only. `lib/access-inspector.ts` checks eight documented scope rules across Work IQ MCP, Work IQ REST, A2A, basic Graph, Copilot Retrieval, and Copilot Chat, marking each as `ready`, `missing`, `other-resource`, or `no-resource`.
+2. A `ready` state means only that the profile lists the required scopes; the page cannot verify issued token claims, admin consent, licences, or tenant enablement.
+3. Users can copy or download a sanitized JSON report (`workiq-studio.permission-inspector`, schema version 1) with no tokens or secrets.
+4. The local error explainer parses AADSTS, licence, 401, and 403 messages without network calls, explicitly flagging 403 as ambiguous across scope, consent, licence, enablement, and policy.
 
-1. Trace Inspector runs pure client-side aggregation over the currently filtered traces: `buildTraceOverview` (success/error rate, cancelled, p50/p95, failure layer through the existing tool-error classifier and a small request-error pattern set, by-surface table) and `buildTraceRegressionReport` (earlier/later halves, per tool/operation p50/p95, error rate, verdict). Neither invents cost/usage. The regression report exports Markdown, JSON and a self-contained script-free HTML file (escaped names, restrictive CSP); reports never include arguments or response bodies.
-2. `#/privacy` reads live counts from the in-memory stores plus `listConversations` and `listCrashReports`, explains local storage/outbound actions, shows trace retention, and offers confirmed clear actions for traces, saved requests, conversations, crash reports, approvals, catalog snapshots and saved trace views. Its counts-only inventory JSON excludes names, messages, arguments and tokens. Clearing local data does not revoke consent.
-3. Local crash diagnostics are opt-in (default off). With the setting on, `ErrorBoundary` records React render errors and `useCrashCapture` listens for window errors and unhandled rejections; `captureCrash` applies core redaction, caps message/stack length and keeps the newest 10 in `crash_reports`. Settings lists reports, allows delete/confirmed clear and never uploads them; native pre-webview crashes are out of scope. The setting is in the persisted preferences.
-4. Automated truth checks are tripwires, not guarantees: `gate-claims` checks route/capability inventories and claim evidence paths; `gate-privacy` checks for direct webview egress primitives and analytics/updater dependencies; `gate-docs` checks required docs and links; `release-preflight` reports evidence blockers honestly. The route-wide axe/skip-link/announcement suite and stress smoke live in E2E/unit tests.
+### 3.8 Trace analysis, privacy center, and crash diagnostics
 
-## 4. Modules and key files
+1. **Trace analysis:** `buildTraceOverview` aggregates filtered traces into success/error rates, p50/p95 latency, failure layers, and a by-surface table. `buildTraceRegressionReport` compares earlier and later halves per tool/operation and exports counts-only Markdown, JSON, or self-contained script-free HTML (restrictive CSP, escaped names, no arguments or response bodies).
+2. **Privacy center (`#/privacy`):** reads live counts across nine local data areas, documents storage paths and user-initiated outbound actions, exports a counts-only privacy inventory JSON, and provides confirmed clear actions. Clearing local data never revokes Entra consent.
+3. **Local crash diagnostics:** off by default in Settings. When enabled, `ErrorBoundary` and `useCrashCapture` save up to 10 redacted, length-capped reports to `crash_reports` locally. Reports are never uploaded, and native pre-webview crashes are outside scope.
+4. **Automated truth gates:** `gate-claims`, `gate-privacy`, `gate-docs`, and `release-preflight` act as static tripwires for route/capability consistency, webview egress, documentation integrity, and release blockers.
 
-| Area | Files |
+## 4. Module map
+
+| Area | Key files |
 |---|---|
-| Shell / routing | `apps/desktop/src/App.tsx`, `app/routes.ts`, `components/Chrome.tsx`, `components/ErrorBoundary.tsx`, `styles/studio/index.css`, `theme.ts` |
-| UI state | `app/store.ts` (Zustand persist: profiles, settings, layouts, toasts), `app/library-store.ts` (traces/saved requests, storage errors) |
-| IPC types/wrappers | `lib/ipc-types.ts`, `lib/ipc.ts` (`desktop.*` wrappers), `lib/storage.ts` (SQLite or browser localStorage) |
-| Policy/redaction/schema/eval | `packages/core/src/{policy,redaction,json-schema,evaluation}.ts` + tests |
-| MCP Playground | `features/mcp/{McpPlayground,ConnectionDialog,ToolCatalogPane,RequestPane,ResponsePane,ApprovalDialog,SaveRequestDialog,mcp-types}.tsx` |
-| Work IQ Explorer | `features/workiq/WorkIQExplorer.tsx`, `lib/workiq.ts`, `lib/workiq-conversations.ts` + tests, `styles/studio/workiq.css`, `tests/e2e/workiq.spec.ts` |
-| Copilot Chat API | `features/chat/CopilotChatPage.tsx`, `lib/chat.ts`, `lib/chat-demo.ts` + tests, `styles/studio/chat.css`, `tests/e2e/chat.spec.ts`; Rust `src/chat.rs` + commands in `src/lib.rs` |
-| Work IQ REST Chat | `features/workiq-rest/WorkIqRestPage.tsx`, `lib/workiq-rest.ts` + tests, `tests/e2e/workiq-rest.spec.ts` (reuses `lib/chat.ts` parsers and `styles/studio/chat.css`); Rust `src/workiq_rest.rs` + commands in `src/lib.rs` |
-| A2A agent card reader | `features/workiq/AgentCardViewer.tsx`, `lib/agent-card.ts` + tests (local paste/parse only; no transport) |
-| Graph Explorer | `features/graph/GraphPage.tsx`, `lib/graph-explorer.ts` + tests; Rust `src/graph_explorer.rs`; command `graph_request` |
-| A2A Playground | `features/a2a/A2aPage.tsx`, `lib/a2a.ts` + tests, `lib/oauth-discovery.ts`; Rust `src/a2a.rs`; commands `a2a_send`, `fetch_metadata` |
-| Compare surfaces and protocol contracts | `features/compare/ComparePage.tsx`, `features/compare/ProtocolComparePage.tsx`, `lib/compare.ts`, `lib/protocol-compare.ts` + tests, `styles/studio/compare.css`; `tests/e2e/protocol-contracts.spec.ts` |
-| Permission inspector | `features/access/AccessInspectorPage.tsx`, `lib/access-inspector.ts` + tests, `styles/studio/access.css`; `tests/e2e/permissions.spec.ts` |
-| Trace analysis, privacy, crash diagnostics | `features/traces/{TraceOverview,TraceRegressionReport}.tsx`, `lib/{trace-overview,trace-report}.ts` + tests, `features/privacy/PrivacyCenterPage.tsx`, `lib/privacy-inventory.ts`, `features/settings/CrashReportsSection.tsx`, `lib/crash-reports.ts`, `components/useCrashCapture.ts`; styles `trace-overview.css`, `trace-report.css`, `privacy.css`, `crash.css`; E2E `trace-overview.spec.ts`, `trace-regression.spec.ts`, `privacy.spec.ts`, `crash-reports.spec.ts` |
-| MCP fast-follows | `features/mcp/ServerDialog.tsx`, `features/mcp/ElicitationDialog.tsx`, `lib/mcp-server.ts` + tests; Rust `src/mcp/wire.rs`; commands `mcp_read`, `mcp_wire` |
-| Retrieval Inspector | `features/retrieval/RetrievalPage.tsx`, `lib/retrieval.ts`, `lib/retrieval-report.ts` + tests; Rust `src/graph.rs`; commands in `src/lib.rs`; E2E `tests/e2e/retrieval.spec.ts` |
-| Traces / collections / connections / settings / roadmap | `features/traces/TracesPage.tsx`, `features/collections/CollectionsPage.tsx`, `features/connections/ConnectionsPage.tsx`, `features/settings/SettingsPage.tsx`, `features/roadmap/RoadmapPage.tsx` |
-| Other libs | `lib/demo.ts` (synthetic 12-tool catalog + fixtures), `lib/mcp-result.ts` (retrieval/ask extraction), `lib/trace.ts`, `lib/scopes.ts`, `lib/format.ts` |
-| Rust commands | `apps/desktop/src-tauri/src/lib.rs`, `error.rs`, `cli.rs`, `storage.rs`, `graph.rs`, `chat.rs` |
-| Rust auth | `auth/{mod,pkce,jwt,secret_store}.rs` |
-| Rust MCP | `mcp/{mod,protocol,tool_headers,policy,http,stdio}.rs`; fixtures under `src-tauri/tests/fixtures/` |
-| Tests | `packages/core/src/*.test.ts`, Rust unit tests inline, `tests/e2e/*.spec.ts`, `playwright.config.ts` |
-| Validation scripts | `scripts/gate-*.mjs`, `scripts/release-preflight.mjs`, `scripts/verify-live-record.mjs` |
+| Shell and routing | `apps/desktop/src/App.tsx`, `app/routes.ts`, `components/Chrome.tsx`, `components/ErrorBoundary.tsx`, `styles/studio/index.css`, `theme.ts` |
+| UI state | `app/store.ts` (Zustand persist: profiles, settings, layouts, toasts), `app/library-store.ts` (traces, saved requests, storage errors) |
+| IPC and storage | `lib/ipc-types.ts`, `lib/ipc.ts` (`desktop.*` wrappers), `lib/storage.ts` (SQLite or `localStorage`) |
+| Shared core | `packages/core/src/{policy,redaction,json-schema,evaluation,ids}.ts` + tests |
+| MCP Playground | `features/mcp/{McpPlayground,ConnectionDialog,ToolCatalogPane,RequestPane,ResponsePane,ApprovalDialog,SaveRequestDialog,ServerDialog,ElicitationDialog,mcp-types}.tsx`, `lib/mcp-server.ts` |
+| Work IQ Explorer | `features/workiq/{WorkIQExplorer,AgentCardViewer}.tsx`, `lib/{workiq,workiq-conversations,agent-card}.ts` |
+| Copilot Chat and Work IQ REST | `features/chat/CopilotChatPage.tsx`, `features/workiq-rest/WorkIqRestPage.tsx`, `lib/{chat,chat-demo,workiq-rest}.ts`; Rust `src/{chat,workiq_rest}.rs` |
+| Retrieval Inspector | `features/retrieval/RetrievalPage.tsx`, `lib/{retrieval,retrieval-report}.ts`; Rust `src/graph.rs` |
+| Graph Explorer and A2A | `features/graph/GraphPage.tsx`, `lib/graph-explorer.ts`, `features/a2a/A2aPage.tsx`, `lib/{a2a,oauth-discovery}.ts`; Rust `src/{graph_explorer,a2a}.rs` |
+| Compare and permissions | `features/compare/{ComparePage,ProtocolComparePage}.tsx`, `lib/{compare,protocol-compare}.ts`, `features/access/AccessInspectorPage.tsx`, `lib/access-inspector.ts` |
+| Traces, privacy, and crash reports | `features/traces/{TracesPage,TraceOverview,TraceRegressionReport}.tsx`, `lib/{trace,trace-overview,trace-report}.ts`, `features/privacy/PrivacyCenterPage.tsx`, `lib/privacy-inventory.ts`, `features/settings/CrashReportsSection.tsx`, `lib/crash-reports.ts`, `components/useCrashCapture.ts` |
+| Collections, connections, settings, roadmap | `features/{collections,connections,settings,roadmap}/*` |
+| Rust backend core | `apps/desktop/src-tauri/src/{lib,error,cli,storage}.rs`, `auth/{mod,pkce,jwt,secret_store}.rs`, `mcp/{mod,protocol,tool_headers,policy,http,stdio,wire}.rs` |
+| Tests and gates | `packages/core/src/*.test.ts`, `tests/e2e/*.spec.ts`, `src-tauri/tests/fixtures/`, `scripts/gate-*.mjs`, `scripts/release-preflight.mjs`, `scripts/verify-live-record.mjs` |
 
 ## 5. Protocol and transport design
 
-- **Protocol versions:** modern MCP `2026-07-28` first (stateless per-request metadata, `server/discover`), legacy `2025-11-25` fallback (initialize-based) on selected non-JSON-RPC 4xx only. See [ADR-0002](docs/adr/0002-dual-era-mcp.md).
-- **Graph-hosted Copilot Chat API (preview):** beta endpoints only, all seven documented delegated Graph permissions, separate from Work IQ REST chat and MCP `ask`; current preview returns conversation snapshots on SSE, not a documented token-delta protocol.
-- **Work IQ REST chat:** fixed `workiq.svc.cloud.microsoft` host, explicit `/rest` production or `/rest/beta` preview path, only `WorkIQAgent.Ask` documented, `POST /conversations` + `/chat` + `/chatOverStream`; SSE conversation snapshots, text-only.
-- **Streamable HTTP:** reqwest 0.12 with rustls; JSON or one-shot SSE response parsing; per-request bearer token; header validation for `x-mcp-header`; modern routing headers (`MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`) incl. base64 sentinel encoding for unsafe values; legacy `Mcp-Session-Id`; paginated `tools/list` capped at 40 pages / 2000 tools; response cap 16 MB; error previews capped; redirects disabled; timeouts 15 s connect + per-call.
-- **stdio:** direct command spawn, newline-delimited JSON-RPC, stderr tail, modern probe then legacy initialize fallback, pagination, cancellation notification, crash reporting.
-- **MCP fast-follows** (see 3e): resources/prompts, tasks (`tasks/get`/`update`/`cancel`, or `get`/`result` on legacy sessions), redacted wire log, server metadata, server `input_required` elicitation and read-only OAuth metadata discovery. **Not implemented:** sampling, roots, MCP Apps, Skills, Events, subscriptions, `tools/list_changed` auto-refresh, generic OAuth discovery/DCR. `task` and `input_required` results are handled as above; any other non-`complete` resultType is rejected rather than emulated.
+- **MCP era negotiation:** tries modern MCP `2026-07-28` first (stateless per-request metadata, `server/discover`) and falls back to legacy `2025-11-25` (`initialize`) on selected non-JSON-RPC 4xx responses. See [ADR-0002](docs/adr/0002-dual-era-mcp.md).
+- **Streamable HTTP:** uses `reqwest` 0.12 with `rustls`, supports JSON or one-shot SSE responses, attaches per-request bearer tokens only to pinned hosts, validates `x-mcp-header` bindings, sends modern routing headers (`MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`) or legacy `Mcp-Session-Id`, caps `tools/list` pagination at 40 pages or 2,000 tools, caps responses at 16 MB, disables redirects, and applies a 15 s connect timeout.
+- **stdio:** spawns commands directly with newline-delimited JSON-RPC, stderr tail capture, modern-then-legacy negotiation, pagination, cancellation notifications, and crash reporting.
+- **MCP extensions:** supports resources, prompts, tasks (`tasks/get`, `tasks/update`, `tasks/cancel`, plus legacy task status/result), redacted wire logs, server metadata, `input_required` elicitation, and read-only OAuth metadata discovery. Sampling and roots (deprecated in `2026-07-28`) and generic OAuth DCR are not implemented.
 
-## 6. Auth, scopes and profiles
+## 6. Authentication, scopes, and profiles
 
-- A profile = id/name/tenant/clientId/scopes (+ timestamps); stored in webview preferences, no secrets. Default scopes: `WorkIQ.Read` plus OIDC (`openid`, `profile`, `offline_access`). **One resource per profile:** Work IQ scopes (`WorkIQAgent.Ask`, `WorkIQ.Read`, `WorkIQ.Act`) and Microsoft Graph scopes (e.g. `Files.Read.All`, `Sites.Read.All`, `ExternalItem.Read.All` for Copilot Retrieval) cannot be mixed, because an access token has one audience and Microsoft identity platform rejects a token request that contains scopes for more than one resource. Graph-only profiles can be created by clearing the Work IQ scope; the UI disables the other resource's scopes until then and the Rust `normalize_request` rejects mixed sets. `WorkIQAgent.Ask` (warned: includes write access accessible to agents) and `WorkIQ.Act` are opt-in; Graph retrieval scopes require admin consent and broad read access.
-- Token cache per profile + config hash; access tokens in Rust memory; refresh credential in OS keychain with config hash binding. Sign-out/delete clears cache and stored credential. See [ADR-0003](docs/adr/0003-pkce-system-browser.md) and [AUTHENTICATION.md](docs/research/AUTHENTICATION.md).
-- Profile capability UI is a local heuristic, not proof of consent/billing/policy/tool availability. Live sign-in/refresh is unverified.
+- A `ConnectionProfile` stores `id`, `name`, `tenant`, `clientId`, `scopes`, and timestamps in webview preferences with no secrets.
+- Default scopes are `WorkIQ.Read` plus OIDC (`openid`, `profile`, `offline_access`).
+- **One resource per profile:** Work IQ scopes (`WorkIQAgent.Ask`, `WorkIQ.Read`, `WorkIQ.Act`) and Microsoft Graph scopes (`Files.Read.All`, `Sites.Read.All`, `ExternalItem.Read.All`, etc.) cannot be mixed in one profile because Microsoft Entra issues tokens for a single audience per request. Both the UI and Rust `normalize_request` enforce this rule.
+- Access tokens are cached in Rust memory per profile and config hash; refresh tokens live in the OS keychain bound to the config hash. Sign-out or profile deletion clears both. See [ADR-0003](docs/adr/0003-pkce-system-browser.md) and [docs/research/AUTHENTICATION.md](docs/research/AUTHENTICATION.md).
 
 ## 7. Local data model
 
-| Collection | Document |
+| Collection | Contents |
 |---|---|
-| `traces` | `TraceRecord`: id, timestamp, correlationId, protocol (`mcp`, `graph`, `a2a`, `rest`, `chat`), optional surface (`mcp`, `retrieval`, …), operation, optional toolName, provider, connectionLabel, synthetic, request{arguments,endpoint?,command?}, policy?, response{ok,status,durationMs,result?,error?,toolError?,omitted?}, spans[{id,name,startMs,durationMs,status,kind,detail?}] |
-| `saved_requests` | `SavedRequest`: id, name, createdAt, toolName, transportKind (demo/http/stdio), endpoint?, command?, args?, arguments, notes? |
-| `workiq_conversations` | `ConversationRecord`: id, title, createdAt, updatedAt, mode (`demo`/`live`), connectionLabel, optional serverConversationId, turns[{id, question, answer?, error?, conversationId?, timestamp, synthetic}]. Saved locally by the Explorer; unreadable records ignored. |
-| Preferences | Zustand `workiq-studio.app.v1` persisted: profiles, settings (theme, density, readOnlyMode as a mirror of the Rust state, persistResponseBodies, redactEmails, localCrashReports, traceRetention, layouts, layoutEpoch, sidebarCollapsed, lastMcpTransport, environments, checklistDismissed), toasts (not persisted semantics). |
+| `traces` | `TraceRecord`: id, timestamp, correlationId, protocol (`mcp`, `graph`, `a2a`, `rest`, `chat`), optional surface, operation, toolName, provider, connectionLabel, synthetic flag, request, policy snapshot, response, and client-observed spans |
+| `saved_requests` | `SavedRequest`: id, name, createdAt, toolName, transportKind (`demo`, `http`, `stdio`), endpoint/command/args, redacted arguments, and optional notes |
+| `workiq_conversations` | `ConversationRecord`: id, title, timestamps, mode (`demo` or `live`), connectionLabel, optional `serverConversationId`, and turn history |
+| `crash_reports` | Opt-in local crash records (newest 10), redacted and length-capped |
+| Preferences | Zustand `workiq-studio.app.v1`: profiles, theme, density, `readOnlyMode` (mirror of Rust state), `persistResponseBodies`, `redactEmails`, `localCrashReports`, `traceRetention`, panel layouts, `layoutEpoch`, `sidebarCollapsed`, `lastMcpTransport`, environments, and `checklistDismissed` |
 
-Other local collections: `saved_requests`, `workiq_conversations`, `crash_reports` (opt-in, newest 10) plus localStorage keys for approvals, catalog snapshots and trace views. `pnpm gate:privacy` is a static tripwire for webview direct-egress primitives and analytics dependencies, not a network monitor.
-
-Desktop documents are stored in SQLite via `documents_put/list/get/delete/clear/prune`; browser preview uses `localStorage` `workiq-studio.documents.<collection>`. Rust validates collection/id names and 4 MB doc cap; Python-like path characters are rejected. Storage failures surface as a banner; writes that fail disk but are in memory say so. The UI loads the newest 500 traces; retention is off by default and can cap stored traces. The schema is versioned (`PRAGMA user_version`) with a backup before each upgrade, and unreadable rows are quarantined.
+Desktop persistence uses SQLite via `documents_put`, `documents_list`, `documents_get`, `documents_delete`, `documents_clear`, and `documents_prune`, with a 4 MB document cap, `PRAGMA user_version` schema backups, and quarantine for unreadable rows. Browser preview uses `localStorage` under `workiq-studio.documents.<collection>`. The UI loads the newest 500 traces; optional trace retention caps stored counts.
 
 ## 8. Frontend design and accessibility
 
-- Fluent-first workbench: theme is the stock Fluent UI React v9 `webLightTheme` / `webDarkTheme` plus a Segoe/Cascadia type stack (`theme.ts`; light is the primary view; `system` theme preference is the default and resolves through `prefers-color-scheme`). `FluentProvider` receives the resolved theme and `documentElement.dataset.theme` keeps CSS surfaces in sync; typography overrides are limited to a Windows-first Segoe UI Variable stack and Cascadia Code. Studio CSS is split into per-area files under `styles/studio/` (base, shell, workspace, pages, retrieval, workiq, chat, ledger, responsive, access, crash, privacy, trace-report, trace-overview, …) behind `index.css`. Non-MCP routes are lazy-loaded.
-- MCP layout: resizable groups via `react-resizable-panels` v4 with persisted layout via `saveLayout` when user interacts; `layoutEpoch` remount resets. Nested horizontal group: catalog | request | response, vertical timeline below. Sidebar collapses to icons ≤1000 px.
-- Keyboard: command palette `Ctrl/⌘ K`, arrow/Enter navigation, Escape closes dialogs, visible `:focus-visible`, skip link focuses main, scrollable page regions are tabbable. Reduced-motion media query. Dialogs use Fluent Dialog (focus trapping). A visually-hidden polite status region announces `<route> page loaded`; focus remains on the activating control. Axe scans cover key pages/dialogs and every route in dark/light; manual screen-reader work is still incomplete (see `docs/ACCESSIBILITY.md`).
-- No HTML injection of tool output; untrusted Markdown is rendered through the constrained `SafeMarkdown` subset and raw JSON/text stays text. Synthetic content labelled multiple places.
+- **Theming:** built on stock Fluent UI React v9 `webLightTheme` and `webDarkTheme` with a Segoe UI Variable and Cascadia Code type stack (`theme.ts`). `system` is the default preference and follows `prefers-color-scheme`. Non-MCP routes are lazy-loaded.
+- **Workspace layout:** resizable panels via `react-resizable-panels` v4 with persisted layouts and reset via `layoutEpoch`. The sidebar collapses to icons at 1000 px and below.
+- **Keyboard and screen readers:** `Ctrl+K` / `Cmd+K` opens the command palette, `Escape` closes dialogs, `:focus-visible` outlines are preserved, a skip link focuses `#main-content`, and a visually hidden polite live region announces route changes (`<route> page loaded`). Automated axe scans cover all 16 routes in dark and light themes; manual screen-reader verification remains open (see [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md)).
+- **Safe rendering:** tool outputs are never injected as raw HTML. Untrusted Markdown uses the constrained `SafeMarkdown` renderer, and JSON/text renders as plain text.
 
 ## 9. Testing and verification lanes
 
-| Lane | Command | What it proves |
+| Lane | Command | Coverage |
 |---|---|---|
-| Fast | `pnpm gate:fast` / `node scripts/gate-fast.mjs` | typecheck, ESLint, Vitest unit tests, production Vite build |
-| Rust | `pnpm gate:rust` | clippy with warnings as errors + unit, fixture and mock-server tests |
-| E2E | `pnpm gate:e2e` | builds and runs the full Chromium Playwright suite incl. route-wide axe scans, accessibility and stress smoke against preview |
-| Docs / claims | `node scripts/gate-docs.mjs` · `node scripts/gate-claims.mjs` | mandatory docs and links; route/capability inventories and claim evidence paths |
-| Privacy | `pnpm gate:privacy` | static no-default-telemetry tripwire (no direct webview egress primitive, external app-shell asset, analytics dependency or updater plugin) |
-| All runnable | `pnpm gate:all` | all runnable gates sequentially (claims, docs, privacy included) |
-| Live tenant | manual | **blocked** — no consent/entitlement; nothing live is verified |
-| Tauri debug binary | `pnpm --filter @workiq-studio/desktop tauri build --debug --no-bundle` | web + Rust binary link on this host (built successfully) |
+| Fast | `pnpm gate:fast` | TypeScript typecheck, ESLint, Vitest unit tests, production Vite build |
+| Rust | `pnpm gate:rust` | `cargo clippy --all-targets -D warnings` plus unit, fixture, and in-process mock HTTP tests |
+| E2E | `pnpm gate:e2e` | Fresh production build and full Chromium Playwright suite including route-wide axe scans and stress smoke |
+| Docs and claims | `pnpm gate:docs` · `pnpm gate:claims` | Required docs, relative links, route/capability agreement, and claims ledger evidence paths |
+| Privacy | `pnpm gate:privacy` | Static check against webview network egress, external app-shell assets, analytics packages, and updater plugins |
+| All local | `pnpm gate:all` | Runs all local gates sequentially |
+| Tauri debug build | `pnpm --filter @workiq-studio/desktop tauri build --debug --no-bundle` | Verifies web bundle and Rust binary link on the local OS |
+| Live tenant | Manual ([docs/LIVE_VERIFICATION.md](docs/LIVE_VERIFICATION.md)) | Blocked until tenant consent and licensing are available |
 
-See [DEVELOPMENT.md](DEVELOPMENT.md) for setup, commands and limitations.
+See [DEVELOPMENT.md](DEVELOPMENT.md) for setup and test details.
 
 ## 10. Related documents
 
-- [FEATURES.md](FEATURES.md) — exact feature inventory and status, including planned work.
-- [ROADMAP.md](ROADMAP.md) — phases and exit criteria.
-- [docs/UX_SPEC.md](docs/UX_SPEC.md) — layout, interaction and accessibility requirements.
-- [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) — assets, threats and controls.
-- [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) — Fluent 2 foundations and layout rules.
-- [docs/CLAIMS.md](docs/CLAIMS.md) · [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) · [docs/STRESS.md](docs/STRESS.md) · [docs/RELEASE.md](docs/RELEASE.md) · [docs/LIVE_VERIFICATION.md](docs/LIVE_VERIFICATION.md) — claims ledger, accessibility audit, stress smoke, release preflight and live-verification runbook.
-- [docs/research/](docs/research/API_CAPABILITIES.md) — API, auth, licensing, competition and feasibility research.
-- [docs/adr/](docs/adr/README.md) — decisions.
+- [FEATURES.md](FEATURES.md): feature inventory and current status
+- [ROADMAP.md](ROADMAP.md): phases, exit criteria, and non-goals
+- [docs/UX_SPEC.md](docs/UX_SPEC.md): routes, layout, interaction states, and accessibility rules
+- [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md): Fluent 2 foundations, tokens, and typography
+- [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): assets, threats T1–T22, controls, and residual risks
+- [docs/CLAIMS.md](docs/CLAIMS.md) · [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) · [docs/STRESS.md](docs/STRESS.md) · [docs/RELEASE.md](docs/RELEASE.md) · [docs/LIVE_VERIFICATION.md](docs/LIVE_VERIFICATION.md): verification ledgers and checklists
+- [docs/research/API_CAPABILITIES.md](docs/research/API_CAPABILITIES.md): API, auth, licensing, competitive, and feasibility research
+- [docs/adr/README.md](docs/adr/README.md): Architecture Decision Records (0001–0008)

@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Button, Input, Tab, TabList, Textarea } from '@fluentui/react-components';
+import { Button, Checkbox, Input, Tab, TabList, Textarea } from '@fluentui/react-components';
 import {
   CheckmarkCircle16Regular,
   ChevronDown16Regular,
@@ -375,20 +375,18 @@ export function RequestPane({
                           )}
                         </label>
                         {!field.required ? (
-                          <label className="include-toggle" htmlFor={includeId}>
-                            <input
-                              id={includeId}
-                              type="checkbox"
-                              checked={included}
-                              onChange={(event) =>
-                                setField(
-                                  field.name,
-                                  event.target.checked ? initialValueForField(field) : undefined,
-                                )
-                              }
-                            />
-                            Include
-                          </label>
+                          <Checkbox
+                            id={includeId}
+                            className="include-toggle"
+                            label="Include"
+                            checked={included}
+                            onChange={(_, data) =>
+                              setField(
+                                field.name,
+                                data.checked === true ? initialValueForField(field) : undefined,
+                              )
+                            }
+                          />
                         ) : null}
                       </div>
                       {field.description ? (
@@ -398,16 +396,14 @@ export function RequestPane({
                       ) : null}
                       {included ? (
                         field.type === 'boolean' ? (
-                          <label className="boolean-field" htmlFor={inputId}>
-                            <input
-                              id={inputId}
-                              type="checkbox"
-                              checked={value === true}
-                              onChange={(event) => setField(field.name, event.target.checked)}
-                              aria-describedby={describedBy}
-                            />
-                            <span>{value === true ? 'true' : 'false'}</span>
-                          </label>
+                          <Checkbox
+                            id={inputId}
+                            className="boolean-field"
+                            checked={value === true}
+                            onChange={(_, data) => setField(field.name, data.checked === true)}
+                            aria-describedby={describedBy}
+                            label={value === true ? 'true' : 'false'}
+                          />
                         ) : field.enumValues && field.enumValues.length > 0 ? (
                           <select
                             id={inputId}

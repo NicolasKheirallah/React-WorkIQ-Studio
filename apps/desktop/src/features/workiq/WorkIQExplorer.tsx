@@ -52,6 +52,7 @@ import {
   conversationTitleFor,
   DEFAULT_ASK_DRAFT,
   DEFAULT_RETRIEVE_DRAFT,
+  extractAgentList,
   extractPathCatalog,
   extractSchemaText,
   matchingPresetId,
@@ -61,8 +62,11 @@ import {
   RETRIEVAL_STRATEGIES,
   RETRIEVE_QUERY_MAX_CHARS,
   SCHEMA_OPERATION_TYPES,
+  SYNTHETIC_TRANSCRIPT_SEGMENTS,
   toggleRetrievalCapability,
   WORKIQ_CAPABILITIES,
+  WORKIQ_LIMIT_HINTS,
+  WORKIQ_PATH_PRESETS,
   type AskDraft,
   type ConversationRecord,
   type ConversationTurn,
@@ -70,6 +74,8 @@ import {
   type RetrievalStrategy,
   type RetrieveDraft,
   type SchemaOperationType,
+  type TranscriptSegment,
+  type WorkIqAgentInfo,
   type WorkIqCapability,
 } from '@/lib/workiq';
 import {
@@ -79,8 +85,9 @@ import {
 } from '@/lib/workiq-conversations';
 import { AgentCardViewer } from './AgentCardViewer';
 import { routeHref } from '@/app/routes';
+import { downloadText } from '@/lib/download';
 
-type Workflow = 'ask' | 'retrieve' | 'discover';
+type Workflow = 'ask' | 'retrieve' | 'discover' | 'listen';
 type SchemaFormat = 'jsonschema' | 'typescript';
 
 const WORKIQ_DEMO_CONNECTION: ActiveConnection = {
@@ -210,9 +217,24 @@ export function WorkIQExplorer() {
   const [schemaError, setSchemaError] = useState<string | null>(null);
   const [schemaOutput, setSchemaOutput] = useState<SchemaOutput | null>(null);
 
+  const [agents, setAgents] = useState<WorkIqAgentInfo[]>([]);
+  const [agentsLoading, setAgentsLoading] = useState(false);
+
+  const [listenMeetingId, setListenMeetingId] = useState('');
+  const [listenStreamUrl, setListenStreamUrl] = useState('');
+  const [listenActive, setListenActive] = useState(false);
+  const [listenRunning, setListenRunning] = useState(false);
+  const [listenError, setListenError] = useState<string | null>(null);
+  const [transcriptSegments, setTranscriptSegments] = useState<TranscriptSegment[]>([]);
+  const profiles = useAppStore((state) => state.profiles);
+  const workiqListenProfile = profiles.find((p) =>
+    p.scopes.some((s) => s.includes('WorkIQAgent.Ask')),
+  );
+
   const currentMode = connection.kind === 'demo' ? 'demo' : 'live';
   const askTool = withPolicy(connection.tools.find((tool) => tool.name === 'ask'));
   const retrieveTool = withPolicy(connection.tools.find((tool) => tool.name === 'retrieve'));
+  const listAgentsTool = withPolicy(connection.tools.find((tool) => tool.name === 'list_agents'));
   const searchPathsTool = withPolicy(connection.tools.find((tool) => tool.name === 'search_paths'));
   const getSchemaTool = withPolicy(connection.tools.find((tool) => tool.name === 'get_schema'));
   const activeTurns = activeConversation?.turns ?? [];
@@ -717,9 +739,76 @@ export function WorkIQExplorer() {
     );
   };
 
+  const loadAgents = async () => {
+    if (!listAgentsTool || agentsLoading) return;
+    setAgentsLoading(true);
+    try {
+      const call = await callExplorerTool(listAgentsTool, {}, false);
+      if (call.responseStatus === 'success') {
+        const list = extractAgentList(call.raw);
+        setAgents(list);
+        addToast({
+          tone: 'success',
+          title: `Loaded ${list.length} agent${list.length === 1 ? '' : 's'}`,
+        });
+      } else {
+        addToast({
+          tone: 'warning',
+          title: 'Could not load agents',
+          body: call.error ?? 'list_agents failed.',
+        });
+      }
+    } finally {
+      setAgentsLoading(false);
+    }
+  };
+
+  const startSyntheticListen = () => {
+    setListenError(null);
+    setListenActive(true);
+    setTranscriptSegments([...SYNTHETIC_TRANSCRIPT_SEGMENTS]);
+  };
+
+  const startLiveListenStream = async () => {
+    if (!listenStreamUrl.trim() || !workiqListenProfile || listenRunning) return;
+    setListenError(null);
+    setListenActive(true);
+    setListenRunning(true);
+    setTranscriptSegments([]);
+    try {
+      await desktop.workiqListenStream(
+        {
+          auth: {
+            profileId: workiqListenProfile.id,
+            clientId: workiqListenProfile.clientId,
+            tenant: workiqListenProfile.tenant,
+            scopes: workiqListenProfile.scopes,
+          },
+          streamUrl: listenStreamUrl.trim(),
+        },
+        (raw) => {
+          const rec = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+          const seg: TranscriptSegment = {
+            id: newId('seg'),
+            speaker: typeof rec.speaker === 'string' ? rec.speaker : 'Speaker',
+            text: typeof rec.text === 'string' ? rec.text : JSON.stringify(raw),
+            language: typeof rec.language === 'string' ? rec.language : 'unknown',
+            timestamp: typeof rec.timestamp === 'string' ? rec.timestamp : new Date().toISOString(),
+          };
+          setTranscriptSegments((prev) => [...prev, seg]);
+        },
+      );
+    } catch (error) {
+      setListenError(toApiError(error).message);
+    } finally {
+      setListenRunning(false);
+    }
+  };
+
   const handleConnected = (next: ActiveConnection) => {
     setConnection(next);
     setConnectionOpen(false);
+    setAgents([]);
     setActiveConversation(null);
     setAskError(null);
     setApprovalOpen(false);
@@ -748,7 +837,7 @@ export function WorkIQExplorer() {
             <h1>Work IQ Explorer</h1>
             <p className="page-subtitle">
               Ask Microsoft 365 Copilot, retrieve grounding evidence and browse Work IQ paths
-              without wiring a request by hand. The offline fixture is clearly labelled; live calls
+              without wiring a request by hand. The offline fixture is clearly labeled; live calls
               use the same MCP connection and safety policy as the Playground.
             </p>
           </div>
@@ -807,6 +896,13 @@ export function WorkIQExplorer() {
             onClick={() => setWorkflow('discover')}
           >
             Discover
+          </ToggleButton>
+          <ToggleButton
+            appearance="subtle"
+            checked={workflow === 'listen'}
+            onClick={() => setWorkflow('listen')}
+          >
+            Listen (Preview)
           </ToggleButton>
         </div>
 
@@ -978,6 +1074,37 @@ export function WorkIQExplorer() {
                       spellCheck={false}
                     />
                   </div>
+                  <div className="form-field retrieval-field">
+                    <label className="field-label" htmlFor="workiq-ask-agent">
+                      Agent <span className="retrieval-optional">optional</span>
+                    </label>
+                    <div className="env-row">
+                      <select
+                        id="workiq-ask-agent"
+                        className="native-select"
+                        value={askDraft.agentId}
+                        onChange={(event) =>
+                          setAskDraft((current) => ({ ...current, agentId: event.target.value }))
+                        }
+                      >
+                        <option value="">Built-in Microsoft 365 Copilot</option>
+                        {agents.map((agent) => (
+                          <option key={agent.agentId} value={agent.agentId}>
+                            {agent.name}
+                            {agent.provider ? ` (${agent.provider})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                      <Button
+                        size="small"
+                        appearance="subtle"
+                        onClick={() => void loadAgents()}
+                        disabled={agentsLoading || !listAgentsTool}
+                      >
+                        {agentsLoading ? 'Loading…' : 'Load agents'}
+                      </Button>
+                    </div>
+                  </div>
                   <Button
                     appearance="primary"
                     icon={<Play20Regular />}
@@ -987,6 +1114,27 @@ export function WorkIQExplorer() {
                     {askButtonLabel}
                   </Button>
                 </div>
+                <details className="workiq-advanced">
+                  <summary>Optional context: file URLs (fileUrls)</summary>
+                  <div className="form-field retrieval-field">
+                    <label className="field-label" htmlFor="workiq-ask-files">
+                      OneDrive or SharePoint file URLs{' '}
+                      <span className="retrieval-optional">one https URL per line</span>
+                    </label>
+                    <Textarea
+                      id="workiq-ask-files"
+                      value={askDraft.fileUrlsText}
+                      rows={2}
+                      resize="vertical"
+                      onChange={(_, data) => {
+                        setAskDraft((current) => ({ ...current, fileUrlsText: data.value }));
+                        setAskError(null);
+                      }}
+                      placeholder="https://contoso.sharepoint.com/sites/Launch/Shared%20Documents/plan.docx"
+                      spellCheck={false}
+                    />
+                  </div>
+                </details>
                 <p className="field-help">
                   A follow-up includes the current server <code>conversationId</code> when one was
                   returned. <strong>New conversation</strong> starts fresh. This page does not
@@ -1181,26 +1329,159 @@ export function WorkIQExplorer() {
               </fieldset>
 
               <details className="workiq-advanced">
-                <summary>Advanced: agent ID</summary>
+                <summary>Advanced: agent ID &amp; source scoping</summary>
                 <div className="form-field retrieval-field">
                   <label className="field-label" htmlFor="workiq-agent-id">
                     agentId <span className="retrieval-optional">optional</span>
                   </label>
-                  <Input
-                    id="workiq-agent-id"
-                    value={retrieveDraft.agentId}
-                    onChange={(_, data) => {
-                      setRetrieveDraft((current) => ({ ...current, agentId: data.value }));
-                      setRetrieveError(null);
-                    }}
-                    placeholder="Leave blank for the default Work IQ agent"
-                    spellCheck={false}
-                  />
+                  <div className="env-row">
+                    <Input
+                      id="workiq-agent-id"
+                      value={retrieveDraft.agentId}
+                      onChange={(_, data) => {
+                        setRetrieveDraft((current) => ({ ...current, agentId: data.value }));
+                        setRetrieveError(null);
+                      }}
+                      placeholder="Leave blank for the default Work IQ agent"
+                      spellCheck={false}
+                    />
+                    <Button
+                      size="small"
+                      appearance="subtle"
+                      onClick={() => void loadAgents()}
+                      disabled={agentsLoading || !listAgentsTool}
+                    >
+                      {agentsLoading ? 'Loading…' : 'Load agents'}
+                    </Button>
+                  </div>
+                  {agents.length > 0 ? (
+                    <div className="env-row" style={{ marginTop: 6 }}>
+                      {agents.map((agent) => (
+                        <Button
+                          key={agent.agentId}
+                          size="small"
+                          appearance="subtle"
+                          onClick={() =>
+                            setRetrieveDraft((current) => ({
+                              ...current,
+                              agentId: agent.agentId,
+                              capabilities: [],
+                            }))
+                          }
+                        >
+                          {agent.name}
+                        </Button>
+                      ))}
+                    </div>
+                  ) : null}
                   <p className="field-help">
                     Do not combine a non-default <code>agentId</code> with a non-empty capability
                     array. The tool description says so; Studio blocks that combination locally.
                   </p>
                 </div>
+
+                {retrieveDraft.capabilities.includes('OneDriveAndSharePoint') ? (
+                  <>
+                    <div className="form-field retrieval-field">
+                      <label className="field-label" htmlFor="workiq-items-by-url">
+                        items_by_url{' '}
+                        <span className="retrieval-optional">
+                          OneDriveAndSharePoint · https URLs
+                        </span>
+                      </label>
+                      <Textarea
+                        id="workiq-items-by-url"
+                        value={retrieveDraft.itemsByUrlText}
+                        rows={2}
+                        onChange={(_, data) =>
+                          setRetrieveDraft((current) => ({
+                            ...current,
+                            itemsByUrlText: data.value,
+                          }))
+                        }
+                        placeholder="https://contoso.sharepoint.com/sites/Launch"
+                        spellCheck={false}
+                      />
+                    </div>
+                    <div className="form-field retrieval-field">
+                      <label className="field-label" htmlFor="workiq-sp-ids">
+                        items_by_sharepoint_ids{' '}
+                        <span className="retrieval-optional">siteId,webId,listId,uniqueId</span>
+                      </label>
+                      <Textarea
+                        id="workiq-sp-ids"
+                        value={retrieveDraft.itemsBySharepointIdsText}
+                        rows={2}
+                        onChange={(_, data) =>
+                          setRetrieveDraft((current) => ({
+                            ...current,
+                            itemsBySharepointIdsText: data.value,
+                          }))
+                        }
+                        placeholder="site-id,web-id,list-id,item-unique-id"
+                        spellCheck={false}
+                      />
+                    </div>
+                  </>
+                ) : null}
+
+                {retrieveDraft.capabilities.includes('Email') ? (
+                  <div className="form-field retrieval-field">
+                    <label className="field-label" htmlFor="workiq-shared-mailbox">
+                      shared_mailbox <span className="retrieval-optional">Email capability</span>
+                    </label>
+                    <Input
+                      id="workiq-shared-mailbox"
+                      value={retrieveDraft.sharedMailbox}
+                      onChange={(_, data) =>
+                        setRetrieveDraft((current) => ({ ...current, sharedMailbox: data.value }))
+                      }
+                      placeholder="support@contoso.com"
+                      spellCheck={false}
+                    />
+                  </div>
+                ) : null}
+
+                {retrieveDraft.capabilities.includes('GraphConnectors') ? (
+                  <>
+                    <div className="form-field retrieval-field">
+                      <label className="field-label" htmlFor="workiq-conn-ids">
+                        connections[]{' '}
+                        <span className="retrieval-optional">comma or line separated</span>
+                      </label>
+                      <Input
+                        id="workiq-conn-ids"
+                        value={retrieveDraft.connectionIdsText}
+                        onChange={(_, data) =>
+                          setRetrieveDraft((current) => ({
+                            ...current,
+                            connectionIdsText: data.value,
+                          }))
+                        }
+                        placeholder="jiraProd, servicenowKb"
+                        spellCheck={false}
+                      />
+                    </div>
+                    <div className="form-field retrieval-field">
+                      <label className="field-label" htmlFor="workiq-extra-terms">
+                        additional_search_terms{' '}
+                        <span className="retrieval-optional">GraphConnectors</span>
+                      </label>
+                      <Input
+                        id="workiq-extra-terms"
+                        value={retrieveDraft.additionalSearchTerms}
+                        onChange={(_, data) =>
+                          setRetrieveDraft((current) => ({
+                            ...current,
+                            additionalSearchTerms: data.value,
+                          }))
+                        }
+                        placeholder="status:open priority:P1"
+                        spellCheck={false}
+                      />
+                    </div>
+                  </>
+                ) : null}
               </details>
 
               {retrieveProblem ? (
@@ -1229,6 +1510,12 @@ export function WorkIQExplorer() {
                 </div>
               ) : null}
             </div>
+            {listenError ? (
+              <div className="callout callout--warning" role="alert">
+                <Warning20Regular aria-hidden="true" />
+                <span>{listenError}</span>
+              </div>
+            ) : null}
 
             {retrieveOutcome ? (
               <section className="workiq-evidence" aria-labelledby="workiq-evidence-heading">
@@ -1282,13 +1569,19 @@ export function WorkIQExplorer() {
                           <div className="workiq-source__title">
                             <h3>{source.title}</h3>
                             <div className="workiq-source__chips">
+                              {source.entityType ? (
+                                <span className="workiq-meta-pill">{source.entityType}</span>
+                              ) : null}
                               {typeof source.metadata.source === 'string' ? (
                                 <span className="workiq-meta-pill">{source.metadata.source}</span>
                               ) : null}
-                              {typeof source.metadata.sensitivityLabel === 'string' ? (
+                              {source.sensitivityLabelDisplayName ? (
                                 <span className="workiq-meta-pill">
-                                  {source.metadata.sensitivityLabel}
+                                  {source.sensitivityLabelDisplayName}
                                 </span>
+                              ) : null}
+                              {source.contentProtection ? (
+                                <span className="workiq-meta-pill">{source.contentProtection}</span>
                               ) : null}
                               {typeof source.metadata.lastModifiedDateTime === 'string' ? (
                                 <span className="workiq-meta-pill">
@@ -1298,6 +1591,15 @@ export function WorkIQExplorer() {
                             </div>
                           </div>
                           <div className="workiq-source__actions">
+                            {source.entityUrl ? (
+                              <a
+                                className="retrieval-open"
+                                href={routeHref('mcp', `fetch:${source.entityUrl}`)}
+                                title={`Open ${source.entityUrl} in MCP Playground with fetch`}
+                              >
+                                Inspect with fetch
+                              </a>
+                            ) : null}
                             {source.url ? (
                               <>
                                 <button
@@ -1410,6 +1712,38 @@ export function WorkIQExplorer() {
                 </span>
               </div>
             ) : null}
+
+            <fieldset className="workiq-fieldset">
+              <legend>Workload path presets</legend>
+              <div className="workiq-preset-list">
+                {WORKIQ_PATH_PRESETS.map((preset) => (
+                  <Button
+                    key={preset.id}
+                    size="small"
+                    appearance={pathFilter === preset.filter ? 'primary' : 'subtle'}
+                    onClick={() => setPathFilter(preset.filter)}
+                    title={preset.hint}
+                  >
+                    {preset.label}
+                  </Button>
+                ))}
+              </div>
+              <p className="field-help">
+                Preview paths (<code>/sharepoint/</code>, <code>/office/</code>,{' '}
+                <code>/pages/</code>, <code>/engage/</code>) require <code>WorkIQ.Read</code> or{' '}
+                <code>WorkIQ.Act</code>; <code>WorkIQAgent.Ask</code> alone hides preview{' '}
+                <code>/sharepoint</code> paths.
+              </p>
+            </fieldset>
+
+            <details className="workiq-advanced">
+              <summary>Work IQ entity &amp; fetch limits</summary>
+              <ul>
+                {WORKIQ_LIMIT_HINTS.map((hint) => (
+                  <li key={hint}>{hint}</li>
+                ))}
+              </ul>
+            </details>
 
             <div className="workiq-discover-search">
               <div className="form-field retrieval-field">
@@ -1634,6 +1968,123 @@ export function WorkIQExplorer() {
                 ) : null}
               </section>
             </div>
+          </section>
+        ) : null}
+
+        {workflow === 'listen' ? (
+          <section className="workiq-panel workiq-discover" aria-labelledby="workiq-listen-heading">
+            <div className="workiq-panel__head">
+              <div>
+                <h2 id="workiq-listen-heading">Work IQ Listen · Real-Time Transcripts (Preview)</h2>
+                <p className="workiq-panel__lede">
+                  Subscribe to live Microsoft Teams meeting transcripts through Work IQ MCP{' '}
+                  <code>create_entity</code> and inspect SSE speaker segments. Requires tenant &amp;
+                  Teams policy <code>EnableWorkIQTranscriptAccess</code>, active meeting
+                  transcription, and Copilot Credits.
+                </p>
+              </div>
+              <span className="workiq-meta-pill">preview · SSE</span>
+            </div>
+
+            <div className="workiq-discover-search">
+              <div className="form-field retrieval-field">
+                <label className="field-label" htmlFor="workiq-listen-meeting">
+                  Online meeting ID or join URL{' '}
+                  <span className="retrieval-optional">optional in demo</span>
+                </label>
+                <Input
+                  id="workiq-listen-meeting"
+                  value={listenMeetingId}
+                  onChange={(_, data) => setListenMeetingId(data.value)}
+                  placeholder="MSo1N2Y5... or Teams meeting join URL"
+                  spellCheck={false}
+                />
+              </div>
+              <div className="form-field retrieval-field">
+                <label className="field-label" htmlFor="workiq-listen-stream-url">
+                  Live SSE stream URL{' '}
+                  <span className="retrieval-optional">from create_entity subscription</span>
+                </label>
+                <Input
+                  id="workiq-listen-stream-url"
+                  value={listenStreamUrl}
+                  onChange={(_, data) => setListenStreamUrl(data.value)}
+                  placeholder="https://workiq.svc.cloud.microsoft/..."
+                  spellCheck={false}
+                />
+              </div>
+              <Button appearance="primary" icon={<Play20Regular />} onClick={startSyntheticListen}>
+                Run synthetic transcript stream
+              </Button>
+              <Button
+                appearance="secondary"
+                icon={<Play20Regular />}
+                disabled={listenRunning || !listenStreamUrl.trim() || !workiqListenProfile}
+                onClick={() => void startLiveListenStream()}
+              >
+                {listenRunning ? 'Streaming live…' : 'Connect live SSE stream'}
+              </Button>
+              {transcriptSegments.length > 0 ? (
+                <Button
+                  appearance="subtle"
+                  onClick={() =>
+                    downloadText(
+                      'workiq-transcript.json',
+                      JSON.stringify(transcriptSegments, null, 2),
+                    )
+                  }
+                >
+                  Export JSON
+                </Button>
+              ) : null}
+            </div>
+            {listenError ? (
+              <div className="callout callout--warning" role="alert">
+                <Warning20Regular aria-hidden="true" />
+                <span>{listenError}</span>
+              </div>
+            ) : null}
+
+            {!connection.synthetic ? (
+              <div className="callout callout--info">
+                <Info20Regular aria-hidden="true" />
+                <span>
+                  Live subscription creation calls <code>create_entity</code> (a write-like tool
+                  blocked in read-only mode) on the multi-activity subscription path, which returns
+                  an SSE stream URL. Open <a href={routeHref('mcp')}>MCP Playground</a> with
+                  Read-only off to approve and run <code>create_entity</code> explicitly.
+                </span>
+              </div>
+            ) : null}
+
+            {listenActive && transcriptSegments.length > 0 ? (
+              <ol className="workiq-turns" aria-label="Transcript segments">
+                {transcriptSegments.map((seg) => (
+                  <li className="workiq-turn" key={seg.id}>
+                    <div className="workiq-turn__question">
+                      <span className="workiq-role">{seg.speaker}</span>
+                      <p>{seg.text}</p>
+                    </div>
+                    <div className="workiq-turn__meta">
+                      {seg.synthetic ? (
+                        <span className="workiq-synthetic-tag">SYNTHETIC STREAM</span>
+                      ) : null}
+                      <span>{seg.language}</span>
+                      <span>{seg.timestamp}</span>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <div className="workiq-empty workiq-empty--compact">
+                <Info20Regular aria-hidden="true" />
+                <h3>No transcript stream active</h3>
+                <p>
+                  Start the synthetic stream to inspect speaker, text, language, and timestamp
+                  framing without contacting Microsoft 365.
+                </p>
+              </div>
+            )}
           </section>
         ) : null}
       </div>

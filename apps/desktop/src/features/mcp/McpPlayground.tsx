@@ -937,6 +937,50 @@ export function McpPlayground() {
                       isRunning={isRunning}
                       cancelRequested={cancelRequested}
                       outputSchema={selectedTool?.outputSchema as JsonSchema | undefined}
+                      onInspectEntityUrl={(entityUrl) => {
+                        setSelectedName('fetch');
+                        updateArgsText(JSON.stringify({ entityUrls: [entityUrl] }, null, 2));
+                      }}
+                      onPrefillToolCall={(name, args) => {
+                        setSelectedName(name);
+                        updateArgsText(JSON.stringify(args, null, 2));
+                      }}
+                      onReadResource={(uri) => {
+                        if (!connection?.sessionId) return;
+                        void desktop
+                          .mcpRead({
+                            sessionId: connection.sessionId,
+                            method: 'resources/read',
+                            params: { uri },
+                          })
+                          .then((res) => {
+                            addToast({
+                              tone: 'success',
+                              title: `Read resource ${uri}`,
+                              body: JSON.stringify(res).slice(0, 160),
+                            });
+                          })
+                          .catch((err) => {
+                            addToast({
+                              tone: 'warning',
+                              title: 'Could not read resource',
+                              body: toApiError(err).message,
+                            });
+                          });
+                      }}
+                      onFetchAppHtml={async (uri) => {
+                        if (!connection?.sessionId) return null;
+                        try {
+                          const res = (await desktop.mcpRead({
+                            sessionId: connection.sessionId,
+                            method: 'resources/read',
+                            params: { uri },
+                          })) as { contents?: Array<{ text?: string }> };
+                          return res?.contents?.[0]?.text ?? null;
+                        } catch {
+                          return null;
+                        }
+                      }}
                     />
                   </div>
                 </div>
@@ -1019,6 +1063,9 @@ export function McpPlayground() {
         sessionId={connection && connection.kind !== 'demo' ? (connection.sessionId ?? null) : null}
         modern={connection?.era === 'modern'}
         tools={tools}
+        onToolsRefreshed={(nextTools) => {
+          setConnection((cur) => (cur ? { ...cur, tools: nextTools } : cur));
+        }}
       />
       {asked ? (
         <ElicitationDialog

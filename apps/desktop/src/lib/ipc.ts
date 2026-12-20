@@ -9,6 +9,7 @@ import type {
   CopilotRetrievalBatchResult,
   CopilotRetrievalRequest,
   CopilotRetrievalResult,
+  CopilotSearchRequest,
   McpCallToolRequest,
   McpCallToolResult,
   McpConnectResult,
@@ -20,6 +21,8 @@ import type {
   GraphSendRequest,
   McpStdioConnectRequest,
   StoredDocument,
+  WorkIqListenRequest,
+  WorkIqListenResult,
 } from './ipc-types';
 import type { GraphResponse } from './graph-explorer';
 import type {
@@ -130,6 +133,8 @@ export const desktop = {
     call<CopilotRetrievalResult>('copilot_retrieval_run', { request }),
   copilotRetrievalBatchRun: (request: CopilotRetrievalBatchRequest) =>
     call<CopilotRetrievalBatchResult>('copilot_retrieval_batch_run', { request }),
+  copilotSearchRun: (request: CopilotSearchRequest) =>
+    call<CopilotRetrievalResult>('copilot_search_run', { request }),
   copilotChatCreate: (request: CopilotChatCreateRequest) =>
     call<CopilotChatResult>('copilot_chat_create', { request }),
   copilotChatTurn: (request: CopilotChatTurnRequest) =>
@@ -153,6 +158,14 @@ export const desktop = {
     const channel = new Channel<unknown>();
     channel.onmessage = onSnapshot;
     return call<WorkIqRestStreamResult>('workiq_rest_turn_stream', { request, onEvent: channel });
+  },
+  workiqListenStream: (
+    request: WorkIqListenRequest,
+    onEvent: (event: unknown) => void = () => undefined,
+  ) => {
+    const channel = new Channel<unknown>();
+    channel.onmessage = onEvent;
+    return call<WorkIqListenResult>('workiq_listen_stream', { request, onEvent: channel });
   },
 };
 

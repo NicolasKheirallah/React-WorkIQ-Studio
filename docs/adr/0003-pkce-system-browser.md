@@ -32,7 +32,7 @@ Rust unit tests cover PKCE vector/length, state/nonce, tenant validation, auth U
 
 [Entra desktop app configuration](https://learn.microsoft.com/en-us/entra/identity-platform/scenario-desktop-app-configuration) · [Authorization code flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow) · [Redirect URI](https://learn.microsoft.com/en-us/entra/identity-platform/reply-url) · [Refresh tokens](https://learn.microsoft.com/en-us/entra/identity-platform/refresh-tokens) · [Work IQ permissions](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/permissions).
 
-## Amendment — 2026-12-19: enforce one resource per profile
+## Amendment (2026-12-19): enforce one resource per profile
 
 Review found that the draft accepted `User.Read` together with `WorkIQ.Read` and passed both scopes to one token request. A Microsoft identity platform access token has a single audience; a request that mixes scopes from multiple resources is invalid (AADSTS28000). The original decision text above was corrected. Implementation now:
 

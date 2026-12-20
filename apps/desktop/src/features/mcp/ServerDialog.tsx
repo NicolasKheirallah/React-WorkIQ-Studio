@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Button,
   Dialog,
@@ -18,15 +18,20 @@ import { useDialogFocusReturn } from '@/components/useDialogFocusReturn';
 import { diffCatalogs, snapshotTools, type CatalogTool } from '@/lib/catalog';
 import { copyText } from '@/lib/download';
 import { desktop, toApiError } from '@/lib/ipc';
-import type { WireFrame } from '@/lib/ipc-types';
+import type { McpTool, WireFrame } from '@/lib/ipc-types';
 import {
   demoRead,
   describeFrame,
+  readCacheHints,
+  readCompletions,
   readPrompts,
   readResources,
+  readResourceTemplates,
   toolsChanged,
+  type CacheHints,
   type McpPrompt,
   type McpResource,
+  type McpResourceTemplate,
 } from '@/lib/mcp-server';
 
 type View = 'resources' | 'prompts' | 'tasks' | 'wire';
@@ -37,6 +42,7 @@ export function ServerDialog({
   sessionId,
   modern,
   tools,
+  onToolsRefreshed,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -45,11 +51,16 @@ export function ServerDialog({
   /** Protocol 2026-07-28, where tasks have different methods. */
   modern: boolean;
   tools: CatalogTool[];
+  onToolsRefreshed?: (nextTools: McpTool[]) => void;
 }) {
   useDialogFocusReturn(open);
   const [view, setView] = useState<View>('resources');
   const [resources, setResources] = useState<McpResource[] | null>(null);
+  const [templates, setTemplates] = useState<McpResourceTemplate[] | null>(null);
+  const [completions, setCompletions] = useState<string[]>([]);
+  const [cacheHints, setCacheHints] = useState<CacheHints | null>(null);
   const [prompts, setPrompts] = useState<McpPrompt[] | null>(null);
+  const [watching, setWatching] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
   const [answer, setAnswer] = useState<{ title: string; value: unknown } | null>(null);
   const [frames, setFrames] = useState<WireFrame[]>([]);
@@ -82,17 +93,42 @@ export function ServerDialog({
   };
 
   const checkTools = async () => {
-    const result = (await read('tools/list')) as { tools?: CatalogTool[] } | null;
+    const result = (await read('tools/list')) as { tools?: McpTool[] } | null;
     if (!result) return;
-    const diff = diffCatalogs(snapshotTools(tools), snapshotTools(result.tools ?? []));
+    const next = result.tools ?? [];
+    const diff = diffCatalogs(snapshotTools(tools), snapshotTools(next));
     const count = diff.added.length + diff.removed.length + diff.changed.length;
-    setMessage(
-      count
-        ? `Changed since connecting: ${[...diff.added, ...diff.removed, ...diff.changed.map((c) => c.name)].join(', ')}. Disconnect and connect again to use the new definitions.`
-        : 'The first page of tools matches what was loaded when you connected.',
-    );
+    if (count > 0 && onToolsRefreshed) {
+      onToolsRefreshed(next);
+      setMessage(
+        `Catalog refreshed (${count} change${count === 1 ? '' : 's'}): ${[...diff.added, ...diff.removed, ...diff.changed.map((c) => c.name)].join(', ')}.`,
+      );
+    } else {
+      setMessage(
+        count
+          ? `Changed since connecting: ${[...diff.added, ...diff.removed, ...diff.changed.map((c) => c.name)].join(', ')}.`
+          : 'The first page of tools matches what was loaded when you connected.',
+      );
+    }
     await loadFrames();
   };
+
+  useEffect(() => {
+    if (!watching || !open) return;
+    const timer = window.setInterval(() => {
+      void read('tools/list').then((res) => {
+        const next = (res as { tools?: McpTool[] } | null)?.tools;
+        if (!next) return;
+        const diff = diffCatalogs(snapshotTools(tools), snapshotTools(next));
+        if (diff.added.length + diff.removed.length + diff.changed.length > 0 && onToolsRefreshed) {
+          onToolsRefreshed(next);
+          setMessage('Live subscription refresh: updated tool catalog from server.');
+        }
+      });
+    }, 15_000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watching, open, sessionId]);
 
   const select = (next: View) => {
     setView(next);
@@ -117,13 +153,91 @@ export function ServerDialog({
 
             {view === 'resources' ? (
               <>
-                <Button
-                  onClick={() =>
-                    void read('resources/list').then((r) => r && setResources(readResources(r)))
-                  }
-                >
-                  List resources
-                </Button>
+                <div className="env-row">
+                  <Button
+                    onClick={() =>
+                      void read('resources/list').then((r) => {
+                        if (!r) return;
+                        setResources(readResources(r));
+                        setCacheHints(readCacheHints(r));
+                      })
+                    }
+                  >
+                    List resources
+                  </Button>
+                  <Button
+                    appearance="secondary"
+                    onClick={() =>
+                      void read('resources/templates/list').then((r) => {
+                        if (r) setTemplates(readResourceTemplates(r));
+                      })
+                    }
+                  >
+                    List templates
+                  </Button>
+                  {modern ? (
+                    <>
+                      <Button
+                        appearance="subtle"
+                        onClick={() =>
+                          void show('subscriptions/listen', 'subscriptions/listen', {
+                            filter: {
+                              toolsListChanged: true,
+                              promptsListChanged: true,
+                              resourcesListChanged: true,
+                            },
+                          })
+                        }
+                      >
+                        Subscribe (list_changed)
+                      </Button>
+                      <Button
+                        appearance={watching ? 'primary' : 'subtle'}
+                        onClick={() => setWatching((w) => !w)}
+                      >
+                        {watching ? 'Auto-refresh: ON' : 'Auto-refresh: OFF'}
+                      </Button>
+                    </>
+                  ) : null}
+                </div>
+                {cacheHints ? (
+                  <p className="field-help">
+                    Server cache hints:{' '}
+                    {cacheHints.ttlMs !== undefined ? `ttlMs=${cacheHints.ttlMs}` : ''}{' '}
+                    {cacheHints.cacheScope ? `cacheScope=${cacheHints.cacheScope}` : ''}
+                  </p>
+                ) : null}
+                {templates && templates.length > 0 ? (
+                  <div style={{ marginTop: 8 }}>
+                    <strong>Resource templates ({templates.length})</strong>
+                    <ul>
+                      {templates.map((tpl) => (
+                        <li key={tpl.uriTemplate}>
+                          <code>{tpl.uriTemplate}</code> — {tpl.description || tpl.name}{' '}
+                          <Button
+                            size="small"
+                            appearance="subtle"
+                            onClick={() =>
+                              void read('completion/complete', {
+                                ref: { type: 'ref/resource', uri: tpl.uriTemplate },
+                                argument: { name: 'id', value: '' },
+                              }).then((r) => {
+                                if (r) setCompletions(readCompletions(r));
+                              })
+                            }
+                          >
+                            Complete args
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                    {completions.length > 0 ? (
+                      <p className="field-help">
+                        Completions: <code>{completions.join(', ')}</code>
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
                 {resources?.length === 0 ? <p>The server listed no resources.</p> : null}
                 <ul>
                   {resources?.map((resource) => (

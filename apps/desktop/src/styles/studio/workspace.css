@@ -21,10 +21,10 @@
 .mcp-header {
   flex: none;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 14px 24px 10px;
+  padding: 10px 24px 6px;
 }
 
 .mcp-header h1 {
@@ -53,9 +53,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 34px;
+  min-height: 32px;
   margin: 0 24px 6px;
-  padding: 6px 12px;
+  padding: 4px 12px;
   overflow: hidden;
   border: 1px solid var(--border-soft);
   border-radius: var(--r-sm);
@@ -133,13 +133,13 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  min-height: 22px;
-  margin: 0 24px 8px;
+  min-height: 20px;
+  margin: 0 24px 6px;
   padding: 0;
   overflow: hidden;
   color: var(--muted);
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .connection-advisory svg {
@@ -1083,28 +1083,89 @@
 
 .first-run {
   flex: none;
-  margin: 8px 24px 0;
+  margin: 0 24px 8px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 16px;
+  gap: 6px 16px;
   padding: 6px 12px;
   border: 1px solid var(--border-soft);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
   font-size: 13px;
+}
+
+.first-run__title {
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .first-run ol {
   display: flex;
   flex: 1;
   flex-wrap: wrap;
-  gap: 4px 28px;
+  align-items: center;
+  gap: 6px 20px;
   margin: 0;
-  padding-left: 18px;
+  padding: 0;
+  list-style: none;
 }
 
-.first-run li span + * {
-  margin-left: 8px;
+.first-run li {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--text-soft);
+}
+
+.first-run__body {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.first-run__icon {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 2px;
+  color: var(--muted);
+  flex: none;
+}
+
+.first-run__step--done .first-run__icon {
+  color: var(--success);
+}
+
+.first-run__step--done .first-run__label {
+  color: var(--muted);
+}
+
+.first-run__hint {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+@media (max-width: 760px) {
+  .first-run {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0 16px 8px;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .first-run ol {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .first-run > button {
+    align-self: flex-start;
+  }
 }
 
 .env-row {

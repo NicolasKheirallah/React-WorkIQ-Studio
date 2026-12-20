@@ -99,7 +99,7 @@ pub fn modern_meta() -> Value {
         "io.modelcontextprotocol/clientInfo": client_info(),
         // Only what Studio can answer. A server must not ask for anything left out here.
         "io.modelcontextprotocol/clientCapabilities": {
-            "elicitation": { "form": {} },
+            "elicitation": { "form": {}, "url": {} },
             "extensions": { "io.modelcontextprotocol/tasks": {} },
         },
     })
@@ -267,7 +267,7 @@ mod tests {
         assert_eq!(
             request["params"]["_meta"]["io.modelcontextprotocol/clientCapabilities"],
             json!({
-                "elicitation": { "form": {} },
+                "elicitation": { "form": {}, "url": {} },
                 "extensions": { "io.modelcontextprotocol/tasks": {} },
             })
         );

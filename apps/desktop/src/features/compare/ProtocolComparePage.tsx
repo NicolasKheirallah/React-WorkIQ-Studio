@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@fluentui/react-components';
+import { Button, Select } from '@fluentui/react-components';
 import {
   ArrowRight16Regular,
   Info20Regular,
@@ -17,7 +17,7 @@ import {
 } from '@/lib/protocol-compare';
 
 function coverageLabel(entry: ProtocolEntry): string {
-  return entry.coverage === 'planned' ? 'PLANNED' : 'WIRED IN PART · UNVERIFIED';
+  return entry.coverage === 'planned' ? 'Planned' : 'Wired in part · Unverified';
 }
 
 function CoverageBadge({ entry }: { entry: ProtocolEntry }) {
@@ -170,18 +170,17 @@ export function ProtocolComparePage() {
               <label className="field-label" htmlFor="compare-use-case">
                 Outcome
               </label>
-              <select
+              <Select
                 id="compare-use-case"
-                className="native-select"
                 value={useCase.id}
-                onChange={(event) => setUseCaseId(event.target.value)}
+                onChange={(_, data) => setUseCaseId(data.value)}
               >
                 {COMPARE_USE_CASES.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
           <div
@@ -256,7 +255,7 @@ export function ProtocolComparePage() {
         </section>
 
         <p className="compare-footnote">
-          Contracts are summarised from Microsoft Learn and the cited research in this repository.
+          Contracts are summarized from Microsoft Learn and the cited research in this repository.
           The underlying APIs are changing: re-check the live tool schema, agent card and API
           documentation before building against a detail. A successful sign-in and tenant
           verification have not been performed here.

@@ -1,4 +1,5 @@
 import { Button } from '@fluentui/react-components';
+import { CheckmarkCircle16Filled, Circle16Regular } from '@fluentui/react-icons';
 import { useAppStore } from '@/app/store';
 import { useLibraryStore } from '@/app/library-store';
 import { routeHref } from '@/app/routes';
@@ -36,7 +37,7 @@ export function FirstRunChecklist({
     {
       title: 'Run a read-only tool and get a result',
       done: false,
-      action: <span>Pick a tool marked read, then Run.</span>,
+      action: <span className="first-run__hint">Pick a tool marked read, then Run.</span>,
     },
     {
       title: 'For Work IQ: save a sign-in profile (optional for other servers)',
@@ -47,15 +48,20 @@ export function FirstRunChecklist({
 
   return (
     <section className="first-run" aria-label="Getting started">
-      <strong>Getting started</strong>
+      <strong className="first-run__title">Getting started</strong>
       <ol>
         {steps.map((step) => (
-          <li key={step.title}>
-            <span>
-              {step.done ? 'Done: ' : 'To do: '}
-              {step.title}
+          <li key={step.title} className={step.done ? 'first-run__step--done' : undefined}>
+            <span className="first-run__icon" aria-hidden="true">
+              {step.done ? <CheckmarkCircle16Filled /> : <Circle16Regular />}
             </span>
-            {step.done ? null : step.action}
+            <span className="first-run__body">
+              <span className="first-run__label">
+                <span className="visually-hidden">{step.done ? 'Done: ' : 'To do: '}</span>
+                {step.title}
+              </span>
+              {step.done ? null : step.action}
+            </span>
           </li>
         ))}
       </ol>

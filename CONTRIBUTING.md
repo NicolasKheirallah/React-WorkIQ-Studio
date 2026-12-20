@@ -1,58 +1,44 @@
 # Contributing
 
-Thanks for helping improve Work IQ Studio. This is a 0.1 alpha; the most valuable contributions right now are honest verification, bug reports with reproductions, test coverage and careful protocol work — not feature volume or marketing claims.
+Thanks for helping improve Work IQ Studio. At 0.1 alpha, the most useful contributions are reproducible bug reports, test coverage, protocol verification, and security reviews.
 
 ## Ground rules
 
-1. **Be accurate.** If you have not run it, say so. Do not add "supported/live/verified/production-ready" labels without evidence. Keep known official documentation conflicts visible (see [API_LIMITATIONS.md](docs/research/API_LIMITATIONS.md)); do not silently resolve them in our favour.
-2. **No secrets or tenant data.** Never commit tokens, refresh credentials, client secrets, real tenant IDs/domains, user emails, screenshots of enterprise content, HAR files or real work/school content. Use synthetic `contoso.example` fixtures. Redact messages, logs and test artifacts.
-3. **Keep the safety defaults.** Read-only mode on by default, per-call approval for write-like/unclassified tools, `ask` never auto-read, no automatic retries, credentials redacted before display/storage/export, tokens never sent to the webview. Do not weaken these for convenience; discuss in an issue/ADR if a change is needed.
-4. **Follow the [Code of Conduct](CODE_OF_CONDUCT.md).** Be direct about code, kind to people.
+1. **Be accurate.** If you have not run a live check, say so. Do not add "supported", "live", "verified", or "production-ready" labels without evidence. Keep documented conflicts in Microsoft's specs visible in [API_LIMITATIONS.md](docs/research/API_LIMITATIONS.md).
+2. **Never commit secrets or tenant data.** Do not include tokens, refresh credentials, client secrets, real tenant IDs or domains, email addresses, enterprise screenshots, HAR files, or real work/school content. Use synthetic `contoso.example` fixtures and redact logs and test artifacts.
+3. **Preserve safety defaults.** Read-only mode starts on at every launch, write-like and unclassified tools (including `ask`) require per-call approval, tool calls never auto-retry, credentials are redacted before display/storage/export, and tokens never enter the webview. Open an issue or ADR before proposing changes to these defaults.
+4. **Follow the [Code of Conduct](CODE_OF_CONDUCT.md).** Be direct about code and respectful to people.
 
 ## Development workflow
 
-- Install and run per [DEVELOPMENT.md](DEVELOPMENT.md): `pnpm install`, `pnpm dev`, `pnpm tauri dev`.
-- Before opening a change, run at least:
-  ```bash
-  pnpm typecheck
-  pnpm lint
-  pnpm test
-  node scripts/gate-fast.mjs
-  ```
-  If you touched Rust, run `node scripts/gate-rust.mjs`. If you touched UI, run `node scripts/gate-e2e.mjs` (requires Playwright Chromium). If you touched docs, routes or the capability map, run `node scripts/gate-docs.mjs` and `node scripts/gate-claims.mjs`. If you add a webview network primitive, external app-shell asset or analytics dependency, run `node scripts/gate-privacy.mjs` first. Gates may take a minute or two; report what actually ran and any failures.
-- Add/adjust tests for behavior changes. New pure logic belongs in `packages/core` when possible (shared by UI/tests and mirrored in Rust where policy). Transport changes need mock/fixture tests for both MCP eras. UI changes need Playwright assertions when feasible; do not add axe exclusions without explaining why in the PR.
-- Keep user-facing claims consistent across `README.md`, `FEATURES.md`, `ROADMAP.md` and the in-app capability map.
-- If you make an architectural decision (stack, protocol versions, auth model, policy, storage, redaction, new external service), add/update an ADR in `docs/adr/` and link sources.
-- If you update research facts, cite the official URL and page date, say what was read vs tested, and preserve conflicts. Raw notes can go in `docs/research/notes/`.
+Set up your environment using [DEVELOPMENT.md](DEVELOPMENT.md) (`pnpm install`, `pnpm dev`, `pnpm tauri dev`).
 
-## Pull requests
+Before opening a pull request, run the core checks:
 
-- Use the pull request template; keep changes focused and describe what changed, why, how it was tested (exact commands/output), and residual risks or unverified parts.
-- Do not include generated `dist/`, `target/`, coverage, test-results, Playwright reports, secrets, `.env` or personal files. They are gitignored; verify with `git status` before committing.
-- Link an issue for bugs/features. For security issues, follow [SECURITY.md](SECURITY.md) — **not** a public PR/issue with exploit details.
-- No commit, push, release, package publication or deployment happens without maintainer authorization. Maintainers decide the release process.
+```bash
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm gate:fast
+```
 
-## Versions and the changelog
+Run additional gates based on what you changed:
 
-- Every user-visible change gets an entry under “Unreleased” in `CHANGELOG.md`.
-- Releases follow semantic versioning. While the version is below 1.0, a minor release may break
-  saved data formats and says so in its entry.
-- The four manifests carry the same version; `pnpm release:preflight` checks this.
-- Exported files state their own `schemaVersion`; change it when a reader would misread the file.
+- **Rust changes:** `pnpm gate:rust`
+- **UI or routing changes:** `pnpm gate:e2e` (requires Playwright Chromium)
+- **Docs, routes, or capability map changes:** `pnpm gate:docs` and `pnpm gate:claims`
+- **Webview dependencies or app shell changes:** `pnpm gate:privacy`
 
-## Reporting bugs / requesting features
+Report the exact commands you ran and any failures in your pull request.
 
-Use the GitHub issue templates. A good bug report includes: version/commit, OS/runtime (browser preview vs Tauri desktop, platform), exact steps, expected vs actual, sanitized error output, and whether the synthetic demo or a live connection was involved. **Do not attach real tokens or tenant data.** For live-only issues, mention tenant configuration generically.
+### Testing and documentation expectations
 
-## License
-
-By contributing you agree that your contributions are licensed under the Apache License 2.0 (see [LICENSE](LICENSE)). No contributor license agreement is required at this alpha. Do not add code or assets with incompatible licenses or unclear provenance. Icons come from Fluent UI icons (MIT); fonts are system fonts; research quotations are brief and linked.
-
-License/attribution questions and the remaining legal-review checklist are recorded in [docs/LEGAL_REVIEW.md](docs/LEGAL_REVIEW.md); it is not legal advice.
-
-## Triage and response expectations
-
-This is an alpha maintained on a best-effort basis; there is no response-time SLA. Maintainers may close proposals that depend on unreleased Microsoft APIs, require unavailable tenant access, or undermine security defaults. "Not verified" is a legitimate status; do not equate it with failure.
+- Place pure, reusable logic in `packages/core` so the UI, tests, and Rust policy mirrors stay aligned.
+- Add mock or fixture tests for both MCP eras (`2026-07-28` and `2025-11-25`) when changing transport code.
+- Add Playwright assertions for UI behavior changes. Do not broaden axe exclusions without documenting why in the PR.
+- Keep feature status consistent across [README.md](README.md), [FEATURES.md](FEATURES.md), [ROADMAP.md](ROADMAP.md), [docs/CLAIMS.md](docs/CLAIMS.md), and the in-app capability map.
+- Record architectural changes (stack, protocol versions, auth, policy, storage, redaction, or new external services) in a new ADR under `docs/adr/` using [docs/adr/0000-template.md](docs/adr/0000-template.md).
+- Cite official URLs and page dates when updating research files under `docs/research/`, and keep raw source quotes in `docs/research/notes/`.
 
 ## How a call travels
 
@@ -65,27 +51,48 @@ flowchart LR
   UI --> Traces[(Local sanitized traces)]
 ```
 
-Decisions are recorded in `docs/adr/`; start a new one from `docs/adr/0000-template.md`.
+## Pull requests
 
-## Running a collection without the app
+- Fill out the pull request template with what changed, why, exact test commands and results, and any unverified parts or residual risks.
+- Keep pull requests focused on one logical change.
+- Run `git status` before committing to confirm no `dist/`, `target/`, `coverage/`, Playwright reports, `.env` files, or personal data are staged.
+- Link the relevant issue for bugs or features. Report security issues privately per [SECURITY.md](SECURITY.md) rather than in a public PR or issue.
+- Maintainers control commits to release branches, tags, and package publication.
 
-Export a collection from the Collections page, then:
+## Versions and changelog
+
+- Add every user-visible change under `Unreleased` in [CHANGELOG.md](CHANGELOG.md).
+- Releases follow semantic versioning. Before 1.0, a minor release may change saved data formats and must note the break in the changelog.
+- All four package manifests carry the same version, checked by `pnpm release:preflight`.
+- Exported JSON files include a `schemaVersion` field; increment it whenever an older reader would misparse the file.
+
+## Reporting bugs and requesting features
+
+Use the GitHub issue templates. Include the version or commit SHA, OS and runtime (Tauri desktop or browser preview), minimal reproduction steps, expected versus actual behavior, redacted error output, and whether you used the synthetic demo or a live connection. Never attach real tokens or tenant data.
+
+## Running collections from the CLI
+
+You can run exported collections outside the desktop app for CI or repeatable checks. Export a collection from the Collections page, then run:
 
 ```bash
 pnpm workiq collection.json --demo
 ```
 
-Against a server, use `--url` and, if it needs one, `--token-env NAME` to read a bearer token from
-the environment. `--data rows.jsonl` repeats the collection per row, `--junit` and `--json` write
-reports. Exit code 0 means everything that ran passed, 1 that something failed, 2 that nothing ran.
-`--save-tools tools.json` keeps the server's tool definitions; `--tools-baseline tools.json` later
-fails the run if any tool was added, removed or changed.
-`backup.json --to-folder DIR` splits a Settings backup into one small file per request, profile and
-environment so it can be reviewed in git; `--from-folder DIR` puts it back together.
-On a machine without a browser, `--device-code --tenant … --client-id …` signs in with a code. The
-token stays in memory and is sent only to `workiq.svc.cloud.microsoft`; the app registration needs
-“Allow public client flows”.
-`--health --url … [--url …]` prints a small compatibility table (handshake, tool names and schemas,
-ping, resources and prompts). It is not the official MCP conformance suite.
-Only HTTP servers that accept the `2025-11-25` handshake are supported, and write tools are skipped.
-`docs/ci-example.yml` shows it in GitHub Actions.
+Common flags:
+
+- `--url <endpoint>`: run against an HTTP MCP server (only servers accepting the `2025-11-25` handshake are supported; write tools are skipped).
+- `--token-env <NAME>`: read a bearer token from an environment variable.
+- `--device-code --tenant <id> --client-id <id>`: sign in on a headless machine using device code flow. The token stays in memory and is sent only to `workiq.svc.cloud.microsoft`. Your app registration must enable "Allow public client flows".
+- `--data rows.jsonl`: repeat the collection once per JSONL row.
+- `--junit <file>` / `--json <file>`: write test reports. Exit code `0` means all executed checks passed, `1` means a failure occurred, and `2` means nothing ran.
+- `--save-tools tools.json` / `--tools-baseline tools.json`: save tool definitions or fail the run if any tool was added, removed, or changed.
+- `backup.json --to-folder <dir>` / `--from-folder <dir>`: split a Settings backup into one file per request, profile, and environment for git diffs, or reassemble it.
+- `--health --url <endpoint>`: print a quick compatibility summary (handshake, tool names/schemas, ping, resources, prompts). This is a local diagnostic, not an official MCP conformance suite.
+
+See `docs/ci-example.yml` for a GitHub Actions example.
+
+## License and triage
+
+By contributing, you agree that your contributions are licensed under Apache-2.0 (see [LICENSE](LICENSE)). No contributor license agreement is required during alpha. Do not add code or assets with incompatible licences or unclear provenance. Icons come from Fluent UI (MIT) and fonts use system stacks. Remaining legal-review questions are tracked in [docs/LEGAL_REVIEW.md](docs/LEGAL_REVIEW.md).
+
+This alpha is maintained on a best-effort basis with no response-time SLA. Maintainers may close proposals that rely on unreleased Microsoft APIs, require unavailable tenant access, or weaken safety defaults.

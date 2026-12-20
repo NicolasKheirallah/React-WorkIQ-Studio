@@ -166,17 +166,18 @@ small {
 
 .skip-link {
   position: fixed;
-  left: 16px;
+  left: 12px;
   top: -56px;
   z-index: 1000;
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 34px;
   padding: 0 14px;
   border: 0;
   border-radius: var(--r-sm);
   background: var(--accent-fill);
   color: var(--accent-ink);
+  box-shadow: var(--shadow-popover);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -184,7 +185,7 @@ small {
 }
 
 .skip-link:focus {
-  top: 10px;
+  top: 7px;
 }
 
 /*
@@ -195,10 +196,18 @@ small {
 
 .form-field > .fui-Input,
 .form-field > .fui-Textarea,
+.form-field > .fui-Select,
 .retrieval-field > .fui-Input,
+.retrieval-field > .fui-Select,
 .argument-form .fui-Input,
 .request-body .fui-Input {
   width: 100%;
+}
+
+.fui-Select .fui-Select__select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
 }
 
 /* Shared page canvas */
@@ -500,14 +509,22 @@ small {
 .native-select {
   width: 100%;
   min-height: 32px;
-  padding: 0 28px 0 9px;
+  padding: 0 28px 0 10px;
   border: 1px solid var(--border);
+  border-bottom-color: var(--colorNeutralStrokeAccessible, var(--border));
   border-radius: var(--r-xs);
-  background: var(--surface);
+  background-color: var(--surface);
   color: var(--text);
   font-size: 14px;
   line-height: 1.4;
   accent-color: var(--accent);
+  transition:
+    border-color var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard);
+}
+
+.native-select:hover {
+  border-color: var(--colorNeutralStroke1Hover, var(--muted));
 }
 
 .native-select--compact {

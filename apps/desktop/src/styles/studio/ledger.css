@@ -267,20 +267,28 @@ h1 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  align-self: flex-end;
   width: 32px;
   height: 32px;
-  margin-bottom: 4px;
   border: 0;
   border-radius: var(--r-sm);
   background: transparent;
   color: var(--muted);
   cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard);
 }
 
 .sidebar-toggle:hover {
   background: var(--surface-hover);
   color: var(--text);
+}
+
+.app-shell--rail .sidebar-header {
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0 10px;
 }
 
 .app-shell--rail .sidebar-toggle {

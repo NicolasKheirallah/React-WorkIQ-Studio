@@ -163,7 +163,8 @@ export interface SavedRequest {
   assertions?: string[];
 }
 
-export type RetrievalDataSource = 'sharePoint' | 'oneDriveBusiness' | 'externalItem';
+export type RetrievalDataSource =
+  'sharePoint' | 'oneDriveBusiness' | 'externalItem' | 'sharePointEmbedded';
 export type GraphApiVersion = 'v1.0' | 'beta';
 
 /** One retrieval body. Shared by a single request and each item in a Graph `$batch`. */
@@ -171,9 +172,19 @@ export interface CopilotRetrievalPayload {
   queryString: string;
   dataSource: RetrievalDataSource;
   connectionIds?: string[];
+  containerTypeId?: string;
   filterExpression?: string;
   resourceMetadata?: string[];
   maximumNumberOfResults?: number;
+}
+
+/** Request sent to POST /beta/copilot/search (preview). */
+export interface CopilotSearchRequest {
+  auth: AuthRequest;
+  query: string;
+  pageSize?: number;
+  filterExpression?: string;
+  resourceMetadataNames?: string[];
 }
 
 /** Request sent to a fixed Microsoft Graph Copilot Retrieval endpoint via Rust. */
@@ -228,6 +239,18 @@ export interface A2aResponse {
   status: number;
   events: unknown[];
   headers: Record<string, string>;
+  durationMs: number;
+}
+
+export interface WorkIqListenRequest {
+  auth: AuthRequest;
+  streamUrl: string;
+  maxEvents?: number;
+}
+
+export interface WorkIqListenResult {
+  status: number;
+  eventCount: number;
   durationMs: number;
 }
 

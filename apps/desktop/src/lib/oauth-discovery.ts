@@ -50,3 +50,21 @@ export async function discoverOAuth(
   }
   return steps;
 }
+
+export interface StepUpChallenge {
+  error: string;
+  scopes: string[];
+  resourceMetadata?: string;
+}
+
+/** Parse RFC 6750 / MCP OAuth 2.1 `WWW-Authenticate` `insufficient_scope` step-up headers. */
+export function parseInsufficientScopeChallenge(header: string): StepUpChallenge | null {
+  if (!/insufficient_scope/i.test(header)) return null;
+  const scopeMatch = /\bscope="([^"]+)"/i.exec(header);
+  const metaMatch = /\bresource_metadata="([^"]+)"/i.exec(header);
+  return {
+    error: 'insufficient_scope',
+    scopes: scopeMatch?.[1] ? scopeMatch[1].split(/\s+/).filter(Boolean) : [],
+    ...(metaMatch?.[1] ? { resourceMetadata: metaMatch[1] } : {}),
+  };
+}

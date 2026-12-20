@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Checkbox, Input, Textarea, ToggleButton } from '@fluentui/react-components';
+import { Button, Checkbox, Input, Textarea } from '@fluentui/react-components';
 import {
   ArrowClockwise20Regular,
   Copy20Regular,
@@ -13,6 +13,13 @@ import { useAppStore, type ConnectionProfile } from '@/app/store';
 import { useLibraryStore } from '@/app/library-store';
 import { navigate } from '@/app/routes';
 import { JsonView } from '@/components/JsonView';
+import { ModeSegmentedControl } from '@/components/ModeSegmentedControl';
+import {
+  AdaptiveCardsViewer,
+  ChatHistoryPanel,
+  ChatTextWithEntities,
+} from '@/components/ChatRichContent';
+import { downloadText } from '@/lib/download';
 import { isTauriRuntime, desktop, openExternalUrl, toApiError } from '@/lib/ipc';
 import type { AuthRequest } from '@/lib/ipc-types';
 import { activeResource, ensureOidcScopes } from '@/lib/scopes';
@@ -26,6 +33,7 @@ import {
   collectAttributions,
   DEFAULT_CHAT_DRAFT,
   latestChatSnapshot,
+  parseChatAdditionalContext,
   parseChatConversation,
   parseFileUris,
   responseMessagesForTurn,
@@ -486,6 +494,9 @@ export function CopilotChatPage() {
         timeZone: draft.timeZone.trim(),
         fileUris: parseFileUris(draft.fileUrisText),
         webEnabled: draft.webEnabled,
+        ...(parseChatAdditionalContext(draft.additionalContextText).length > 0
+          ? { additionalContext: parseChatAdditionalContext(draft.additionalContextText) }
+          : {}),
       };
       const turnStarted = nowMs();
       try {
@@ -609,35 +620,21 @@ export function CopilotChatPage() {
             <strong>Preview only — not for production and not live-verified here.</strong> Microsoft
             documents this Chat API only under Graph <code>/beta</code>. It requires all seven
             delegated Graph permissions below, admin consent and a Microsoft 365 Copilot add-on
-            licence. Responses are text-only: no actions, content-generation skills, tools or
+            license. Responses are text-only: no actions, content-generation skills, tools or
             long-running tasks. Studio does not auto-retry and has not made a live tenant call.
           </span>
         </div>
 
         <div className="chat-toolbar">
-          <div className="chat-mode-switch" role="group" aria-label="Chat API mode">
-            <ToggleButton
-              appearance="subtle"
-              checked={mode === 'demo'}
-              onClick={() => chooseMode('demo')}
-              disabled={running}
-            >
-              Synthetic demo
-            </ToggleButton>
-            <ToggleButton
-              appearance="subtle"
-              checked={mode === 'live'}
-              onClick={() => chooseMode('live')}
-              disabled={!isDesktop || running}
-              title={
-                isDesktop
-                  ? 'Use a Graph profile and call the beta Chat API from the desktop backend'
-                  : 'Live Graph calls are available only in the Work IQ Studio desktop app'
-              }
-            >
-              Live Graph (desktop)
-            </ToggleButton>
-          </div>
+          <ModeSegmentedControl
+            mode={mode}
+            onChange={chooseMode}
+            desktopAvailable={isDesktop}
+            disabled={running}
+            liveLabel="Live Graph (desktop)"
+            liveDisabledReason="Live Graph calls are available only in the Work IQ Studio desktop app."
+            ariaLabel="Chat API mode"
+          />
           <div className="chat-conversation-chip" aria-label="Conversation state">
             <span className="chat-meta-label">Conversation</span>
             {conversation?.id ? (
@@ -800,7 +797,7 @@ export function CopilotChatPage() {
                           >
                             <div className="chat-response__text">
                               {message.text.trim() ? (
-                                message.text
+                                <ChatTextWithEntities text={message.text} />
                               ) : (
                                 <span className="chat-muted">
                                   This response message contained no text.
@@ -812,12 +809,13 @@ export function CopilotChatPage() {
                                 <span className="chat-pill">{message.sensitivityLabel}</span>
                               ) : null}
                               {message.adaptiveCardsCount > 0 ? (
-                                <span className="chat-muted">
+                                <span className="chat-pill">
                                   {message.adaptiveCardsCount} adaptive card
-                                  {message.adaptiveCardsCount === 1 ? '' : 's'} not rendered
+                                  {message.adaptiveCardsCount === 1 ? '' : 's'}
                                 </span>
                               ) : null}
                             </div>
+                            <AdaptiveCardsViewer cards={message.adaptiveCards} />
                             {message.attributions.length > 0 ? (
                               <ul className="chat-attributions" aria-label="Response attributions">
                                 {message.attributions.map((attribution, attributionIndex) => (
@@ -829,6 +827,18 @@ export function CopilotChatPage() {
                                       <span className="chat-pill">
                                         {attribution.attributionType}
                                       </span>
+                                    ) : null}
+                                    {attribution.imageWebUrl ? (
+                                      <button
+                                        type="button"
+                                        className="chat-link-button"
+                                        onClick={() => openExternalUrl(attribution.imageWebUrl!)}
+                                        title={attribution.imageWebUrl}
+                                      >
+                                        Image ({attribution.imageWidth ?? '?'}×
+                                        {attribution.imageHeight ?? '?'})
+                                        <Open16Regular aria-hidden="true" />
+                                      </button>
                                     ) : null}
                                     {attribution.seeMoreWebUrl ? (
                                       <button
@@ -998,6 +1008,24 @@ export function CopilotChatPage() {
                 </div>
               </div>
 
+              <div className="form-field">
+                <label className="field-label" htmlFor="chat-additional-context">
+                  Additional context{' '}
+                  <span className="chat-optional">optional · one item per line</span>
+                </label>
+                <Textarea
+                  id="chat-additional-context"
+                  value={draft.additionalContextText ?? ''}
+                  rows={2}
+                  resize="vertical"
+                  onChange={(_, data) => {
+                    setDraft((current) => ({ ...current, additionalContextText: data.value }));
+                    setError(null);
+                  }}
+                  placeholder="Optional text facts sent as additionalContext[].text"
+                />
+              </div>
+
               <div className="chat-options">
                 <Checkbox
                   checked={draft.webEnabled}
@@ -1031,6 +1059,19 @@ export function CopilotChatPage() {
                 >
                   {running ? 'Waiting for Copilot…' : 'Send message'}
                 </Button>
+                {turns.length > 0 ? (
+                  <Button
+                    appearance="subtle"
+                    onClick={() =>
+                      downloadText(
+                        'copilot-chat-transcript.json',
+                        JSON.stringify({ conversationId: conversation?.id, turns }, null, 2),
+                      )
+                    }
+                  >
+                    Export transcript
+                  </Button>
+                ) : null}
                 <span className="field-help">
                   {running
                     ? 'The request is in flight. No automatic retry will be sent.'
@@ -1117,6 +1158,16 @@ export function CopilotChatPage() {
                 maxChars={8_000}
               />
             </details>
+            <ChatHistoryPanel
+              collection="chat_conversations"
+              currentId={conversation?.id}
+              mode={mode}
+              turns={turns.map((t) => ({
+                question: t.question,
+                answer: t.responses.map((m) => m.text).join('\n'),
+                at: t.at,
+              }))}
+            />
           </aside>
         </div>
       </div>

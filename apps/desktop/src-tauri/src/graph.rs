@@ -15,10 +15,12 @@ use std::time::{Duration, Instant};
 pub const GRAPH_RETRIEVAL_V1_ENDPOINT: &str = "https://graph.microsoft.com/v1.0/copilot/retrieval";
 pub const GRAPH_RETRIEVAL_BETA_ENDPOINT: &str =
     "https://graph.microsoft.com/beta/copilot/retrieval";
+pub const GRAPH_SEARCH_BETA_ENDPOINT: &str = "https://graph.microsoft.com/beta/copilot/search";
 pub const GRAPH_BATCH_V1_ENDPOINT: &str = "https://graph.microsoft.com/v1.0/$batch";
 pub const GRAPH_BATCH_BETA_ENDPOINT: &str = "https://graph.microsoft.com/beta/$batch";
 pub const QUERY_MAX_CHARS: usize = 1500;
 pub const MAX_RESULTS_LIMIT: u32 = 25;
+pub const SEARCH_MAX_PAGE_SIZE: u32 = 100;
 pub const MAX_BATCH_REQUESTS: usize = 20;
 /// Local defensive bound. Microsoft Graph documentation does not publish a filter length
 /// limit; this is clearly a client guard and is reported as such in the UI/docs.
@@ -64,17 +66,19 @@ pub enum RetrievalDataSource {
     OneDriveBusiness,
     #[serde(rename = "externalItem")]
     ExternalItem,
+    #[serde(rename = "sharePointEmbedded")]
+    SharePointEmbedded,
 }
 
 impl RetrievalDataSource {
-    /// The delegated Graph permissions required for this data source. SharePoint and
-    /// OneDrive need BOTH Files.Read.All and Sites.Read.All per the retrieval docs;
-    /// connector retrieval uses ExternalItem.Read.All instead.
+    /// The delegated Graph permissions required for this data source. SharePoint, OneDrive, and
+    /// SharePoint Embedded need BOTH Files.Read.All and Sites.Read.All; connector retrieval uses
+    /// ExternalItem.Read.All instead.
     pub fn required_scopes(self) -> &'static [&'static str] {
         match self {
-            RetrievalDataSource::SharePoint | RetrievalDataSource::OneDriveBusiness => {
-                &["Files.Read.All", "Sites.Read.All"]
-            }
+            RetrievalDataSource::SharePoint
+            | RetrievalDataSource::OneDriveBusiness
+            | RetrievalDataSource::SharePointEmbedded => &["Files.Read.All", "Sites.Read.All"],
             RetrievalDataSource::ExternalItem => &["ExternalItem.Read.All"],
         }
     }
@@ -85,6 +89,7 @@ impl RetrievalDataSource {
             RetrievalDataSource::SharePoint => "SharePoint",
             RetrievalDataSource::OneDriveBusiness => "OneDrive for Business",
             RetrievalDataSource::ExternalItem => "Copilot connectors",
+            RetrievalDataSource::SharePointEmbedded => "SharePoint Embedded",
         }
     }
 }
@@ -99,6 +104,9 @@ pub struct CopilotRetrievalRequest {
     /// When omitted on `externalItem`, no `dataSourceConfiguration` is sent (all connectors).
     #[serde(default)]
     pub connection_ids: Option<Vec<String>>,
+    /// Required when `data_source == SharePointEmbedded`.
+    #[serde(default)]
+    pub container_type_id: Option<String>,
     #[serde(default)]
     pub filter_expression: Option<String>,
     #[serde(default)]
@@ -129,6 +137,8 @@ pub struct CopilotRetrievalBatchItem {
     pub data_source: RetrievalDataSource,
     #[serde(default)]
     pub connection_ids: Option<Vec<String>>,
+    #[serde(default)]
+    pub container_type_id: Option<String>,
     #[serde(default)]
     pub filter_expression: Option<String>,
     #[serde(default)]
@@ -262,6 +272,38 @@ pub fn build_retrieval_body(request: &CopilotRetrievalRequest) -> Result<Value, 
         }
     }
 
+    if request.data_source == RetrievalDataSource::SharePointEmbedded {
+        let container_id = request
+            .container_type_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .ok_or_else(|| {
+                invalid_request(
+                    "SharePoint Embedded retrieval requires a containerTypeId.",
+                )
+            })?;
+        if container_id.chars().count() > MAX_CONNECTION_ID_LENGTH {
+            return Err(invalid_request(format!(
+                "containerTypeId must be at most {MAX_CONNECTION_ID_LENGTH} characters."
+            )));
+        }
+        body["dataSourceConfiguration"] = json!({
+            "sharePointEmbedded": {
+                "containerTypeId": container_id
+            }
+        });
+    } else if request
+        .container_type_id
+        .as_deref()
+        .map(str::trim)
+        .is_some_and(|v| !v.is_empty())
+    {
+        return Err(invalid_request(
+            "containerTypeId can only be used with the sharePointEmbedded data source.",
+        ));
+    }
+
     if request.include_thumbnails {
         if request.api_version != GraphApiVersion::Beta {
             return Err(invalid_request(
@@ -285,6 +327,7 @@ fn batch_item_request(
         query_string: item.query_string.clone(),
         data_source: item.data_source,
         connection_ids: item.connection_ids.clone(),
+        container_type_id: item.container_type_id.clone(),
         filter_expression: item.filter_expression.clone(),
         resource_metadata: item.resource_metadata.clone(),
         maximum_number_of_results: item.maximum_number_of_results,
@@ -635,6 +678,92 @@ async fn send_batch_request(
     })
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CopilotSearchRequest {
+    pub auth: AuthRequest,
+    pub query: String,
+    #[serde(default)]
+    pub page_size: Option<u32>,
+    #[serde(default)]
+    pub filter_expression: Option<String>,
+    #[serde(default)]
+    pub resource_metadata_names: Option<Vec<String>>,
+}
+
+/// Validate and build the JSON body for `POST /beta/copilot/search`.
+pub fn build_search_body(request: &CopilotSearchRequest) -> Result<Value, ApiError> {
+    let query = request.query.trim();
+    if query.is_empty() {
+        return Err(ApiError::new(
+            "invalid_search_request",
+            "Enter a natural-language query before running Copilot Search.",
+        ));
+    }
+    if query.chars().count() > QUERY_MAX_CHARS {
+        return Err(ApiError::new(
+            "invalid_search_request",
+            format!(
+                "The query is {} characters; Copilot Search accepts at most {QUERY_MAX_CHARS}.",
+                query.chars().count()
+            ),
+        ));
+    }
+    let page_size = request.page_size.unwrap_or(25);
+    if !(1..=SEARCH_MAX_PAGE_SIZE).contains(&page_size) {
+        return Err(ApiError::new(
+            "invalid_search_request",
+            format!("pageSize must be between 1 and {SEARCH_MAX_PAGE_SIZE}."),
+        ));
+    }
+    let mut body = json!({
+        "query": query,
+        "pageSize": page_size,
+    });
+    if let Some(filter) = request
+        .filter_expression
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+    {
+        if filter.chars().count() > MAX_FILTER_CHARS {
+            return Err(ApiError::new(
+                "invalid_search_request",
+                format!("The filter expression exceeds the {MAX_FILTER_CHARS}-character local safety limit."),
+            ));
+        }
+        body["dataSources"] = json!({
+            "oneDrive": {
+                "filterExpression": filter
+            }
+        });
+    }
+    if let Some(names) = &request.resource_metadata_names {
+        let cleaned: Vec<String> = names
+            .iter()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .take(MAX_METADATA_FIELDS)
+            .collect();
+        if !cleaned.is_empty() {
+            body["resourceMetadataNames"] = json!(cleaned);
+        }
+    }
+    Ok(body)
+}
+
+/// Execute `POST https://graph.microsoft.com/beta/copilot/search` (preview).
+pub async fn run_copilot_search(
+    request: CopilotSearchRequest,
+    auth: &AuthService,
+) -> Result<CopilotRetrievalResult, ApiError> {
+    let body = build_search_body(&request)?;
+    let required = vec!["Files.Read.All".to_string(), "Sites.Read.All".to_string()];
+    let access_token = auth.access_token_requiring_all(&request.auth, &required).await?;
+    let client = build_client()?;
+    send_retrieval_request(&client, GRAPH_SEARCH_BETA_ENDPOINT, &access_token, &body).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -659,6 +788,7 @@ mod tests {
             query_string: query.into(),
             data_source: source,
             connection_ids: None,
+            container_type_id: None,
             filter_expression: None,
             resource_metadata: None,
             maximum_number_of_results: None,
@@ -672,6 +802,7 @@ mod tests {
             query_string: query.into(),
             data_source: source,
             connection_ids: None,
+            container_type_id: None,
             filter_expression: None,
             resource_metadata: None,
             maximum_number_of_results: None,

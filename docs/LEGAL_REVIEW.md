@@ -1,59 +1,30 @@
 # Documentation and legal-review checklist
 
-**Status:** maintainer documentation/licence review, not legal advice. No attorney has reviewed
-this project. This document records what is checkable in the repository and the questions that
-still need counsel before a public release.
+**Status:** maintainer documentation and licence checklist, not legal advice. No attorney has reviewed this project. This document records what is verifiable in the repository and lists the open questions that require legal counsel before a public release.
 
 ## What is in the repository
 
-- **Project licence:** Apache License 2.0 — [LICENSE](../LICENSE). Root and desktop package
-  manifests declare `Apache-2.0`; Cargo declares the same. The release preflight compares these
-  values and requires the licence text.
-- **Contribution terms:** [CONTRIBUTING.md](../CONTRIBUTING.md) states that contributions are
-  under Apache-2.0 and no CLA is required at this alpha. [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md)
-  is the contributor conduct policy. [SECURITY.md](../SECURITY.md) is the private-report path.
-- **Naming:** README and app copy state that this is an independent project, **not affiliated
-  with or endorsed by Microsoft**; Microsoft, Microsoft 365, Copilot and Work IQ are Microsoft
-  trademarks. The About panel repeats the statement.
-- **Third-party assets:** Fluent UI icons are MIT (attribution in CONTRIBUTING); type is system
-  fonts; no Microsoft logos or product artwork are bundled as project assets. Research notes
-  quote public Microsoft documentation and link to source pages, with dates recorded.
-- **Dependency licence facts:** contributors can generate the installed graph with
-  `pnpm licenses list --json`. It is an inventory, not a legal conclusion; transitive licence
-  obligations, notices and versions must be reviewed for each release. `pnpm audit`,
-  `cargo audit` and the SBOM workflow step address vulnerabilities and inventory only — they do
-  not certify licence compatibility.
-- **Data/telemetry:** no default telemetry; no hosted service is operated by this repository.
-  Privacy controls and their limits are described in [UX_SPEC.md](UX_SPEC.md), `#/privacy` and
-  [THREAT_MODEL.md](THREAT_MODEL.md). Do not claim a privacy certification.
-- **Microsoft terms:** using Work IQ, Graph, Copilot and Microsoft 365 requires the user's own
-  tenant licence, app registration and consent, and remains governed by their Microsoft
-  agreements. This project grants no rights to Microsoft services or content.
+- **Project licence:** Apache License 2.0 ([LICENSE](../LICENSE)). Root `package.json`, desktop `package.json`, and `Cargo.toml` all declare `Apache-2.0`. `pnpm release:preflight` checks these fields and verifies that `LICENSE` is present.
+- **Contribution and community terms:** [CONTRIBUTING.md](../CONTRIBUTING.md) states that contributions are licensed under Apache-2.0 with no CLA during alpha. [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) sets community standards, and [SECURITY.md](../SECURITY.md) defines private vulnerability reporting.
+- **Trademark and affiliation notice:** [README.md](../README.md) and Settings → About state that Work IQ Studio is an independent open-source project, not affiliated with or endorsed by Microsoft, and that Microsoft, Microsoft 365, Copilot, and Work IQ are Microsoft trademarks.
+- **Third-party assets:** Fluent UI icons are MIT-licensed (attributed in `CONTRIBUTING.md`), fonts use system stacks, and no Microsoft logos or product artwork are bundled. Research notes quote public Microsoft documentation with source links and page dates.
+- **Dependency licence inventory:** run `pnpm licenses list --json` to inspect installed Node dependencies. This is an inventory, not a legal clearance. `pnpm audit`, `cargo audit`, and the CI SBOM step cover vulnerabilities and inventory only, not licence compatibility.
+- **Data and telemetry:** no default telemetry and no hosted service. Local storage and privacy limits are documented in [UX_SPEC.md](UX_SPEC.md), `#/privacy`, and [THREAT_MODEL.md](THREAT_MODEL.md). No privacy certification is claimed.
+- **Microsoft service terms:** accessing Work IQ, Graph, Copilot, or Microsoft 365 requires the user's own tenant licence, app registration, and consent under their Microsoft agreements. This project grants no rights to Microsoft services or content.
 
-## Still-review questions (not answered here)
+## Open questions for legal counsel
 
-1. Is the project name "Work IQ Studio" acceptable nominative use of Microsoft's trademark in
-   the intended distribution jurisdictions? Does it need a disclaimer in installer/package metadata?
-2. Do the quoted research excerpts and screenshots comply with the source terms and attribution
-   requirements? Are any assets missing a licence file or attribution?
-3. Does shipping `pnpm licenses list` dependencies require a NOTICE/THIRD_PARTY_NOTICES file
-   beyond what the package manager records? Which transitive MPL/CC-BY items (if any) carry
-   obligations in the shipped bundle?
-4. What privacy notice, retention statement and data-processing terms are required before an
-   employer distributes the desktop app to employees? Is a DPIA needed for traces that may
-   contain excerpted Microsoft 365 content?
-5. Are there jurisdiction-specific export, encryption or accessibility obligations for the
-   planned installers? Is an accessibility conformance report (VPAT/ACR) expected?
-6. What terms should govern Microsoft API usage warnings, support and the alpha's no-warranty
-   posture alongside Apache-2.0?
+1. Is the name "Work IQ Studio" acceptable nominative use of Microsoft's trademark in target distribution jurisdictions, and does installer or package metadata need an additional disclaimer?
+2. Do the quoted research excerpts and screenshots comply with source terms and attribution rules? Are any assets missing a licence file or attribution?
+3. Does shipping dependencies listed by `pnpm licenses list` require a `NOTICE` or `THIRD_PARTY_NOTICES` file beyond package manager metadata? Do any transitive MPL or CC-BY packages carry bundle obligations?
+4. What privacy notice, retention statement, and data-processing terms are required before an employer distributes the desktop app internally? Is a DPIA needed for local traces that may contain Microsoft 365 excerpts?
+5. Do planned installers carry jurisdiction-specific export, encryption, or accessibility obligations (such as a VPAT or ACR)?
+6. What wording should accompany Microsoft API usage warnings, support expectations, and the alpha no-warranty posture alongside Apache-2.0?
 
 ## Review log
 
 | Date | Activity | Outcome |
 |---|---|---|
-| 2026-12-20 | Maintainer document/licence checklist (AI-assisted) | Reviewed licence metadata, contribution terms, trademark disclaimers, third-party asset notes and privacy/telemetry copy. No attorney review; questions above remain open. |
+| 2026-12-20 | Maintainer checklist (AI-assisted) | Checked licence metadata, contribution terms, trademark notices, third-party asset notes, and privacy copy. No attorney review; all six questions above remain open. |
 
-Before a public/stable release: a qualified reviewer should confirm the answers above; add any
-required notices; verify packaged third-party licences and SBOM; then record the reviewer, date
-and scope here. Until then this item is **partial**, as shown in
-[CLAIMS.md](CLAIMS.md) and [ROADMAP.md](../ROADMAP.md).
+Before a public release, a qualified reviewer should answer the questions above, add any required notices, review packaged third-party licences and the SBOM, and record their name, date, and scope here. Until then, this item remains **partial** in [CLAIMS.md](CLAIMS.md) and [ROADMAP.md](../ROADMAP.md).

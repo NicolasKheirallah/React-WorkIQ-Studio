@@ -46,11 +46,9 @@
 
 .access-fact__label {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.04em;
   line-height: 1.4;
-  text-transform: uppercase;
 }
 
 .access-scopes {
@@ -91,10 +89,9 @@
   display: block;
   margin-bottom: 4px;
   color: var(--accent);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .access-section-head h2 {
@@ -149,21 +146,20 @@
 
 .access-rule__resource {
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .access-state {
   display: inline-flex;
-  padding: 2px 7px;
+  align-items: center;
+  padding: 1px 7px;
   border: 1px solid currentColor;
-  border-radius: var(--r-pill);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  line-height: 1.5;
+  border-radius: var(--r-xs);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 16px;
 }
 
 .access-state--ready {
@@ -213,10 +209,8 @@
 
 .access-requirement__label {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .access-requirement__options {
@@ -248,9 +242,9 @@
 
 .access-requirement__options em {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
-  text-transform: uppercase;
+  font-weight: 500;
 }
 
 .access-rule__outcome {

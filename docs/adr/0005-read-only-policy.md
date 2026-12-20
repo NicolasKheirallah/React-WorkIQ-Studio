@@ -25,7 +25,7 @@ MCP tools can change or delete Microsoft 365 data. Tool names/descriptions/annot
 - Positive: accidental mutation requires two deliberate actions (turn off read-only, approve once). Default demo is safe. Prompt-injection in a tool annotation cannot promote `ask` to read-only.
 - Positive: same policy semantics on frontend and backend; tests cover read/write/unclassified classification and UI/backend gating.
 - Negative: local read-only mode is not a security boundary; the OAuth grant/Entra app permissions still include whatever scopes were consented. Users should configure least-privilege app registrations. `WorkIQ.Read` isn't a guarantee every read tool has no side effects; server policy remains authoritative.
-- Negative: conservative classification means some genuinely read-only unknown tools need approval, and `call_function`/`fetch` can return sensitive data even though allowed.
+- Negative: conservative classification means some read-only unknown tools need approval, and `call_function`/`fetch` can return sensitive data even though allowed.
 - Negative: approval fatigue remains a social risk; no authenticated multi-user approval workflow, no admin policy engine.
 
 ## Verification

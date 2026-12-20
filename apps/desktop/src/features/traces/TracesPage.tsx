@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Button, Input } from '@fluentui/react-components';
+import { Button, Checkbox, Input, Select } from '@fluentui/react-components';
 import {
   ArrowDownload20Regular,
   Copy20Regular,
@@ -183,10 +183,10 @@ export function TracesPage() {
                 placeholder="Search traces…"
                 aria-label="Search traces"
               />
-              <select
-                className="native-select native-select--compact"
+              <Select
+                size="small"
                 value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value)}
+                onChange={(_, data) => setStatusFilter(data.value)}
                 aria-label="Filter traces by status"
               >
                 <option value="all">All statuses</option>
@@ -194,19 +194,19 @@ export function TracesPage() {
                 <option value="success">Success only</option>
                 <option value="demo">Demo only</option>
                 <option value="live">Live only</option>
-              </select>
+              </Select>
               {tenants.length > 0 ? (
-                <select
-                  className="native-select native-select--compact"
+                <Select
+                  size="small"
                   value={tenant}
-                  onChange={(event) => setTenant(event.target.value)}
+                  onChange={(_, data) => setTenant(data.value)}
                   aria-label="Filter traces by tenant"
                 >
                   <option value="">All tenants</option>
                   {tenants.map((name) => (
                     <option key={name}>{name}</option>
                   ))}
-                </select>
+                </Select>
               ) : null}
               {tenant ? (
                 <Button size="small" appearance="subtle" onClick={() => setWipeOpen(true)}>
@@ -215,34 +215,34 @@ export function TracesPage() {
               ) : null}
             </div>
             <div className="list-toolbar list-toolbar--view">
-              <select
-                className="native-select native-select--compact"
+              <Select
+                size="small"
                 value={order}
-                onChange={(event) => setOrder(event.target.value as TraceOrder)}
+                onChange={(_, data) => setOrder(data.value as TraceOrder)}
                 aria-label="Sort traces"
               >
                 <option value="newest">Newest first</option>
                 <option value="oldest">Oldest first</option>
                 <option value="slowest">Slowest first</option>
                 <option value="fastest">Fastest first</option>
-              </select>
+              </Select>
               <details className="column-chooser">
                 <summary>Columns</summary>
                 {TRACE_COLUMNS.map((column) => (
-                  <label key={column}>
-                    <input
-                      type="checkbox"
-                      checked={shows(column)}
-                      onChange={(event) =>
-                        updateSettings({
-                          traceColumns: event.target.checked
+                  <Checkbox
+                    key={column}
+                    size="medium"
+                    label={column}
+                    checked={shows(column)}
+                    onChange={(_, data) =>
+                      updateSettings({
+                        traceColumns:
+                          data.checked === true
                             ? [...columns, column]
                             : columns.filter((entry) => entry !== column),
-                        })
-                      }
-                    />{' '}
-                    {column}
-                  </label>
+                      })
+                    }
+                  />
                 ))}
               </details>
             </div>

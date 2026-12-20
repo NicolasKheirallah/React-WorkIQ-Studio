@@ -66,6 +66,12 @@ pub struct WorkIqRestTurnRequest {
     pub web_enabled: bool,
     #[serde(default)]
     pub additional_context: Vec<String>,
+    #[serde(default)]
+    pub latitude: Option<f64>,
+    #[serde(default)]
+    pub longitude: Option<f64>,
+    #[serde(default)]
+    pub country_or_region: Option<String>,
 }
 
 fn default_true() -> bool {
@@ -152,14 +158,45 @@ pub fn build_workiq_rest_turn_body(request: &WorkIqRestTurnRequest) -> Result<Va
         time_zone: request.time_zone.clone(),
         file_uris: request.file_uris.clone(),
         web_enabled: request.web_enabled,
+        additional_context: Vec::new(),
     };
     let mut body = build_chat_turn_body(&chat_request)
         .map_err(|error| ApiError::new("invalid_workiq_rest_request", error.message))?;
 
+    if let Some(hint) = body.get_mut("locationHint").and_then(Value::as_object_mut) {
+        if let Some(lat) = request.latitude {
+            if !(-90.0..=90.0).contains(&lat) {
+                return Err(invalid_request("locationHint.latitude must be between -90 and 90."));
+            }
+            hint.insert("latitude".into(), json!(lat));
+        }
+        if let Some(lon) = request.longitude {
+            if !(-180.0..=180.0).contains(&lon) {
+                return Err(invalid_request("locationHint.longitude must be between -180 and 180."));
+            }
+            hint.insert("longitude".into(), json!(lon));
+        }
+        if let Some(country) = request
+            .country_or_region
+            .as_deref()
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+        {
+            hint.insert("countryOrRegion".into(), json!(country));
+        }
+    }
+
     let mut seen = HashSet::new();
     let mut context: Vec<Value> = Vec::new();
     for (index, raw) in request.additional_context.iter().enumerate() {
-        let text = raw.trim();
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let (text, description) = match trimmed.split_once(" | ") {
+            Some((t, d)) => (t.trim(), Some(d.trim()).filter(|v| !v.is_empty())),
+            None => (trimmed, None),
+        };
         if text.is_empty() {
             continue;
         }
@@ -169,8 +206,12 @@ pub fn build_workiq_rest_turn_body(request: &WorkIqRestTurnRequest) -> Result<Va
                 index + 1
             )));
         }
-        if seen.insert(text.to_string()) {
-            context.push(json!({ "text": text }));
+        if seen.insert(trimmed.to_string()) {
+            let mut item = json!({ "text": text });
+            if let Some(desc) = description {
+                item["description"] = json!(desc);
+            }
+            context.push(item);
         }
     }
     if context.len() > WORKIQ_REST_MAX_CONTEXT_ITEMS {
@@ -498,6 +539,9 @@ mod tests {
             file_uris: vec![],
             web_enabled: true,
             additional_context: vec!["First fact.".into()],
+            latitude: None,
+            longitude: None,
+            country_or_region: None,
         }
     }
 

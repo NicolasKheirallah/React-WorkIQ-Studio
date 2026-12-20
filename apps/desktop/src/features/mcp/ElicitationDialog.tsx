@@ -11,6 +11,7 @@ import {
   Input,
 } from '@fluentui/react-components';
 import { UntrustedNotice } from '@/components/UntrustedNotice';
+import { openExternalUrl } from '@/lib/ipc';
 import type { McpResume } from '@/lib/ipc-types';
 import { buildResponses, type Elicitation } from '@/lib/mcp-server';
 
@@ -50,6 +51,21 @@ export function ElicitationDialog({
             {asked.questions.map((question) => (
               <fieldset key={question.key}>
                 <legend>{question.message}</legend>
+                {question.mode === 'url' && question.url ? (
+                  <div className="form-field">
+                    <p className="field-help">
+                      Out-of-band URL elicitation (untrusted server URL). Verify the host before
+                      opening in your browser: <code>{question.url}</code>
+                    </p>
+                    <Button
+                      size="small"
+                      appearance="secondary"
+                      onClick={() => openExternalUrl(question.url!)}
+                    >
+                      Open external URL
+                    </Button>
+                  </div>
+                ) : null}
                 {question.fields.map((field) => {
                   const key = `${question.key}.${field.name}`;
                   return (

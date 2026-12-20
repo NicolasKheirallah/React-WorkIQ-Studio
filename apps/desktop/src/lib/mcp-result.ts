@@ -5,6 +5,31 @@ export interface RetrievalResultView {
   markdown: string;
   metadata: Record<string, unknown>;
   relevanceScore?: number;
+  sensitivityLabelDisplayName?: string;
+  entityType?: string;
+  entityUrl?: string;
+  contentProtection?: string;
+}
+
+export interface BlobResultView {
+  base64Content: string;
+  contentType: string;
+  blobName?: string;
+  sizeBytes: number;
+}
+
+export interface ResourceLinkView {
+  uri: string;
+  name?: string;
+  title?: string;
+  description?: string;
+  mimeType?: string;
+}
+
+export interface McpAppResourceView {
+  uri: string;
+  html?: string;
+  title?: string;
 }
 
 export interface AskAnswerView {
@@ -99,9 +124,28 @@ export function extractRetrievalResults(result: unknown): RetrievalResultView[] 
       'resourceMetadata',
       'source',
       'statusCode',
+      'entityType',
+      'entityUrl',
+      'driveId',
+      'itemId',
+      'chatId',
+      'teamId',
+      'channelId',
+      'messageId',
+      'contentProtection',
     ]) {
       if (raw[key] !== undefined) metadata[key] = raw[key];
     }
+    const sensitivity = raw.sensitivityLabel;
+    const sensitivityLabelDisplayName =
+      isRecord(sensitivity) && typeof sensitivity.displayName === 'string'
+        ? sensitivity.displayName.trim() || undefined
+        : typeof sensitivity === 'string' && sensitivity.trim()
+          ? sensitivity.trim()
+          : undefined;
+    const entityType = firstString(raw.entityType);
+    const entityUrl = firstString(raw.entityUrl);
+    const contentProtection = firstString(raw.contentProtection);
     const url = firstString(
       raw.url,
       raw.webUrl,
@@ -131,6 +175,10 @@ export function extractRetrievalResults(result: unknown): RetrievalResultView[] 
       markdown,
       metadata,
       ...(relevanceScore !== undefined ? { relevanceScore } : {}),
+      ...(sensitivityLabelDisplayName ? { sensitivityLabelDisplayName } : {}),
+      ...(entityType ? { entityType } : {}),
+      ...(entityUrl ? { entityUrl } : {}),
+      ...(contentProtection ? { contentProtection } : {}),
     };
   });
 }
@@ -155,6 +203,90 @@ export function extractAskAnswer(result: unknown): AskAnswerView | null {
     } catch {
       // Not every text block is JSON; continue.
     }
+  }
+  return null;
+}
+
+/** Extract binary blob content returned by Work IQ `fetch_blob`. */
+export function extractBlobResult(result: unknown): BlobResultView | null {
+  if (!isRecord(result)) return null;
+  const sc = isRecord(result.structuredContent) ? result.structuredContent : null;
+  const candidate =
+    sc && typeof sc.base64Content === 'string'
+      ? sc
+      : sc && isRecord(sc.blob) && typeof sc.blob.base64Content === 'string'
+        ? sc.blob
+        : null;
+  if (!candidate || typeof candidate.base64Content !== 'string') return null;
+  const base64Content = candidate.base64Content.replace(/\s+/g, '');
+  if (!base64Content) return null;
+  const contentType =
+    firstString(candidate.contentType, candidate.mimeType) ?? 'application/octet-stream';
+  const blobName = firstString(candidate.blobName, candidate.fileName, candidate.name);
+  const padding = base64Content.endsWith('==') ? 2 : base64Content.endsWith('=') ? 1 : 0;
+  const sizeBytes = Math.max(0, Math.floor((base64Content.length * 3) / 4) - padding);
+  return { base64Content, contentType, ...(blobName ? { blobName } : {}), sizeBytes };
+}
+
+/** Extract MCP `resource_link` content blocks from a tool result. */
+export function extractResourceLinks(result: unknown): ResourceLinkView[] {
+  if (!isRecord(result) || !Array.isArray(result.content)) return [];
+  const links: ResourceLinkView[] = [];
+  for (const block of result.content) {
+    if (!isRecord(block) || block.type !== 'resource_link' || typeof block.uri !== 'string') {
+      continue;
+    }
+    const uri = block.uri.trim();
+    if (!uri) continue;
+    links.push({
+      uri,
+      ...(firstString(block.name) ? { name: firstString(block.name) } : {}),
+      ...(firstString(block.title) ? { title: firstString(block.title) } : {}),
+      ...(firstString(block.description) ? { description: firstString(block.description) } : {}),
+      ...(firstString(block.mimeType) ? { mimeType: firstString(block.mimeType) } : {}),
+    });
+  }
+  return links;
+}
+
+/** Detect an MCP Apps (`ui://`) resource reference or inline HTML UI resource in a tool result. */
+export function extractMcpAppResource(result: unknown): McpAppResourceView | null {
+  if (!isRecord(result)) return null;
+  if (Array.isArray(result.content)) {
+    for (const block of result.content) {
+      if (!isRecord(block)) continue;
+      if (
+        block.type === 'resource_link' &&
+        typeof block.uri === 'string' &&
+        block.uri.startsWith('ui://')
+      ) {
+        return {
+          uri: block.uri,
+          ...(firstString(block.title, block.name)
+            ? { title: firstString(block.title, block.name) }
+            : {}),
+        };
+      }
+      if (block.type === 'resource' && isRecord(block.resource)) {
+        const res = block.resource;
+        if (typeof res.uri === 'string' && res.uri.startsWith('ui://')) {
+          return {
+            uri: res.uri,
+            ...(typeof res.text === 'string' ? { html: res.text } : {}),
+            ...(firstString(res.title, res.name)
+              ? { title: firstString(res.title, res.name) }
+              : {}),
+          };
+        }
+      }
+    }
+  }
+  const meta = isRecord(result._meta) ? result._meta : null;
+  const uiUri = meta
+    ? firstString(meta['ui/resourceUri'], meta['io.modelcontextprotocol/ui'])
+    : undefined;
+  if (uiUri && uiUri.startsWith('ui://')) {
+    return { uri: uiUri };
   }
   return null;
 }

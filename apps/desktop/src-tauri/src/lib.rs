@@ -9,6 +9,7 @@ mod consent;
 mod error;
 mod graph;
 mod graph_explorer;
+mod listen;
 mod mcp;
 mod storage;
 mod workiq_rest;
@@ -22,8 +23,9 @@ use cli::{detect_workiq_cli, CliDetection};
 use consent::{Authority, Consent, Prompt};
 use error::{storage_error, ApiError};
 use graph::{
-    run_copilot_retrieval, run_copilot_retrieval_batch, CopilotRetrievalBatchRequest,
-    CopilotRetrievalBatchResult, CopilotRetrievalRequest, CopilotRetrievalResult,
+    run_copilot_retrieval, run_copilot_retrieval_batch, run_copilot_search,
+    CopilotRetrievalBatchRequest, CopilotRetrievalBatchResult, CopilotRetrievalRequest,
+    CopilotRetrievalResult, CopilotSearchRequest,
 };
 use mcp::{
     McpCallToolRequest, McpCallToolResult, McpConnectResult, McpHttpConnectRequest, McpManager,
@@ -211,6 +213,15 @@ async fn copilot_retrieval_run(
     run_copilot_retrieval(request, &state.auth).await
 }
 
+/// Direct Microsoft Graph Copilot Search API (beta preview): POST /beta/copilot/search.
+#[tauri::command]
+async fn copilot_search_run(
+    state: State<'_, AppState>,
+    request: CopilotSearchRequest,
+) -> Result<CopilotRetrievalResult, ApiError> {
+    run_copilot_search(request, &state.auth).await
+}
+
 /// Graph JSON `$batch` for 1–20 Copilot Retrieval subrequests. One Graph token must cover the
 /// union of scopes required by every item; the top-level response keeps each item's status.
 #[tauri::command]
@@ -280,6 +291,18 @@ async fn workiq_rest_turn_stream(
 ) -> Result<WorkIqRestStreamResult, ApiError> {
     run_workiq_rest_turn_stream(request, &state.auth, &|snapshot| {
         let _ = on_event.send(snapshot.clone());
+    })
+    .await
+}
+
+#[tauri::command]
+async fn workiq_listen_stream(
+    state: State<'_, AppState>,
+    request: listen::WorkIqListenRequest,
+    on_event: tauri::ipc::Channel<serde_json::Value>,
+) -> Result<listen::WorkIqListenResult, ApiError> {
+    listen::run_workiq_listen_stream(request, &state.auth, |event| {
+        let _ = on_event.send(event.clone());
     })
     .await
 }
@@ -433,12 +456,14 @@ pub fn run() {
             graph_request,
             copilot_retrieval_run,
             copilot_retrieval_batch_run,
+            copilot_search_run,
             copilot_chat_create,
             copilot_chat_turn,
             copilot_chat_turn_stream,
             workiq_rest_create,
             workiq_rest_turn,
             workiq_rest_turn_stream,
+            workiq_listen_stream,
             policy_get_read_only,
             policy_set_read_only,
         ])

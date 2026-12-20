@@ -741,10 +741,16 @@ fn validate_scope_resources(scopes: &[String]) -> Result<TokenResource, ApiError
         }
         let current = if scope.starts_with("api://workiq.svc.cloud.microsoft/") {
             TokenResource::WorkIq
+        } else if scope.starts_with("https://api.fabric.microsoft.com/")
+            || scope.starts_with("api://fabriciq.svc.cloud.microsoft/")
+        {
+            TokenResource::FabricIq
+        } else if scope.starts_with("https://search.azure.com/") {
+            TokenResource::FoundryIq
         } else if scope.starts_with("https://") || scope.starts_with("api://") || scope.contains('/') {
             return Err(ApiError::new(
                 "invalid_auth_request",
-                "Only Microsoft Graph or Work IQ delegated scopes are supported for a connection profile.",
+                "Only Microsoft Graph, Work IQ, Fabric IQ, or Foundry IQ delegated scopes are supported for a connection profile.",
             ));
         } else {
             TokenResource::Graph
@@ -773,25 +779,36 @@ fn validate_scope_resources(scopes: &[String]) -> Result<TokenResource, ApiError
 pub enum TokenResource {
     WorkIq,
     Graph,
+    FabricIq,
+    FoundryIq,
 }
 
 impl TokenResource {
-    fn host(self) -> &'static str {
+    fn allowed_hosts(self) -> &'static [&'static str] {
         match self {
-            TokenResource::WorkIq => "workiq.svc.cloud.microsoft",
-            TokenResource::Graph => "graph.microsoft.com",
+            TokenResource::WorkIq => &["workiq.svc.cloud.microsoft"],
+            TokenResource::Graph => &["graph.microsoft.com"],
+            TokenResource::FabricIq => &["fabriciq.svc.cloud.microsoft", "api.fabric.microsoft.com"],
+            TokenResource::FoundryIq => &["search.azure.com"],
         }
+    }
+
+    fn host(self) -> &'static str {
+        self.allowed_hosts()[0]
     }
 }
 
 /// Refuses to let a profile's token travel anywhere but the API it was issued for. There is no
 /// override: another server would have to forward the token, which MCP forbids.
 pub fn ensure_token_destination(request: &AuthRequest, destination: &str) -> Result<(), ApiError> {
-    let expected = validate_scope_resources(&normalize_request(request)?.scopes)?.host();
+    let resource = validate_scope_resources(&normalize_request(request)?.scopes)?;
+    let expected = resource.host();
     let parsed = url::Url::parse(destination)
         .map_err(|_| ApiError::new("invalid_endpoint", "MCP endpoint must be a valid URL."))?;
     let allowed = parsed.scheme() == "https"
-        && parsed.host_str() == Some(expected)
+        && parsed
+            .host_str()
+            .is_some_and(|h| resource.allowed_hosts().contains(&h))
         && parsed.port_or_known_default() == Some(443)
         && parsed.username().is_empty()
         && parsed.password().is_none();

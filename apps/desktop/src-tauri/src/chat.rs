@@ -56,6 +56,8 @@ pub struct CopilotChatTurnRequest {
     pub file_uris: Vec<String>,
     #[serde(default = "default_true")]
     pub web_enabled: bool,
+    #[serde(default)]
+    pub additional_context: Vec<String>,
 }
 
 fn default_true() -> bool {
@@ -175,11 +177,41 @@ pub fn build_chat_turn_body(request: &CopilotChatTurnRequest) -> Result<Value, A
         json!({ "isWebEnabled": request.web_enabled }),
     );
 
-    Ok(json!({
+    let mut body = json!({
         "message": { "text": message },
         "locationHint": { "timeZone": time_zone },
         "contextualResources": Value::Object(contextual),
-    }))
+    });
+
+    if !request.additional_context.is_empty() {
+        let mut ctx_seen = HashSet::new();
+        let mut ctx_items: Vec<Value> = Vec::new();
+        for (index, raw) in request.additional_context.iter().enumerate() {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if trimmed.chars().count() > 4000 {
+                return Err(invalid_request(format!(
+                    "Additional-context item {} exceeds the 4000-character local guard.",
+                    index + 1
+                )));
+            }
+            if ctx_seen.insert(trimmed.to_string()) {
+                ctx_items.push(json!({ "text": trimmed }));
+            }
+        }
+        if ctx_items.len() > 25 {
+            return Err(invalid_request(
+                "At most 25 additional-context items can be sent in one turn.",
+            ));
+        }
+        if !ctx_items.is_empty() {
+            body["additionalContext"] = Value::Array(ctx_items);
+        }
+    }
+
+    Ok(body)
 }
 
 fn validated_conversation_id(value: &str) -> Result<&str, ApiError> {
@@ -603,6 +635,7 @@ mod tests {
             time_zone: "Europe/Stockholm".into(),
             file_uris: vec![],
             web_enabled: true,
+            additional_context: vec![],
         }
     }
 

@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -9,39 +10,69 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  Button,
   Dialog,
   DialogBody,
   DialogSurface,
+  DrawerBody,
+  DrawerHeader,
+  DrawerHeaderTitle,
   Input,
   Menu,
   MenuItemRadio,
   MenuList,
   MenuPopover,
   MenuTrigger,
+  OverlayDrawer,
+  Select,
   Switch,
+  Tooltip,
 } from '@fluentui/react-components';
 import {
+  Bot20Filled,
+  Bot20Regular,
+  BrainCircuit20Filled,
   BrainCircuit20Regular,
+  ChatSparkle20Filled,
+  ChatSparkle20Regular,
   CheckmarkCircle20Regular,
   ChevronRight20Regular,
+  ColumnTriple20Filled,
+  ColumnTriple20Regular,
+  CompassNorthwest20Filled,
   CompassNorthwest20Regular,
-  DataUsage20Regular,
   Desktop20Regular,
   Dismiss20Regular,
+  DocumentBulletList20Filled,
+  DocumentBulletList20Regular,
+  DocumentSearch20Filled,
+  DocumentSearch20Regular,
   ErrorCircle20Regular,
-  Flow20Regular,
+  Folder20Filled,
   Folder20Regular,
+  Globe20Filled,
+  Globe20Regular,
+  History20Filled,
   History20Regular,
   Info20Regular,
-  Key20Regular,
+  Map20Filled,
+  Map20Regular,
+  Navigation20Regular,
   PanelLeftContract20Regular,
   PanelLeftExpand20Regular,
+  PlugConnected20Filled,
+  PlugConnected20Regular,
   Search20Regular,
+  Settings20Filled,
   Settings20Regular,
+  ShieldCheckmark20Filled,
   ShieldCheckmark20Regular,
+  ShieldKeyhole20Filled,
+  ShieldKeyhole20Regular,
   WeatherMoon20Regular,
   WeatherSunny20Regular,
   Warning20Regular,
+  WindowDevTools20Filled,
   WindowDevTools20Regular,
 } from '@fluentui/react-icons';
 import { requestReadOnly } from '@/lib/read-only';
@@ -58,6 +89,12 @@ import { useDialogFocusReturn } from '@/components/useDialogFocusReturn';
 import type { ThemePreference } from '@/theme';
 
 export function LogoMark({ size = 30 }: { size?: number }) {
+  const uid = useId().replace(/:/g, '');
+  const bgId = `${uid}-bg`;
+  const wingLId = `${uid}-wl`;
+  const wingCId = `${uid}-wc`;
+  const wingRId = `${uid}-wr`;
+  const sparkId = `${uid}-sp`;
   return (
     <svg
       width={size}
@@ -67,18 +104,69 @@ export function LogoMark({ size = 30 }: { size?: number }) {
       className="logo-mark"
       focusable="false"
     >
-      <rect width="32" height="32" rx="7" fill="var(--accent-fill)" />
-      <path
-        d="M8.25 10.5 12.25 21.5 16 16 19.75 21.5 23.75 10.5"
+      <defs>
+        <linearGradient id={bgId} x1="3" y1="2" x2="29" y2="30" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#0D3B6E" />
+          <stop offset="55%" stopColor="#0A284B" />
+          <stop offset="100%" stopColor="#071B34" />
+        </linearGradient>
+        <linearGradient id={wingLId} x1="6" y1="9" x2="14" y2="23" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#2899F5" />
+          <stop offset="100%" stopColor="#0F6CBD" />
+        </linearGradient>
+        <linearGradient id={wingCId} x1="12" y1="23" x2="20" y2="12" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#1B7ED6" />
+          <stop offset="100%" stopColor="#58C4FF" />
+        </linearGradient>
+        <linearGradient id={wingRId} x1="17" y1="23" x2="26" y2="9" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#35B8FF" />
+          <stop offset="100%" stopColor="#9CEBFF" />
+        </linearGradient>
+        <linearGradient id={sparkId} x1="21" y1="6" x2="26" y2="11" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="100%" stopColor="#B8F1FF" />
+        </linearGradient>
+      </defs>
+      {/* Fluent squircle tile with subtle inner bevel */}
+      <rect width="32" height="32" rx="8" fill={`url(#${bgId})`} />
+      <rect
+        x="0.5"
+        y="0.5"
+        width="31"
+        height="31"
+        rx="7.5"
         fill="none"
-        stroke="var(--accent-ink)"
-        strokeWidth="2.1"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        stroke="#FFFFFF"
+        strokeOpacity="0.14"
       />
-      <circle cx="8.25" cy="10.5" r="1.65" fill="var(--accent-ink)" />
-      <circle cx="16" cy="16" r="1.65" fill="var(--accent-ink)" />
-      <circle cx="23.75" cy="10.5" r="1.65" fill="var(--accent-ink)" />
+      {/* Layered Fluent geometric ribbons forming a sculptural "W" */}
+      {/* Back-left descending ribbon */}
+      <path
+        d="M6.4 10.6C6.1 9.8 6.7 9 7.6 9h2.2c.6 0 1.1.4 1.3 1l2.8 8.6-2.4 3.6c-.4.6-1.3.5-1.6-.2L6.4 10.6Z"
+        fill={`url(#${wingLId})`}
+      />
+      {/* Center ascending-to-descending folded chevron */}
+      <path
+        d="M11.3 22.3c-.4.6-1.3.5-1.6-.2l3.8-9.5c.3-.7 1.3-.7 1.6 0l3.7 9.5c.3.7-.6 1-1.1.4L14.3 17l-3 5.3Z"
+        fill={`url(#${wingCId})`}
+        opacity="0.96"
+      />
+      {/* Soft depth shadow under front-right ribbon */}
+      <path
+        d="M16.9 21.8 20.6 11.4c.2-.6.8-1 1.4-1h2.1c.9 0 1.5.9 1.2 1.7l-4.2 10.4c-.4.9-1.6 1.1-2.2.4l-2-1.1Z"
+        fill="#041224"
+        opacity="0.32"
+      />
+      {/* Front-right ascending luminous ribbon */}
+      <path
+        d="M17.4 22.1 21.3 10c.2-.6.7-1 1.3-1h2.2c.9 0 1.5.8 1.2 1.6l-4.3 11.5c-.4 1-1.8 1.1-2.3.2l-2-0.2Z"
+        fill={`url(#${wingRId})`}
+      />
+      {/* Crisp 4-point IQ spark accent */}
+      <path
+        d="M16 6.2c.25 1.35.95 2.05 2.3 2.3-1.35.25-2.05.95-2.3 2.3-.25-1.35-.95-2.05-2.3-2.3 1.35-.25 2.05-.95 2.3-2.3Z"
+        fill={`url(#${sparkId})`}
+      />
     </svg>
   );
 }
@@ -87,6 +175,7 @@ interface NavItem {
   id: string;
   label: string;
   icon: ReactNode;
+  activeIcon: ReactNode;
   route?: RouteId;
   focus?: string;
   planned?: boolean;
@@ -99,82 +188,139 @@ interface NavGroup {
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    label: 'Playgrounds',
+    label: 'Work IQ',
     items: [
-      { id: 'mcp', label: 'MCP Playground', icon: <WindowDevTools20Regular />, route: 'mcp' },
+      {
+        id: 'mcp',
+        label: 'MCP Playground',
+        icon: <WindowDevTools20Regular />,
+        activeIcon: <WindowDevTools20Filled />,
+        route: 'mcp',
+      },
       {
         id: 'workiq-explorer',
         label: 'Work IQ Explorer',
         icon: <BrainCircuit20Regular />,
+        activeIcon: <BrainCircuit20Filled />,
         route: 'workiq',
       },
       {
-        id: 'graph-explorer',
-        label: 'Graph Explorer',
-        icon: <CompassNorthwest20Regular />,
-        route: 'graph',
+        id: 'workiq-rest',
+        label: 'Work IQ REST',
+        icon: <Globe20Regular />,
+        activeIcon: <Globe20Filled />,
+        route: 'workiq-rest',
       },
-      { id: 'a2a', label: 'A2A Playground', icon: <Flow20Regular />, route: 'a2a' },
-      { id: 'compare', label: 'Compare surfaces', icon: <Flow20Regular />, route: 'compare' },
+      {
+        id: 'a2a',
+        label: 'A2A Playground',
+        icon: <Bot20Regular />,
+        activeIcon: <Bot20Filled />,
+        route: 'a2a',
+      },
+    ],
+  },
+  {
+    label: 'Microsoft Graph',
+    items: [
       {
         id: 'retrieval-inspector',
         label: 'Retrieval Inspector',
-        icon: <DataUsage20Regular />,
+        icon: <DocumentSearch20Regular />,
+        activeIcon: <DocumentSearch20Filled />,
         route: 'retrieval',
       },
       {
         id: 'copilot-chat',
         label: 'Copilot Chat',
-        icon: <Flow20Regular />,
+        icon: <ChatSparkle20Regular />,
+        activeIcon: <ChatSparkle20Filled />,
         route: 'chat',
       },
       {
-        id: 'workiq-rest',
-        label: 'Work IQ REST',
-        icon: <Flow20Regular />,
-        route: 'workiq-rest',
+        id: 'graph-explorer',
+        label: 'Graph Explorer',
+        icon: <CompassNorthwest20Regular />,
+        activeIcon: <CompassNorthwest20Filled />,
+        route: 'graph',
       },
     ],
   },
   {
-    label: 'Observability',
+    label: 'Analyze & library',
     items: [
-      { id: 'traces', label: 'Trace Inspector', icon: <History20Regular />, route: 'traces' },
-    ],
-  },
-  {
-    label: 'Library',
-    items: [
-      { id: 'collections', label: 'Collections', icon: <Folder20Regular />, route: 'collections' },
-      { id: 'connections', label: 'Connections', icon: <Key20Regular />, route: 'connections' },
-    ],
-  },
-  {
-    label: 'Studio',
-    items: [
-      { id: 'settings', label: 'Settings', icon: <Settings20Regular />, route: 'settings' },
       {
-        id: 'protocol-contracts',
-        label: 'Protocol contracts',
-        icon: <Flow20Regular />,
-        route: 'protocol-contracts',
+        id: 'compare',
+        label: 'Compare surfaces',
+        icon: <ColumnTriple20Regular />,
+        activeIcon: <ColumnTriple20Filled />,
+        route: 'compare',
+      },
+      {
+        id: 'traces',
+        label: 'Trace Inspector',
+        icon: <History20Regular />,
+        activeIcon: <History20Filled />,
+        route: 'traces',
+      },
+      {
+        id: 'collections',
+        label: 'Collections',
+        icon: <Folder20Regular />,
+        activeIcon: <Folder20Filled />,
+        route: 'collections',
+      },
+    ],
+  },
+  {
+    label: 'Configure & govern',
+    items: [
+      {
+        id: 'connections',
+        label: 'Connections',
+        icon: <PlugConnected20Regular />,
+        activeIcon: <PlugConnected20Filled />,
+        route: 'connections',
       },
       {
         id: 'permissions',
         label: 'Permission inspector',
-        icon: <Key20Regular />,
+        icon: <ShieldKeyhole20Regular />,
+        activeIcon: <ShieldKeyhole20Filled />,
         route: 'permissions',
       },
       {
         id: 'privacy',
         label: 'Privacy & data',
         icon: <ShieldCheckmark20Regular />,
+        activeIcon: <ShieldCheckmark20Filled />,
         route: 'privacy',
       },
-      { id: 'roadmap', label: 'Capability map', icon: <Flow20Regular />, route: 'roadmap' },
+      {
+        id: 'protocol-contracts',
+        label: 'Protocol contracts',
+        icon: <DocumentBulletList20Regular />,
+        activeIcon: <DocumentBulletList20Filled />,
+        route: 'protocol-contracts',
+      },
+      {
+        id: 'roadmap',
+        label: 'Capability map',
+        icon: <Map20Regular />,
+        activeIcon: <Map20Filled />,
+        route: 'roadmap',
+      },
     ],
   },
 ];
+
+const SETTINGS_NAV_ITEM: NavItem = {
+  id: 'settings',
+  label: 'Settings',
+  icon: <Settings20Regular />,
+  activeIcon: <Settings20Filled />,
+  route: 'settings',
+};
 
 const PLANNED_ITEMS: NavItem[] = NAV_GROUPS.flatMap((group) =>
   group.items.filter((item) => item.planned),
@@ -184,48 +330,60 @@ function NavLink({
   item,
   active,
   profileCount,
+  collapsed,
+  onNavigate,
 }: {
   item: NavItem;
   active: boolean;
   profileCount: number;
+  collapsed: boolean;
+  onNavigate?: () => void;
 }) {
-  const title = item.planned
+  const tooltipText = item.planned
     ? `${item.label} — planned. View capability map.`
-    : `${item.label}${item.id === 'connections' ? ` (${profileCount} saved)` : ''}`;
+    : `${item.label}${item.id === 'connections' && profileCount > 0 ? ` (${profileCount} saved)` : ''}`;
   const body = (
     <>
       <span className="nav-item__icon" aria-hidden="true">
-        {item.icon}
+        {active ? item.activeIcon : item.icon}
       </span>
       <span className="nav-item__label">{item.label}</span>
     </>
   );
-  if (item.route) {
-    return (
-      <a
-        className={`nav-item${active ? ' nav-item--active' : ''}`}
-        href={routeHref(item.route)}
-        aria-current={active ? 'page' : undefined}
-        title={title}
-      >
-        {body}
-        {item.route === 'connections' && profileCount > 0 ? (
-          <span className="nav-item__count" aria-label={`${profileCount} saved connections`}>
-            {profileCount}
-          </span>
-        ) : null}
-      </a>
-    );
-  }
-  return (
+  const control = item.route ? (
+    <a
+      className={`nav-item${active ? ' nav-item--active' : ''}`}
+      href={routeHref(item.route)}
+      aria-current={active ? 'page' : undefined}
+      aria-label={collapsed ? item.label : undefined}
+      onClick={onNavigate}
+    >
+      {body}
+      {item.route === 'connections' && profileCount > 0 ? (
+        <span className="nav-item__count" aria-label={`${profileCount} saved connections`}>
+          {profileCount}
+        </span>
+      ) : null}
+    </a>
+  ) : (
     <button
       type="button"
       className="nav-item nav-item--planned"
-      onClick={() => navigate('roadmap', { focus: item.focus })}
-      title={title}
+      onClick={() => {
+        navigate('roadmap', { focus: item.focus });
+        onNavigate?.();
+      }}
+      aria-label={collapsed ? item.label : undefined}
     >
       {body}
     </button>
+  );
+
+  if (!collapsed) return control;
+  return (
+    <Tooltip content={tooltipText} positioning="after" relationship="inaccessible">
+      {control}
+    </Tooltip>
   );
 }
 
@@ -246,77 +404,171 @@ export function Sidebar({ onOpenCommand }: { onOpenCommand: () => void }) {
   const location = useRoute();
   const profileCount = useAppStore((state) => state.profiles.length);
   const navRef = useRef<HTMLElement | null>(null);
-  const { collapsed, toggle } = useSidebar();
+  const { collapsed, toggle, isPhone } = useSidebar();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const toggleLabel = collapsed ? 'Expand menu' : 'Collapse menu';
 
-  // On the horizontal phone/tablet bar the active route can sit outside the visible
-  // range. Bring it into the middle of the scroller without moving the page itself.
   useEffect(() => {
-    const nav = navRef.current;
-    if (!nav || nav.scrollWidth <= nav.clientWidth) return;
-    const active = nav.querySelector<HTMLElement>('.nav-item--active');
-    if (!active) return;
-    const navRect = nav.getBoundingClientRect();
-    const itemRect = active.getBoundingClientRect();
-    if (itemRect.left >= navRect.left && itemRect.right <= navRect.right) return;
-    const centered =
-      nav.scrollLeft + itemRect.left - navRect.left - (navRect.width - itemRect.width) / 2;
-    nav.scrollLeft = Math.max(0, Math.min(nav.scrollWidth - nav.clientWidth, centered));
-  }, [location.route, profileCount]);
+    if (!isPhone && mobileNavOpen) setMobileNavOpen(false);
+  }, [isPhone, mobileNavOpen]);
+
+  const renderNavGroups = (inDrawer: boolean) => (
+    <>
+      {NAV_GROUPS.map((group) => {
+        const shipped = group.items.filter((item) => !item.planned);
+        if (shipped.length === 0) return null;
+        return (
+          <div className="nav-group" key={group.label}>
+            <div className="nav-group__label">{group.label}</div>
+            {shipped.map((item) => (
+              <NavLink
+                key={item.id}
+                item={item}
+                active={location.route === item.route}
+                profileCount={profileCount}
+                collapsed={inDrawer ? false : collapsed}
+                onNavigate={inDrawer ? () => setMobileNavOpen(false) : undefined}
+              />
+            ))}
+          </div>
+        );
+      })}
+      {PLANNED_ITEMS.length > 0 ? (
+        <details className="nav-group nav-planned">
+          <summary className="nav-planned__summary">
+            <ChevronRight20Regular className="nav-planned__chevron" aria-hidden="true" />
+            <span>Planned</span>
+            <span className="nav-planned__count">{PLANNED_ITEMS.length}</span>
+          </summary>
+          {PLANNED_ITEMS.map((item) => (
+            <NavLink
+              key={item.id}
+              item={item}
+              active={false}
+              profileCount={profileCount}
+              collapsed={inDrawer ? false : collapsed}
+              onNavigate={inDrawer ? () => setMobileNavOpen(false) : undefined}
+            />
+          ))}
+        </details>
+      ) : null}
+      <div className="nav-pinned">
+        <NavLink
+          item={SETTINGS_NAV_ITEM}
+          active={location.route === 'settings'}
+          profileCount={profileCount}
+          collapsed={inDrawer ? false : collapsed}
+          onNavigate={inDrawer ? () => setMobileNavOpen(false) : undefined}
+        />
+      </div>
+    </>
+  );
+
+  if (isPhone) {
+    return (
+      <aside className="sidebar sidebar--mobile">
+        <div className="sidebar-header">
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Open navigation menu"
+            aria-expanded={mobileNavOpen}
+          >
+            <Navigation20Regular aria-hidden="true" />
+          </button>
+          <a className="brand" href="#/mcp" aria-labelledby="brand-wordmark">
+            <LogoMark size={26} />
+            <span className="brand-copy" id="brand-wordmark">
+              <span className="brand-name">Work IQ Studio</span>
+              <span className="brand-edition">Local workbench · v0.1</span>
+            </span>
+          </a>
+        </div>
+        <div className="sidebar-footer">
+          <button
+            type="button"
+            className="command-mini"
+            onClick={onOpenCommand}
+            aria-label={`Command palette ${shortcutLabel(shortcuts.palette)} — open command palette`}
+          >
+            <Search20Regular aria-hidden="true" />
+            <span>Command palette</span>
+            <kbd>{shortcutLabel(shortcuts.palette)}</kbd>
+          </button>
+        </div>
+        <OverlayDrawer
+          open={mobileNavOpen}
+          onOpenChange={(_, data) => setMobileNavOpen(data.open)}
+          position="start"
+          size="small"
+          className="mobile-nav-drawer"
+        >
+          <DrawerHeader>
+            <DrawerHeaderTitle
+              action={
+                <Button
+                  appearance="subtle"
+                  aria-label="Close navigation menu"
+                  icon={<Dismiss20Regular />}
+                  onClick={() => setMobileNavOpen(false)}
+                />
+              }
+            >
+              <span className="brand">
+                <LogoMark size={24} />
+                <span className="brand-name">Work IQ Studio</span>
+              </span>
+            </DrawerHeaderTitle>
+          </DrawerHeader>
+          <DrawerBody className="mobile-nav-drawer__body">
+            <nav className="nav-scroll nav-scroll--drawer" aria-label="Primary navigation">
+              {renderNavGroups(true)}
+            </nav>
+            <div className="sidebar-footnote sidebar-footnote--drawer">
+              <span>
+                <strong>Local-first.</strong> No telemetry. Requests leave this machine only when
+                you send them.
+              </span>
+            </div>
+          </DrawerBody>
+        </OverlayDrawer>
+      </aside>
+    );
+  }
 
   return (
     <aside className="sidebar">
-      <a className="brand" href="#/mcp" aria-labelledby="brand-wordmark">
-        <LogoMark size={32} />
-        <span className="brand-copy" id="brand-wordmark">
-          <span className="brand-name">Work IQ Studio</span>
-          <span className="brand-edition">Local workbench · v0.1</span>
-        </span>
-      </a>
-      <button
-        type="button"
-        className="sidebar-toggle"
-        onClick={toggle}
-        aria-label={toggleLabel}
-        title={`${toggleLabel} (${shortcutLabel(shortcuts.sidebar)})`}
-      >
-        {collapsed ? (
-          <PanelLeftExpand20Regular aria-hidden="true" />
-        ) : (
-          <PanelLeftContract20Regular aria-hidden="true" />
-        )}
-      </button>
+      <div className="sidebar-header">
+        <a className="brand" href="#/mcp" aria-labelledby="brand-wordmark">
+          <LogoMark size={30} />
+          <span className="brand-copy" id="brand-wordmark">
+            <span className="brand-name">Work IQ Studio</span>
+            <span className="brand-edition">Local workbench · v0.1</span>
+          </span>
+        </a>
+        <Tooltip
+          content={`${toggleLabel} (${shortcutLabel(shortcuts.sidebar)})`}
+          positioning="after"
+          relationship="inaccessible"
+        >
+          <button
+            type="button"
+            className="sidebar-toggle"
+            onClick={toggle}
+            aria-label={toggleLabel}
+          >
+            {collapsed ? (
+              <PanelLeftExpand20Regular aria-hidden="true" />
+            ) : (
+              <PanelLeftContract20Regular aria-hidden="true" />
+            )}
+          </button>
+        </Tooltip>
+      </div>
 
       <nav ref={navRef} className="nav-scroll" aria-label="Primary navigation">
-        {NAV_GROUPS.map((group) => {
-          const shipped = group.items.filter((item) => !item.planned);
-          if (shipped.length === 0) return null;
-          return (
-            <div className="nav-group" key={group.label}>
-              <div className="nav-group__label">{group.label}</div>
-              {shipped.map((item) => (
-                <NavLink
-                  key={item.id}
-                  item={item}
-                  active={location.route === item.route}
-                  profileCount={profileCount}
-                />
-              ))}
-            </div>
-          );
-        })}
-        {PLANNED_ITEMS.length > 0 ? (
-          <details className="nav-group nav-planned">
-            <summary className="nav-planned__summary">
-              <ChevronRight20Regular className="nav-planned__chevron" aria-hidden="true" />
-              <span>Planned</span>
-              <span className="nav-planned__count">{PLANNED_ITEMS.length}</span>
-            </summary>
-            {PLANNED_ITEMS.map((item) => (
-              <NavLink key={item.id} item={item} active={false} profileCount={profileCount} />
-            ))}
-          </details>
-        ) : null}
+        {renderNavGroups(false)}
       </nav>
 
       <div className="sidebar-footer">
@@ -354,20 +606,25 @@ function ProfileSwitcher() {
   const updateSettings = useAppStore((state) => state.updateSettings);
   if (profiles.length < 2) return null;
   return (
-    <select
-      className="native-select native-select--compact topbar__profile"
-      aria-label="Profile for live pages"
-      title="Live pages start from this profile where it can be used."
-      value={profiles.some((profile) => profile.id === activeProfileId) ? activeProfileId : ''}
-      onChange={(event) => updateSettings({ activeProfileId: event.target.value })}
+    <Tooltip
+      content="Live pages start from this profile where it can be used."
+      relationship="inaccessible"
     >
-      <option value="">Profile: automatic</option>
-      {profiles.map((profile) => (
-        <option key={profile.id} value={profile.id}>
-          {profile.name}
-        </option>
-      ))}
-    </select>
+      <Select
+        size="small"
+        className="topbar__profile"
+        aria-label="Profile for live pages"
+        value={profiles.some((profile) => profile.id === activeProfileId) ? activeProfileId : ''}
+        onChange={(_, data) => updateSettings({ activeProfileId: data.value })}
+      >
+        <option value="">Profile: automatic</option>
+        {profiles.map((profile) => (
+          <option key={profile.id} value={profile.id}>
+            {profile.name}
+          </option>
+        ))}
+      </Select>
+    </Tooltip>
   );
 }
 
@@ -390,18 +647,18 @@ export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
   return (
     <header className="topbar" ref={setHeaderNode}>
       <div className="topbar__context">
-        <span className="topbar__route">{meta.label}</span>
+        <span className="topbar__eyebrow">{meta.eyebrow}</span>
         <span className={`runtime-pill${isDesktop ? ' runtime-pill--desktop' : ''}`}>
           {isDesktop ? 'Desktop' : 'Browser preview'}
         </span>
         {status ? (
-          <span className="surface-status" title={status.note}>
-            Docs: {status.label}
-          </span>
+          <Tooltip content={status.note} relationship="inaccessible">
+            <span className="surface-status">Docs: {status.label}</span>
+          </Tooltip>
         ) : null}
         {connected ? (
           <a
-            className="surface-status"
+            className="surface-status surface-status--link"
             href={routeHref('mcp')}
             title={connected.synthetic ? 'Demo connection' : `Connected: ${connected.label}`}
           >
@@ -458,14 +715,15 @@ export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
           }}
         >
           <MenuTrigger disableButtonEnhancement>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label={`Theme: ${themeLabel(theme)}. Change theme.`}
-              title={`Theme: ${themeLabel(theme)}`}
-            >
-              {themeIcon(theme)}
-            </button>
+            <Tooltip content={`Theme: ${themeLabel(theme)}`} relationship="inaccessible">
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={`Theme: ${themeLabel(theme)}. Change theme.`}
+              >
+                {themeIcon(theme)}
+              </button>
+            </Tooltip>
           </MenuTrigger>
           <MenuPopover>
             <MenuList>
@@ -497,15 +755,25 @@ const TOAST_ICON: Record<ToastTone, ReactNode> = {
 export function ToastStack() {
   const toasts = useAppStore((state) => state.toasts);
   const dismissToast = useAppStore((state) => state.dismissToast);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (toasts.length === 0) return undefined;
+    if (toasts.length === 0 || paused) return undefined;
     const timers = toasts.map((toast) => window.setTimeout(() => dismissToast(toast.id), 6500));
     return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [toasts, dismissToast]);
+  }, [toasts, dismissToast, paused]);
 
   return (
-    <div className="toast-stack" role="status" aria-live="polite" aria-atomic="false">
+    <div
+      className="toast-stack"
+      role="status"
+      aria-live="polite"
+      aria-atomic="false"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
       {toasts.map((toast) => (
         <div
           key={toast.id}
@@ -589,13 +857,19 @@ export function CommandPalette({
     return [
       go('mcp', 'Open MCP Playground', 'Inspect tools and call them'),
       go('workiq', 'Open Work IQ Explorer', 'Ask, retrieve and discover Work IQ paths'),
-      go('chat', 'Open Copilot Chat', 'Graph-hosted Copilot Chat API beta preview'),
       go('workiq-rest', 'Open Work IQ REST', 'Work IQ REST chat: conversations and SSE snapshots'),
+      go('a2a', 'Open A2A Playground', 'Send tasks to an A2A agent and watch events'),
       go(
-        'protocol-contracts',
-        'Open Protocol contracts',
-        'Compare auth, request shapes and limits across seven API surfaces',
+        'retrieval',
+        'Open Retrieval Inspector',
+        'Copilot Retrieval API (Graph): synthetic demo or live desktop',
       ),
+      go('chat', 'Open Copilot Chat', 'Graph-hosted Copilot Chat API beta preview'),
+      go('graph', 'Open Graph Explorer', 'Microsoft Graph v1.0 and beta request builder'),
+      go('compare', 'Open Compare surfaces', 'Run one question across multiple APIs'),
+      go('traces', 'Open Trace Inspector', 'Review client-observed timings'),
+      go('collections', 'Open Collections', 'Saved MCP requests'),
+      go('connections', 'Open Connections', 'Entra ID profiles and scopes'),
       go(
         'permissions',
         'Open Permission inspector',
@@ -607,15 +881,12 @@ export function CommandPalette({
         'See local data counts, retention and the clear-data actions',
       ),
       go(
-        'retrieval',
-        'Open Retrieval Inspector',
-        'Copilot Retrieval API (Graph): synthetic demo or live desktop',
+        'protocol-contracts',
+        'Open Protocol contracts',
+        'Compare auth, request shapes and limits across seven API surfaces',
       ),
-      go('traces', 'Open Trace Inspector', 'Review client-observed timings'),
-      go('collections', 'Open Collections', 'Saved MCP requests'),
-      go('connections', 'Open Connections', 'Entra ID profiles and scopes'),
-      go('settings', 'Open Settings', 'Theme, policy and local data'),
       go('roadmap', 'Open Capability map', 'What is implemented and what is planned'),
+      go('settings', 'Open Settings', 'Theme, policy and local data'),
       {
         id: 'new-connection',
         label: 'New Microsoft 365 connection profile',

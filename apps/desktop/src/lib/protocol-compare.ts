@@ -34,7 +34,7 @@ export const PROTOCOL_ENTRIES: ProtocolEntry[] = [
     id: 'workiq-mcp-ask',
     name: 'Work IQ MCP · ask',
     family: 'Work IQ MCP',
-    protocol: 'MCP tool call (`tools/call`) inside a session',
+    protocol: 'MCP tool call (tools/call) inside a session',
     coverage: 'partial',
     coverageNote:
       'Wired in the MCP Playground and Work IQ Explorer; synthetic and mocked live paths, unverified',
@@ -45,7 +45,7 @@ export const PROTOCOL_ENTRIES: ProtocolEntry[] = [
     authNote:
       'The documented grant is broad: it includes read/write access available to agents. Treat ask as review-required.',
     request:
-      'MCP tools/call for `ask`: question plus optional time zone and a server-returned conversationId. The live tool inputSchema is authoritative.',
+      'MCP tools/call for ask: question plus optional time zone and a server-returned conversationId. The live tool inputSchema is authoritative.',
     response:
       'A JSON string in text content shaped { response, conversationId }. It is not a structured retrieval result or a REST conversation object.',
     stream: 'No streaming contract is documented for this tool. One MCP response per call.',
@@ -67,7 +67,7 @@ export const PROTOCOL_ENTRIES: ProtocolEntry[] = [
     id: 'workiq-mcp-retrieve',
     name: 'Work IQ MCP · retrieve',
     family: 'Work IQ MCP',
-    protocol: 'MCP tool call (`tools/call`) · public preview tool',
+    protocol: 'MCP tool call (tools/call) · public preview tool',
     coverage: 'partial',
     coverageNote:
       'Wired in the MCP Playground and Work IQ Explorer synthetic paths; live unverified',
@@ -78,14 +78,14 @@ export const PROTOCOL_ENTRIES: ProtocolEntry[] = [
     authNote:
       'The access token is for the Work IQ resource, not Microsoft Graph. Tenant tool availability can differ.',
     request:
-      'query plus strategy (`grounding` or `copilot`) and optional capabilities allow-list. A non-default agentId must not be combined with a non-empty capabilities array.',
+      'query plus strategy ("grounding" or "copilot") and optional capabilities allow-list. A non-default agentId must not be combined with a non-empty capabilities array.',
     response:
       'Structured content at structuredContent["application/vnd.ms-workiq.retrieval"], with results[] (markdown, ids, webUrl, optional relevanceScore). Do not read only the content text.',
     stream: 'No streaming contract is documented for this tool; one MCP response per call.',
     state:
       'Stateless per call from Studio: no conversationId. Empty results can be a legitimate no-results answer.',
     limits:
-      'retrieve is a public preview tool; it may be absent for a tenant. `GraphConnectors` requires the copilot strategy. Presence of a source link is not permission to follow it.',
+      'retrieve is a public preview tool; it may be absent for a tenant. GraphConnectors requires the copilot strategy. Presence of a source link is not permission to follow it.',
     bestFor:
       'Grounding citations from an MCP session, using Work IQ grounding or copilot strategy.',
     notFor:
