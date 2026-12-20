@@ -136,7 +136,11 @@ test('Work IQ REST live path requires WorkIQAgent.Ask and calls the production a
     let turnCount = 0;
     const conversationIdFor = (version: string) =>
       version === 'beta' ? 'rest-live-beta-1' : 'rest-live-1';
+    const callbacks: Array<(message: unknown) => void> = [];
     internals.__TAURI_INTERNALS__ = {
+      // What `Channel` needs to receive messages while a command is still running.
+      transformCallback: (callback: (message: unknown) => void) => callbacks.push(callback) - 1,
+      unregisterCallback: () => undefined,
       invoke: async (cmd: string, args: any) => {
         if (cmd === 'documents_list') return [];
         if (cmd === 'documents_quarantined') return 0;
@@ -205,6 +209,11 @@ test('Work IQ REST live path requires WorkIQAgent.Ask and calls the production a
             messages: [...history],
           };
           if (cmd === 'workiq_rest_turn_stream') {
+            callbacks[args.onEvent.id]?.({
+              index: 0,
+              message: { ...conversation, messages: [{ text: 'Partly arrived' }] },
+            });
+            await new Promise((resolve) => setTimeout(resolve, 1500));
             return {
               snapshots: [{ ...conversation, messages: [] }, conversation],
               eventCount: 2,
@@ -251,6 +260,9 @@ test('Work IQ REST live path requires WorkIQAgent.Ask and calls the production a
   await page.getByRole('checkbox', { name: 'Stream with chatOverStream (SSE snapshots)' }).check();
   await page.locator('#workiq-rest-message').fill('Live REST beta stream question');
   await page.getByRole('button', { name: 'Send message', exact: true }).click();
+  // Shown while the reply is still arriving, and gone once it is complete.
+  await expect(page.getByText('Partly arrived')).toBeVisible();
+  await expect(page.getByText('Partly arrived')).toHaveCount(0);
   await expect(page.locator('.chat-turn')).toHaveCount(1);
   await expect(page.locator('.chat-response__text').first()).toContainText(
     'Mock REST streamed response for turn 1',

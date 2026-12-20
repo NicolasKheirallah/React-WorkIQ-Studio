@@ -2,11 +2,67 @@
  * Runs an exported collection without the app window. Write tools are never called. Speaks the
  * 2025-11-25 `initialize` handshake over Streamable HTTP; stdio servers are not supported.
  */
-import { runCollection, type CallOutcome, type RunRow } from '@/lib/assertions';
+import { runPasses, type CallOutcome, type RunRow } from '@/lib/assertions';
 import { diffCatalogs, snapshotTools, type CatalogTool } from '@/lib/catalog';
 import { DEMO_TOOLS, invokeDemoTool } from '@/lib/demo';
 import type { McpTool, SavedRequest } from '@/lib/ipc-types';
-import { resolveVariables } from '@/lib/variables';
+
+/** The only host a token obtained here is sent to. */
+export const DEVICE_TOKEN_HOST = 'workiq.svc.cloud.microsoft';
+
+/**
+ * Device-code sign-in for a terminal or a headless machine. The token is returned to the caller
+ * and never written anywhere.
+ */
+export async function deviceToken(options: {
+  tenant: string;
+  clientId: string;
+  scope: string;
+  say: (message: string) => void;
+  fetcher?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+}): Promise<string> {
+  const { tenant, clientId, scope, say, fetcher = fetch } = options;
+  const sleep = options.sleep ?? ((ms) => new Promise<void>((done) => setTimeout(done, ms)));
+  if (!/^[A-Za-z0-9.-]+$/.test(tenant)) throw new Error('The tenant is not a valid id or domain.');
+  const base = `https://login.microsoftonline.com/${tenant}/oauth2/v2.0`;
+  const post = async (path: string, form: Record<string, string>) => {
+    const response = await fetcher(`${base}/${path}`, {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(30_000),
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(form).toString(),
+    });
+    return (await response.json()) as Record<string, unknown>;
+  };
+
+  const code = await post('devicecode', { client_id: clientId, scope });
+  if (typeof code.device_code !== 'string') {
+    throw new Error(`Sign-in could not start: ${String(code.error ?? 'no device code')}.`);
+  }
+  say(
+    String(
+      code.message ?? `Open ${String(code.verification_uri)} and enter ${String(code.user_code)}.`,
+    ),
+  );
+
+  let wait = Number(code.interval) || 5;
+  for (let left = Number(code.expires_in) || 900; left > 0; left -= wait) {
+    await sleep(wait * 1000);
+    const reply = await post('token', {
+      grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+      client_id: clientId,
+      device_code: code.device_code,
+    });
+    if (typeof reply.access_token === 'string') return reply.access_token;
+    if (reply.error === 'slow_down') wait += 5;
+    else if (reply.error !== 'authorization_pending') {
+      throw new Error(`Sign-in failed: ${String(reply.error)}.`);
+    }
+  }
+  throw new Error('The sign-in code expired.');
+}
 
 export interface RunOptions {
   collection: string;
@@ -214,18 +270,7 @@ export async function runFile(options: RunOptions): Promise<RunRow[]> {
     return { result, isError: result?.isError === true, durationMs: performance.now() - started };
   };
 
-  const passes = options.data?.length ? options.data : [{}];
-  const rows: RunRow[] = [];
-  for (const [index, variables] of passes.entries()) {
-    if (options.stopOnFailure && rows.some((row) => row.state === 'failed')) break;
-    const resolved = requests.map((request) => ({
-      ...request,
-      name: passes.length > 1 ? `${request.name} [row ${index + 1}]` : request.name,
-      arguments: resolveVariables(request.arguments, variables).value,
-    }));
-    rows.push(...(await runCollection(resolved, server.tools, call, options)));
-  }
-  return rows;
+  return runPasses(requests, server.tools, call, options);
 }
 
 const xml = (text: string) => text.replace(/[<>&"']/g, (char) => `&#${char.charCodeAt(0)};`);

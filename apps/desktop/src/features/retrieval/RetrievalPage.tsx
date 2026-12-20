@@ -59,6 +59,7 @@ import { KqlAssist } from './KqlAssist';
 import { UntrustedNotice } from '@/components/UntrustedNotice';
 import { queryHints } from '@/lib/retrieval-insights';
 import { ErrorExplanations } from '@/components/ErrorExplanations';
+import { SavedCalls } from '@/components/SavedCalls';
 import { HitSummary } from './HitSummary';
 import { EvaluationPanel } from './EvaluationPanel';
 
@@ -1650,6 +1651,19 @@ export function RetrievalPage() {
               <RunResults run={selectedRun} />
             ) : null}
           </section>
+
+          <SavedCalls
+            surface="retrieval"
+            current={() => ({ ...draft })}
+            onLoad={(data) => {
+              // Only known fields of the right type are taken from storage.
+              const known = Object.entries(data).filter(
+                ([key, value]) =>
+                  typeof value === typeof DEFAULT_RETRIEVAL_DRAFT[key as keyof RetrievalDraft],
+              );
+              updateDraft({ ...DEFAULT_RETRIEVAL_DRAFT, ...Object.fromEntries(known) });
+            }}
+          />
 
           <EvaluationPanel live={mode === 'live'} blocked={evaluationBlocked} search={searchOnce} />
         </div>

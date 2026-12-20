@@ -5,7 +5,7 @@ import { useAppStore } from '@/app/store';
 import { copyText, downloadText } from '@/lib/download';
 import type { TraceRecord } from '@/lib/trace';
 import { classifyToolError, supportSummary } from '@/lib/tool-error';
-import { compareTraces, latencyStats, toOtlp } from '@/lib/trace-tools';
+import { citedSources, compareTraces, latencyStats, toOtlp } from '@/lib/trace-tools';
 import { openExternalUrl } from '@/lib/ipc';
 
 const label = (trace: TraceRecord) =>
@@ -45,6 +45,7 @@ export function TraceInsights({
   const other = traces.find((entry) => entry.id === otherId && entry.id !== trace.id);
   const diff = other ? compareTraces(other, trace) : null;
   const failure = classifyToolError(trace.response.result);
+  const cited = citedSources(traces);
 
   const copySupport = async () => {
     const ok = await copyText(
@@ -99,6 +100,21 @@ export function TraceInsights({
           Export timings as OpenTelemetry
         </Button>
       </div>
+      <details>
+        <summary>Sources returned across traces</summary>
+        {cited.length === 0 ? (
+          <p className="field-help">No source links in the stored responses.</p>
+        ) : (
+          <ul>
+            {cited.slice(0, 50).map((source) => (
+              <li key={source.url}>
+                <code>{source.url}</code> · {source.calls} call{source.calls === 1 ? '' : 's'} ·{' '}
+                {source.tools.join(', ')}
+              </li>
+            ))}
+          </ul>
+        )}
+      </details>
       <details>
         <summary>Compare with another trace</summary>
         <select

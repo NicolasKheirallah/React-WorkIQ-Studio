@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateAssertions, runCollection, runReport, compareRuns } from './assertions';
+import {
+  evaluateAssertions,
+  runCollection,
+  runReport,
+  compareRuns,
+  parseDataRows,
+} from './assertions';
 import type { SavedRequest } from './ipc-types';
 
 const outcome = {
@@ -58,5 +64,43 @@ describe('runCollection', () => {
         rows.map((row) => ({ ...row, state: 'failed' as const })),
       ),
     ).toEqual(['a: passed → failed', 'b: skipped → failed', 'c: skipped → failed']);
+  });
+});
+
+describe('data rows', () => {
+  it('parses flat rows and rejects other shapes', () => {
+    expect(parseDataRows('')).toEqual([]);
+    expect(parseDataRows('[{"n": 1, "on": true}]')).toEqual([{ n: '1', on: 'true' }]);
+    expect(() => parseDataRows('{"n": 1}')).toThrow('array');
+    expect(() => parseDataRows('[{"n": {}}]')).toThrow('flat');
+  });
+});
+
+describe('chaining', () => {
+  it('passes a value from one request to the next', async () => {
+    const sent: unknown[] = [];
+    const request = (id: string, args: Record<string, unknown>, assertions?: string[]) => ({
+      id,
+      name: id,
+      toolName: 'fetch',
+      createdAt: '',
+      transportKind: 'demo' as const,
+      arguments: args,
+      ...(assertions ? { assertions } : {}),
+    });
+    const rows = await runCollection(
+      [
+        request('one', {}, ['set who = $.content[0].text.id']),
+        request('two', { path: '/users/{{who}}' }),
+        request('three', {}, ['set nothing = $.absent']),
+      ],
+      [{ name: 'fetch', annotations: { readOnlyHint: true }, inputSchema: { type: 'object' } }],
+      async (_name, args) => {
+        sent.push(args);
+        return { isError: false, durationMs: 1, result: { content: [{ text: '{"id":"u1"}' }] } };
+      },
+    );
+    expect(sent[1]).toEqual({ path: '/users/u1' });
+    expect(rows.map((row) => row.state)).toEqual(['passed', 'passed', 'failed']);
   });
 });

@@ -20,6 +20,7 @@ import {
   type AccessEvaluation,
   type AccessState,
 } from '@/lib/access-inspector';
+import { TokenClaims } from './TokenClaims';
 
 function stateLabel(state: AccessState): string {
   switch (state) {
@@ -185,7 +186,7 @@ export function AccessInspectorPage() {
             <h1>Permission inspector</h1>
             <p className="page-subtitle">
               Compare a connection profile’s configured scopes with what each surface needs. The
-              result is a scope-derived checklist, not a token inspection or a consent receipt.
+              checklist is derived from those saved scopes; it is not a consent receipt.
             </p>
           </div>
           <div className="page-actions">
@@ -267,6 +268,8 @@ export function AccessInspectorPage() {
             Edit profiles in Connections
           </Button>
         </section>
+
+        <TokenClaims profile={selected} />
 
         <section className="access-rules" aria-labelledby="access-rules-heading">
           <div className="access-section-head">

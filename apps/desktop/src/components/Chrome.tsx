@@ -3,6 +3,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
@@ -44,6 +45,11 @@ import {
   WindowDevTools20Regular,
 } from '@fluentui/react-icons';
 import { requestReadOnly } from '@/lib/read-only';
+import { searchLibrary } from '@/lib/library-search';
+import { activeSession, session } from '@/features/mcp/session-store';
+import { SURFACE_STATUS } from '@/lib/surface-status';
+import { shortcutLabel } from '@/lib/shortcuts';
+import { useLibraryStore } from '@/app/library-store';
 import { useAppStore, type ToastTone } from '@/app/store';
 import { navigate, ROUTE_META, routeHref, useRoute, type RouteId } from '@/app/routes';
 import { openExternalUrl } from '@/lib/ipc';
@@ -236,6 +242,7 @@ function themeLabel(theme: ThemePreference): string {
 }
 
 export function Sidebar({ onOpenCommand }: { onOpenCommand: () => void }) {
+  const shortcuts = useAppStore((state) => state.settings.shortcuts);
   const location = useRoute();
   const profileCount = useAppStore((state) => state.profiles.length);
   const navRef = useRef<HTMLElement | null>(null);
@@ -271,7 +278,7 @@ export function Sidebar({ onOpenCommand }: { onOpenCommand: () => void }) {
         className="sidebar-toggle"
         onClick={toggle}
         aria-label={toggleLabel}
-        title={`${toggleLabel} (⌘B / Ctrl B)`}
+        title={`${toggleLabel} (${shortcutLabel(shortcuts.sidebar)})`}
       >
         {collapsed ? (
           <PanelLeftExpand20Regular aria-hidden="true" />
@@ -323,11 +330,11 @@ export function Sidebar({ onOpenCommand }: { onOpenCommand: () => void }) {
           type="button"
           className="command-mini"
           onClick={onOpenCommand}
-          aria-label="Command palette ⌘ K — open command palette"
+          aria-label={`Command palette ${shortcutLabel(shortcuts.palette)} — open command palette`}
         >
           <Search20Regular aria-hidden="true" />
           <span>Command palette</span>
-          <kbd>⌘ K</kbd>
+          <kbd>{shortcutLabel(shortcuts.palette)}</kbd>
         </button>
       </div>
     </aside>
@@ -341,8 +348,11 @@ function themeIcon(theme: ThemePreference): ReactElement {
 }
 
 export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
+  const shortcuts = useAppStore((state) => state.settings.shortcuts);
   const location = useRoute();
   const meta = ROUTE_META[location.route];
+  const status = SURFACE_STATUS[location.route];
+  const connected = useSyncExternalStore(activeSession.subscribe, activeSession.get);
   const [headerNode, setHeaderNode] = useState<HTMLElement | null>(null);
   const theme = useAppStore((state) => state.settings.theme);
   const readOnlyMode = useAppStore((state) => state.settings.readOnlyMode);
@@ -360,16 +370,26 @@ export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
         <span className={`runtime-pill${isDesktop ? ' runtime-pill--desktop' : ''}`}>
           {isDesktop ? 'Desktop' : 'Browser preview'}
         </span>
+        {status ? (
+          <span className="surface-status" title={status.note}>
+            Docs: {status.label}
+          </span>
+        ) : null}
+        {connected ? (
+          <a className="surface-status" href={routeHref('mcp')}>
+            {connected.synthetic ? 'Demo connection' : `Connected: ${connected.label}`}
+          </a>
+        ) : null}
       </div>
       <button
         type="button"
         className="command-trigger"
         onClick={onOpenCommand}
-        aria-label="Jump to a page or run an action… ⌘ K. Open command palette"
+        aria-label={`Jump to a page or run an action… ${shortcutLabel(shortcuts.palette)}. Open command palette`}
       >
         <Search20Regular aria-hidden="true" />
         <span className="command-trigger__text">Jump to a page or run an action…</span>
-        <kbd>⌘ K</kbd>
+        <kbd>{shortcutLabel(shortcuts.palette)}</kbd>
       </button>
       <div className="topbar__actions">
         <div className="readonly-control">
@@ -492,6 +512,12 @@ interface PaletteCommand {
   run: () => void;
 }
 
+const LAYOUT_PRESETS = [
+  { id: 'balanced', label: 'balanced', sizes: { catalog: 20, sheet: 56, timeline: 24 } },
+  { id: 'wide', label: 'wide response', sizes: { catalog: 16, sheet: 68, timeline: 16 } },
+  { id: 'focus', label: 'hide the timeline', sizes: { catalog: 22, sheet: 78, timeline: 0 } },
+];
+
 export function CommandPalette({
   open,
   onOpenChange,
@@ -505,6 +531,8 @@ export function CommandPalette({
   useDialogFocusReturn(open);
   const themePreference = useAppStore((state) => state.settings.theme);
   const readOnlyMode = useAppStore((state) => state.settings.readOnlyMode);
+  const savedRequests = useLibraryStore((state) => state.savedRequests);
+  const traces = useLibraryStore((state) => state.traces);
 
   useEffect(() => {
     if (open) {
@@ -591,6 +619,12 @@ export function CommandPalette({
         hint: themePreference === option.id ? 'Current' : undefined,
         run: () => useAppStore.getState().setTheme(option.id),
       })),
+      ...LAYOUT_PRESETS.map((preset) => ({
+        id: `layout-${preset.id}`,
+        label: `Playground layout: ${preset.label}`,
+        group: 'Appearance',
+        run: () => useAppStore.getState().applyLayout('mcp-columns', preset.sizes),
+      })),
       {
         id: 'reset-layouts',
         label: 'Reset panel layouts',
@@ -625,10 +659,18 @@ export function CommandPalette({
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     if (!normalized) return commands;
-    return commands.filter((command) =>
+    const matching = commands.filter((command) =>
       `${command.label} ${command.group} ${command.hint ?? ''}`.toLowerCase().includes(normalized),
     );
-  }, [commands, query]);
+    const tools = session.saved?.connection?.tools ?? [];
+    return [
+      ...matching,
+      ...searchLibrary(query, savedRequests, traces, tools).map((hit) => ({
+        ...hit,
+        run: () => navigate('mcp', hit.focus ? { focus: hit.focus } : undefined),
+      })),
+    ];
+  }, [commands, query, savedRequests, traces]);
 
   const safeIndex =
     filtered.length === 0 ? -1 : Math.min(Math.max(activeIndex, 0), filtered.length - 1);
@@ -682,7 +724,7 @@ export function CommandPalette({
                 setActiveIndex(0);
               }}
               onKeyDown={handleKeyDown}
-              placeholder="Search commands…"
+              placeholder="Search commands, saved requests and past calls…"
               aria-label="Search commands"
               role="combobox"
               aria-expanded="true"

@@ -9,7 +9,7 @@ import {
   ShieldCheckmark20Regular,
 } from '@fluentui/react-icons';
 import { sanitizeForExport } from '@workiq-studio/core';
-import { useAppStore } from '@/app/store';
+import { useAppStore, TRACE_COLUMNS, type TraceColumn } from '@/app/store';
 import { useLibraryStore } from '@/app/library-store';
 import { navigate } from '@/app/routes';
 import { TraceTimeline } from '@/components/TraceTimeline';
@@ -20,6 +20,7 @@ import { copyText } from '@/lib/download';
 import { formatDateTime, formatDuration, relativeTime } from '@/lib/format';
 import { traceStatusLabel, type TraceRecord } from '@/lib/trace';
 import { ExportReviewDialog } from './ExportReviewDialog';
+import { sortTraces, type TraceOrder } from '@/lib/trace-tools';
 import { TraceInsights } from './TraceInsights';
 import { TraceOverview } from './TraceOverview';
 import { TraceRegressionReport } from './TraceRegressionReport';
@@ -64,6 +65,10 @@ export function TracesPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [clearOpen, setClearOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [order, setOrder] = useState<TraceOrder>('newest');
+  const columns = useAppStore((state) => state.settings.traceColumns);
+  const updateSettings = useAppStore((state) => state.updateSettings);
+  const shows = (column: TraceColumn) => columns.includes(column);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -86,7 +91,8 @@ export function TracesPage() {
   }, [query, statusFilter, tenant, traces]);
   const tenants = [...new Set(traces.flatMap((trace) => (trace.tenant ? [trace.tenant] : [])))];
 
-  const selected = filtered.find((trace) => trace.id === selectedId) ?? filtered[0] ?? null;
+  const listed = sortTraces(filtered, order);
+  const selected = listed.find((trace) => trace.id === selectedId) ?? listed[0] ?? null;
 
   const errorCount = traces.filter((trace) =>
     ['error', 'tool_error'].includes(trace.response.status),
@@ -208,6 +214,38 @@ export function TracesPage() {
                 </Button>
               ) : null}
             </div>
+            <div className="list-toolbar list-toolbar--view">
+              <select
+                className="native-select native-select--compact"
+                value={order}
+                onChange={(event) => setOrder(event.target.value as TraceOrder)}
+                aria-label="Sort traces"
+              >
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="slowest">Slowest first</option>
+                <option value="fastest">Fastest first</option>
+              </select>
+              <details className="column-chooser">
+                <summary>Columns</summary>
+                {TRACE_COLUMNS.map((column) => (
+                  <label key={column}>
+                    <input
+                      type="checkbox"
+                      checked={shows(column)}
+                      onChange={(event) =>
+                        updateSettings({
+                          traceColumns: event.target.checked
+                            ? [...columns, column]
+                            : columns.filter((entry) => entry !== column),
+                        })
+                      }
+                    />{' '}
+                    {column}
+                  </label>
+                ))}
+              </details>
+            </div>
             <SavedViews
               current={{ query, status: statusFilter, tenant }}
               onApply={(view) => {
@@ -223,7 +261,7 @@ export function TracesPage() {
                   <p>Clear the search or choose a different status.</p>
                 </div>
               ) : (
-                filtered.map((trace) => (
+                listed.map((trace) => (
                   <button
                     key={trace.id}
                     type="button"
@@ -243,17 +281,20 @@ export function TracesPage() {
                         ) : null}
                       </span>
                       <span className="trace-row__meta">
-                        {relativeTime(trace.timestamp)} · {trace.provider}
+                        {shows('time') ? `${relativeTime(trace.timestamp)} · ` : ''}
+                        {trace.provider}
                       </span>
-                      {trace.response.error ? (
+                      {shows('error') && trace.response.error ? (
                         <span className="trace-row__error" title={trace.response.error}>
                           {trace.response.error}
                         </span>
                       ) : null}
                     </span>
                     <span className="trace-row__aside">
-                      <span>{formatDuration(trace.response.durationMs)}</span>
-                      <TraceStatusChip trace={trace} />
+                      {shows('duration') ? (
+                        <span>{formatDuration(trace.response.durationMs)}</span>
+                      ) : null}
+                      {shows('status') ? <TraceStatusChip trace={trace} /> : null}
                     </span>
                   </button>
                 ))

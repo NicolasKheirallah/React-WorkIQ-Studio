@@ -189,7 +189,7 @@ const CAPABILITIES: Capability[] = [
       'Audience, scope, consent and missing-permission diagnostics, plus local audit exports.',
     shipped:
       'Profile scope editor; warning copy; safe token claims (audience, scopes, expiry) from backend; read-only default; explicit write approval; credential redaction; audit-like local traces. Permission inspector (#/permissions) compares one profile’s stored scopes with eight surface requirements (Work IQ MCP read/ask/write, REST chat, A2A, basic Graph, Copilot Retrieval, Copilot Chat), shows the closest missing alternative, offers a scope-derived copy/download audit report and locally explains AADSTS, 403, 401 and generic permission errors.',
-    gaps: 'The inspector is scope-derived: it cannot read live consent grants, issued token claims, licences, tenant enablement, server policy or tool availability, and a “scopes present” row is not proof a call will work. No tenant/admin policy import or entitlement API. Error hints are local rules, not a diagnosis; this is not an Entra authorization replacement.',
+    gaps: 'The inspector is scope-derived: the checklist cannot read live consent grants, licences, tenant enablement, server policy or tool availability, and a “scopes present” row is not proof a call will work. A separate panel shows non-personal claims of a held token. No tenant/admin policy import or entitlement API. Error hints are local rules, not a diagnosis; this is not an Entra authorization replacement.',
   },
   {
     id: 'security-redaction',

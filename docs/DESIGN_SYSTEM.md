@@ -74,6 +74,14 @@ Fluent UI React v9 supplies `Button`, `Input`, `Textarea`, `Checkbox`, `Switch`,
 
 `prefers-reduced-motion: reduce` removes animation and transition duration. There are no infinite decorative animations, parallax or scroll hijacking.
 
+## Languages
+
+The interface is English only. Before translating: move visible strings out of components, keep
+protocol names, scopes and error codes untranslated, and use logical CSS properties for
+right-to-left layouts. Dates and times already use `Intl` with the reader’s locale.
+
+Colours come from `tokens.css`; the only literals elsewhere are the theme preview swatches.
+
 ## Accessibility contract
 
 - Target **WCAG 2.2 AA**.

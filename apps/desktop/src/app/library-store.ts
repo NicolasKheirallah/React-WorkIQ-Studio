@@ -1,3 +1,4 @@
+import { redactValue } from '@workiq-studio/core';
 import { create } from 'zustand';
 import type { SavedRequest } from '@/lib/ipc-types';
 import type { TraceRecord } from '@/lib/trace';
@@ -13,9 +14,33 @@ import {
 
 const TRACES = 'traces';
 const SAVED_REQUESTS = 'saved_requests';
+const SAVED_CALLS = 'saved_calls';
 const MAX_TRACES_IN_MEMORY = 500;
 
+/** A request saved from a screen other than the MCP Playground. */
+export interface SavedCall {
+  id: string;
+  surface: 'graph' | 'a2a' | 'retrieval';
+  name: string;
+  createdAt: string;
+  data: Record<string, unknown>;
+}
+
+const isSavedCall = (value: unknown): value is SavedCall => {
+  const call = value as Partial<SavedCall> | null;
+  return (
+    typeof call?.id === 'string' &&
+    typeof call.name === 'string' &&
+    ['graph', 'a2a', 'retrieval'].includes(call.surface ?? '') &&
+    typeof call.data === 'object' &&
+    call.data !== null
+  );
+};
+
 interface LibraryState {
+  savedCalls: SavedCall[];
+  saveCall: (call: SavedCall) => Promise<void>;
+  deleteCall: (callId: string) => Promise<void>;
   traces: TraceRecord[];
   savedRequests: SavedRequest[];
   hydrated: boolean;
@@ -37,6 +62,22 @@ let hydratePromise: Promise<void> | null = null;
 export const useLibraryStore = create<LibraryState>((set, get) => ({
   traces: [],
   savedRequests: [],
+  savedCalls: [],
+  saveCall: async (call) => {
+    const stored = { ...call, data: redactValue(call.data) as Record<string, unknown> };
+    set((state) => ({
+      savedCalls: [stored, ...state.savedCalls.filter((item) => item.id !== call.id)],
+    }));
+    try {
+      await putDocument(SAVED_CALLS, call.id, stored);
+    } catch (error) {
+      set({ storageError: error instanceof Error ? error.message : 'The request was not saved.' });
+    }
+  },
+  deleteCall: async (callId) => {
+    set((state) => ({ savedCalls: state.savedCalls.filter((item) => item.id !== callId) }));
+    await deleteDocument(SAVED_CALLS, callId);
+  },
   hydrated: false,
   storageError: null,
   hydrate: async () => {
@@ -44,10 +85,15 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     if (hydratePromise) return hydratePromise;
     hydratePromise = (async () => {
       try {
-        const [traceDocuments, requestDocuments] = await Promise.all([
+        const [traceDocuments, requestDocuments, callDocuments] = await Promise.all([
           listDocuments<TraceRecord>(TRACES, MAX_TRACES_IN_MEMORY),
           listDocuments<SavedRequest>(SAVED_REQUESTS),
+          listDocuments<SavedCall>(SAVED_CALLS),
         ]);
+        const savedCalls = callDocuments
+          .map((entry) => entry.document)
+          .filter(isSavedCall)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
         const traces = traceDocuments
           .map((entry) => entry.document)
           .filter(isTraceRecord)
@@ -61,7 +107,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
           unreadable > 0
             ? `${unreadable} stored record${unreadable === 1 ? ' was' : 's were'} unreadable and set aside. Everything else loaded. Clearing that history deletes them.`
             : null;
-        set({ traces, savedRequests, hydrated: true, storageError });
+        set({ traces, savedRequests, savedCalls, hydrated: true, storageError });
       } catch (error) {
         set({
           hydrated: true,
@@ -140,9 +186,10 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     }
   },
   clearSavedRequests: async () => {
-    set({ savedRequests: [] });
+    set({ savedRequests: [], savedCalls: [] });
     try {
       await clearDocuments(SAVED_REQUESTS);
+      await clearDocuments(SAVED_CALLS);
     } catch (error) {
       set({ storageError: `Could not clear saved requests: ${messageOf(error)}` });
     }

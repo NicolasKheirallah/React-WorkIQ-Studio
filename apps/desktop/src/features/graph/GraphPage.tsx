@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Input, Textarea } from '@fluentui/react-components';
 import { redactValue } from '@workiq-studio/core';
 import { useAppStore } from '@/app/store';
+import { SavedCalls } from '@/components/SavedCalls';
 import { JsonView } from '@/components/JsonView';
 import { copyText, downloadText } from '@/lib/download';
 import {
@@ -33,11 +34,12 @@ export function GraphPage() {
   const [retry, setRetry] = useState(false);
   const [filter, setFilter] = useState('');
   const [response, setResponse] = useState<GraphResponse | null>(null);
+  // Kept from the reply as received: redaction for display would break a `$skiptoken` link.
+  const [links, setLinks] = useState<{ next?: string; delta?: string }>({});
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
 
   const profile = usable.find((entry) => entry.id === profileId) ?? usable[0];
-  const links = graphLinks(response?.body);
   const hint = permissionHint(method, url);
 
   const send = async (target = url, verb = method) => {
@@ -75,6 +77,7 @@ export function GraphPage() {
         }
         setProblem('');
       }
+      setLinks(graphLinks(next.body));
       setResponse({ ...next, body: redactValue(next.body) });
     } catch (error) {
       setProblem(toApiError(error).message);
@@ -88,6 +91,7 @@ export function GraphPage() {
     setUrl(target);
     setBody(payload);
     setResponse(null);
+    setLinks({});
   };
 
   return (
@@ -196,7 +200,20 @@ export function GraphPage() {
             style={{ width: '100%' }}
           />
         ) : null}
-        <p role="status">{problem}</p>
+        <SavedCalls
+          surface="graph"
+          current={() => ({ method, url, body, eventual })}
+          onLoad={(data) => {
+            const verb = String(data.method);
+            preset(
+              METHODS.includes(verb) ? verb : 'GET',
+              String(data.url),
+              String(data.body ?? ''),
+            );
+            setEventual(data.eventual === true);
+          }}
+        />
+        <p role="status">{problem || (busy ? 'Sending…' : '')}</p>
         {response ? (
           <section aria-label="Graph response">
             <h2>
@@ -293,7 +310,7 @@ export function GraphPage() {
             )}
           </section>
         ) : null}
-        <details className="evaluation">
+        <details className="page-extra">
           <summary>Which permission opens what</summary>
           <table className="check-table">
             <thead>
@@ -316,7 +333,7 @@ export function GraphPage() {
             </tbody>
           </table>
         </details>
-        <details className="evaluation">
+        <details className="page-extra">
           <summary>Permissions by path</summary>
           <table className="check-table">
             <thead>

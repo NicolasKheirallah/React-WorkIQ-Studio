@@ -126,6 +126,11 @@ async fn auth_status(state: State<'_, AppState>, request: AuthRequest) -> Result
 }
 
 #[tauri::command]
+fn auth_claims(state: State<'_, AppState>, request: AuthRequest) -> Result<serde_json::Value, ApiError> {
+    state.auth.token_claims(&request)
+}
+
+#[tauri::command]
 async fn auth_sign_out(state: State<'_, AppState>, profile_id: String) -> Result<bool, ApiError> {
     state.auth.sign_out(&profile_id).await
 }
@@ -267,8 +272,12 @@ async fn workiq_rest_turn(
 async fn workiq_rest_turn_stream(
     state: State<'_, AppState>,
     request: WorkIqRestTurnRequest,
+    on_event: tauri::ipc::Channel<serde_json::Value>,
 ) -> Result<WorkIqRestStreamResult, ApiError> {
-    run_workiq_rest_turn_stream(request, &state.auth).await
+    run_workiq_rest_turn_stream(request, &state.auth, &|snapshot| {
+        let _ = on_event.send(snapshot.clone());
+    })
+    .await
 }
 
 #[tauri::command]
@@ -397,6 +406,7 @@ pub fn run() {
             open_external,
             auth_begin,
             auth_status,
+            auth_claims,
             auth_sign_out,
             auth_cancel,
             detect_cli,

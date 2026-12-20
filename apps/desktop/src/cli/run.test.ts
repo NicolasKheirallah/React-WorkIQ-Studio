@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { checkHealth, checkTools, healthMatrix, junit, runFile } from './run';
+import { checkHealth, checkTools, deviceToken, healthMatrix, junit, runFile } from './run';
 
 const collection = JSON.stringify({
   kind: 'workiq-studio-collection',
@@ -93,6 +93,27 @@ describe('command-line runner', () => {
     ]);
     expect(matrix).toContain('| ping | ok: answered | — |');
     expect(matrix).toContain('FAIL: The server answered 503');
+  });
+
+  it('signs in with a device code and stops on a refusal', async () => {
+    const replies = [
+      { device_code: 'd', message: 'Enter ABC', interval: 1, expires_in: 60 },
+      { error: 'authorization_pending' },
+      { access_token: 'synthetic-token' },
+    ];
+    const said: string[] = [];
+    const sign = (queue: object[]) =>
+      deviceToken({
+        tenant: 'contoso.example',
+        clientId: 'c',
+        scope: 's',
+        say: (message) => said.push(message),
+        sleep: async () => undefined,
+        fetcher: async () => new Response(JSON.stringify(queue.shift())),
+      });
+    await expect(sign([...replies])).resolves.toBe('synthetic-token');
+    expect(said).toEqual(['Enter ABC']);
+    await expect(sign([replies[0]!, { error: 'access_denied' }])).rejects.toThrow('access_denied');
   });
 
   it('refuses a file that is not a collection', async () => {

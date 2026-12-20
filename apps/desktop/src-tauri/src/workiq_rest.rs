@@ -5,6 +5,7 @@
 //! Work IQ REST needs the delegated `WorkIQAgent.Ask` scope; responses are text-only and SSE
 //! messages are conversation snapshots, not token deltas.
 
+use futures_util::StreamExt;
 use crate::auth::{AuthRequest, AuthService};
 use crate::chat::{build_chat_turn_body, parse_chat_sse, CopilotChatTurnRequest};
 use crate::error::ApiError;
@@ -207,14 +208,13 @@ pub async fn run_create_workiq_rest(
         .access_token_requiring_all(&request.auth, &required_scopes())
         .await?;
     let client = build_rest_client()?;
-    send_rest_json(
+    auth_service.record(&request.auth.profile_id, send_rest_json(
         &client,
         &create_endpoint(request.version),
         &token,
         &json!({}),
         "create conversation",
-    )
-    .await
+    ).await)
 }
 
 pub async fn run_workiq_rest_turn(
@@ -227,12 +227,13 @@ pub async fn run_workiq_rest_turn(
         .access_token_requiring_all(&request.auth, &required_scopes())
         .await?;
     let client = build_rest_client()?;
-    send_rest_json(&client, &endpoint, &token, &body, "chat turn").await
+    auth_service.record(&request.auth.profile_id, send_rest_json(&client, &endpoint, &token, &body, "chat turn").await)
 }
 
 pub async fn run_workiq_rest_turn_stream(
     request: WorkIqRestTurnRequest,
     auth_service: &AuthService,
+    on_snapshot: &(dyn Fn(&Value) + Send + Sync),
 ) -> Result<WorkIqRestStreamResult, ApiError> {
     let body = build_workiq_rest_turn_body(&request)?;
     let endpoint = turn_endpoint(request.version, &request.conversation_id, true)?;
@@ -240,7 +241,7 @@ pub async fn run_workiq_rest_turn_stream(
         .access_token_requiring_all(&request.auth, &required_scopes())
         .await?;
     let client = build_rest_client()?;
-    send_rest_stream(&client, &endpoint, &token, &body).await
+    auth_service.record(&request.auth.profile_id, send_rest_stream(&client, &endpoint, &token, &body, on_snapshot).await)
 }
 
 fn rest_network_error(error: reqwest::Error) -> ApiError {
@@ -328,6 +329,9 @@ async fn send_rest_json(
         .send()
         .await
         .map_err(rest_network_error)?;
+    if let Some(challenge) = crate::auth::claims::challenge_error(response.status().as_u16(), response.headers()) {
+        return Err(challenge);
+    }
     let status = response.status().as_u16();
     let request_id = header_text(response.headers(), "request-id")
         .or_else(|| header_text(response.headers(), "x-ms-request-id"));
@@ -383,6 +387,7 @@ async fn send_rest_stream(
     endpoint: &str,
     access_token: &str,
     body: &Value,
+    on_snapshot: &(dyn Fn(&Value) + Send + Sync),
 ) -> Result<WorkIqRestStreamResult, ApiError> {
     let started = Instant::now();
     let response = client
@@ -394,6 +399,9 @@ async fn send_rest_stream(
         .send()
         .await
         .map_err(rest_network_error)?;
+    if let Some(challenge) = crate::auth::claims::challenge_error(response.status().as_u16(), response.headers()) {
+        return Err(challenge);
+    }
     let status = response.status().as_u16();
     let request_id = header_text(response.headers(), "request-id")
         .or_else(|| header_text(response.headers(), "x-ms-request-id"));
@@ -429,13 +437,24 @@ async fn send_rest_stream(
         )
         .details(json!({ "status": status, "requestId": request_id })));
     }
-    let bytes = bounded_bytes(
-        response,
-        MAX_RESPONSE_BYTES,
-        "workiq_rest_response_too_large",
-        "The Work IQ REST stream exceeded the 16 MB client safety limit.",
-    )
-    .await?;
+    // Snapshots are passed on as they arrive; the whole body is still parsed and checked below.
+    let mut stream = response.bytes_stream();
+    let mut bytes = Vec::new();
+    let mut pending = String::new();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.map_err(rest_network_error)?;
+        if bytes.len() + chunk.len() > MAX_RESPONSE_BYTES {
+            return Err(ApiError::new(
+                "workiq_rest_response_too_large",
+                "The Work IQ REST stream exceeded the 16 MB client safety limit.",
+            ));
+        }
+        bytes.extend_from_slice(&chunk);
+        pending.push_str(&String::from_utf8_lossy(&chunk));
+        for snapshot in crate::a2a::drain_events(&mut pending) {
+            on_snapshot(&snapshot);
+        }
+    }
     let text = String::from_utf8(bytes).map_err(|_| {
         ApiError::new(
             "workiq_rest_response_invalid",
@@ -674,7 +693,7 @@ mod tests {
         )
         .to_string();
         let (endpoint, captured) = spawn_rest_server(200, "text/event-stream", stream_body).await;
-        let result = send_rest_stream(&client, &endpoint, "synthetic-bearer-token", &body)
+        let result = send_rest_stream(&client, &endpoint, "synthetic-bearer-token", &body, &|_| ())
             .await
             .expect("mock Work IQ REST stream should succeed");
         assert_eq!(result.event_count, 2);

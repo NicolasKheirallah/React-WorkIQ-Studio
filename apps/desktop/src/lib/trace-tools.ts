@@ -1,5 +1,6 @@
 /** Read-only analysis of stored traces: comparison, latency and OpenTelemetry export. */
 import type { TraceRecord } from './trace';
+import { readAnswer } from './compare';
 
 const MAX_PATHS = 100;
 
@@ -92,4 +93,32 @@ export function toOtlp(traces: readonly TraceRecord[]) {
       },
     ],
   };
+}
+
+export type TraceOrder = 'newest' | 'oldest' | 'slowest' | 'fastest';
+
+export function sortTraces(traces: readonly TraceRecord[], order: TraceOrder): TraceRecord[] {
+  const by: Record<TraceOrder, (a: TraceRecord, b: TraceRecord) => number> = {
+    newest: (a, b) => b.timestamp.localeCompare(a.timestamp),
+    oldest: (a, b) => a.timestamp.localeCompare(b.timestamp),
+    slowest: (a, b) => b.response.durationMs - a.response.durationMs,
+    fastest: (a, b) => a.response.durationMs - b.response.durationMs,
+  };
+  return [...traces].sort(by[order]);
+}
+
+/** Source links found in stored responses, with the tools that returned each one. */
+export function citedSources(traces: readonly TraceRecord[]) {
+  const sources = new Map<string, { calls: number; tools: Set<string> }>();
+  for (const trace of traces) {
+    for (const url of readAnswer(trace.response.result).urls) {
+      const source = sources.get(url) ?? { calls: 0, tools: new Set<string>() };
+      source.calls += 1;
+      source.tools.add(trace.toolName ?? trace.operation);
+      sources.set(url, source);
+    }
+  }
+  return [...sources]
+    .map(([url, source]) => ({ url, calls: source.calls, tools: [...source.tools].sort() }))
+    .sort((a, b) => b.calls - a.calls || a.url.localeCompare(b.url));
 }

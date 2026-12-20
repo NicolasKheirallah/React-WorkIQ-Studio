@@ -115,6 +115,9 @@ pub async fn run<C: Consent>(
         builder = builder.json(&body);
     }
     let response = builder.send().await?;
+    if let Some(challenge) = crate::auth::claims::challenge_error(response.status().as_u16(), response.headers()) {
+        return service.record(&request.auth.profile_id, Err(challenge));
+    }
     let status = response.status().as_u16();
     let headers = kept_headers(response.headers());
     let bytes = bounded_bytes(response, MAX_BYTES, "payload_too_large", "The reply exceeded 16 MB.").await?;

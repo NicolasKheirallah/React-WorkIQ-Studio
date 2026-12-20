@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Remaining roadmap items that do not need a tenant — 2026-12-20
+- Sign-in: Conditional Access claims challenges are noted and sent with the next sign-in; a token claims view without personal claims; device-code sign-in in the command-line runner (token sent only to Work IQ).
+- Collections: run once per data row, pass a value to later requests with `set name = $.path`, and a git-friendly folder form of a backup.
+- Screens: command palette search over saved requests, past calls and tools; saved requests for Graph, A2A and Retrieval; tool tabs and switching between open MCP connections; trace sorting and columns; sources across traces; documented preview/GA labels and a connection indicator.
+- Settings: changeable shortcut letters; playground layout presets in the command palette.
+- Work IQ REST streaming shows each snapshot as it arrives; a server announcing changed tools raises a notice.
+- Checks: tool-tab, target-size, forced-colour, startup and memory tests; optional screenshot tests.
+- Fixed: the Graph next-page link was altered by display redaction; the running spinner had no accessible name; a tool could be switched while its call was in flight.
+
 ### Architecture truth pass — 2026-12-20
 - Updated ARCHITECTURE.md after the feature waves: A2A transport no longer described as unimplemented (it lives on `#/a2a`), REST limitations are scoped to REST, MCP fast-follows replace the stale “MCP tasks/elicitation not implemented” claim, and a new §3g documents trace overview/regression, privacy center, opt-in crash diagnostics and truth gates.
 - Refreshed module map, persisted preference fields, CSS module list, verification lanes (claims/privacy gates, full E2E suite) and related-document links.

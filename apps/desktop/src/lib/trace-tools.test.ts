@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareTraces, latencyStats, toOtlp } from './trace-tools';
+import { compareTraces, latencyStats, toOtlp, citedSources, sortTraces } from './trace-tools';
 import type { TraceRecord } from './trace';
 
 const trace = (id: string, ms: number, result: unknown, ok = true) =>
@@ -39,5 +39,35 @@ describe('toOtlp', () => {
     expect(span.spanId).toMatch(/^[0-9a-f]{16}$/);
     expect(span.status.code).toBe(2);
     expect(JSON.stringify(out)).not.toContain('secret');
+  });
+});
+
+describe('order and sources', () => {
+  const trace = (id: string, ms: number, tool: string, url: string) =>
+    ({
+      id,
+      toolName: tool,
+      operation: tool,
+      timestamp: `2026-12-20T0${id}:00:00Z`,
+      response: { durationMs: ms, result: { webUrl: url } },
+    }) as unknown as Parameters<typeof sortTraces>[0][number];
+  const traces = [
+    trace('1', 30, 'ask', 'https://a.example/x'),
+    trace('2', 10, 'retrieve', 'https://a.example/x'),
+    trace('3', 20, 'ask', 'https://b.example/y'),
+  ];
+
+  it('sorts without changing the input', () => {
+    expect(sortTraces(traces, 'fastest').map((entry) => entry.id)).toEqual(['2', '3', '1']);
+    expect(sortTraces(traces, 'newest').map((entry) => entry.id)).toEqual(['3', '2', '1']);
+    expect(traces[0]!.id).toBe('1');
+  });
+
+  it('counts where each source was returned', () => {
+    expect(citedSources(traces)[0]).toEqual({
+      url: 'https://a.example/x',
+      calls: 2,
+      tools: ['ask', 'retrieve'],
+    });
   });
 });

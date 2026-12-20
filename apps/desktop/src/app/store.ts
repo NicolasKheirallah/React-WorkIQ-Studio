@@ -1,3 +1,4 @@
+import { DEFAULT_SHORTCUTS, type Shortcuts } from '@/lib/shortcuts';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Environment } from '@/lib/variables';
@@ -46,7 +47,13 @@ export interface AppSettings {
   environments: Environment[];
   activeEnvironmentId: string | null;
   checklistDismissed: boolean;
+  /** Which optional fields the trace list shows. */
+  traceColumns: TraceColumn[];
+  shortcuts: Shortcuts;
 }
+
+export const TRACE_COLUMNS = ['time', 'duration', 'status', 'error'] as const;
+export type TraceColumn = (typeof TRACE_COLUMNS)[number];
 
 export type ToastTone = 'info' | 'success' | 'warning' | 'error';
 
@@ -72,6 +79,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   environments: [],
   activeEnvironmentId: null,
   checklistDismissed: false,
+  traceColumns: [...TRACE_COLUMNS],
+  shortcuts: DEFAULT_SHORTCUTS,
 };
 
 /** Values for `{{name}}` placeholders; empty when no environment is active. */
@@ -94,6 +103,7 @@ interface AppState {
   setLastTransport: (transport: McpTransportConfig) => void;
   saveLayout: (groupId: string, layout: Record<string, number>) => void;
   resetLayouts: () => void;
+  applyLayout: (groupId: string, layout: Record<string, number>) => void;
   addToast: (toast: Omit<ToastMessage, 'id'>) => string;
   dismissToast: (id: string) => void;
 }
@@ -153,6 +163,15 @@ export const useAppStore = create<AppState>()(
           settings: {
             ...state.settings,
             layouts: { ...state.settings.layouts, [groupId]: layout },
+          },
+        })),
+      applyLayout: (groupId, layout) =>
+        set((state) => ({
+          settings: {
+            ...state.settings,
+            layouts: { ...state.settings.layouts, [groupId]: layout },
+            // Remounts the panel group so the new sizes take effect.
+            layoutEpoch: state.settings.layoutEpoch + 1,
           },
         })),
       resetLayouts: () =>

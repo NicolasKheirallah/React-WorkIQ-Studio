@@ -167,7 +167,7 @@ export function ResponsePane({
       <div className="pane-body response-body">
         {isRunning ? (
           <div className="response-loading" role="status" aria-live="polite">
-            <Spinner size="small" />
+            <Spinner size="small" aria-label="Running the tool" />
             <div>
               <strong>
                 {cancelRequested ? 'Cancellation requested…' : 'Waiting for the MCP server…'}

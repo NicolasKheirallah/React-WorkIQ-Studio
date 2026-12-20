@@ -601,6 +601,13 @@ impl HttpTransport {
         let status = response.status();
         let headers = response.headers().clone();
         self.wire.http(status.as_u16(), sent_at.elapsed().as_millis(), &headers);
+        if let Some(auth) = &self.auth {
+            if let Some(challenge) = crate::auth::claims::challenge_error(status.as_u16(), &headers) {
+                if let Err(error) = self.auth_service.record::<()>(&auth.profile_id, Err(challenge)) {
+                    return Err(RpcCallError::Transport(error));
+                }
+            }
+        }
         let session_id = session_id_from_headers(&headers);
         let content_type = headers
             .get(CONTENT_TYPE)

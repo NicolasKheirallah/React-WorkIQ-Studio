@@ -2,12 +2,11 @@ import { useState } from 'react';
 import { Button, Checkbox, Spinner } from '@fluentui/react-components';
 import { activeVariables, useAppStore } from '@/app/store';
 import { session } from '@/features/mcp/session-store';
-import { compareRuns, runCollection, runReport, type RunRow } from '@/lib/assertions';
+import { compareRuns, parseDataRows, runPasses, runReport, type RunRow } from '@/lib/assertions';
 import { DEMO_TOOLS, invokeDemoTool } from '@/lib/demo';
 import { downloadText } from '@/lib/download';
 import { desktop } from '@/lib/ipc';
 import type { SavedRequest } from '@/lib/ipc-types';
-import { resolveVariables } from '@/lib/variables';
 
 /** The last results kept for comparison, for as long as the app is open. */
 let baseline: RunRow[] = [];
@@ -28,18 +27,24 @@ export function CollectionRunner({ requests }: { requests: readonly SavedRequest
   const [changes, setChanges] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [stopOnFailure, setStopOnFailure] = useState(false);
+  const [dataText, setDataText] = useState('');
+  const [problem, setProblem] = useState('');
   const saved = session.saved?.connection;
   const live = saved && !saved.synthetic && saved.sessionId ? saved : null;
   const demo = !live && settings.lastMcpTransport.kind === 'demo';
 
   const run = async () => {
+    let data: Array<Record<string, string>>;
+    try {
+      data = parseDataRows(dataText);
+    } catch (error) {
+      setProblem(`Data rows: ${(error as Error).message}`);
+      return;
+    }
+    setProblem('');
     setBusy(true);
-    const resolved = requests.map((request) => ({
-      ...request,
-      arguments: resolveVariables(request.arguments, activeVariables(settings)).value,
-    }));
-    const next = await runCollection(
-      resolved,
+    const next = await runPasses(
+      requests,
       live ? live.tools : DEMO_TOOLS,
       live
         ? (name, args) =>
@@ -51,7 +56,7 @@ export function CollectionRunner({ requests }: { requests: readonly SavedRequest
               timeoutMs: 30_000,
             })
         : demoCall,
-      { stopOnFailure },
+      { stopOnFailure, data, variables: activeVariables(settings) },
     );
     setChanges(compareRuns(baseline, next));
     baseline = next;
@@ -88,7 +93,22 @@ export function CollectionRunner({ requests }: { requests: readonly SavedRequest
           </Button>
         ) : null}
       </div>
+      <details>
+        <summary>Run once per data row</summary>
+        <p className="field-help">
+          A JSON array of objects. Each object’s values fill the matching {'{{name}}'} placeholders.
+        </p>
+        <textarea
+          className="data-rows"
+          aria-label="Data rows (JSON)"
+          rows={4}
+          placeholder='[{"team": "Alpha"}, {"team": "Beta"}]'
+          value={dataText}
+          onChange={(event) => setDataText(event.target.value)}
+        />
+      </details>
       <div aria-live="polite">
+        {problem ? <p>{problem}</p> : null}
         {busy ? <Spinner size="tiny" label="Running…" /> : null}
         {changes.length > 0 ? <p>Changed since the last run: {changes.join('; ')}</p> : null}
         {rows.length > 0 ? (

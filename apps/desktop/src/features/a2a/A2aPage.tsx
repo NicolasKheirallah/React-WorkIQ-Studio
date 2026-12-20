@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Button, Input, Textarea } from '@fluentui/react-components';
 import { newId, redactValue } from '@workiq-studio/core';
 import { useAppStore } from '@/app/store';
+import { SavedCalls } from '@/components/SavedCalls';
 import { JsonView } from '@/components/JsonView';
 import { UntrustedNotice } from '@/components/UntrustedNotice';
 import { AgentCardViewer } from '@/features/workiq/AgentCardViewer';
@@ -164,7 +165,7 @@ export function A2aPage() {
         {card ? <JsonView value={card} label="Fetched agent card" /> : null}
         <AgentCardViewer />
 
-        <details className="evaluation">
+        <details className="page-extra">
           <summary>Check an MCP server’s sign-in metadata</summary>
           <p className="field-help">
             Reads the public OAuth documents for the URL above. Nothing is signed in or registered.
@@ -223,13 +224,24 @@ export function A2aPage() {
             Clear
           </Button>
         </div>
+        <SavedCalls
+          surface="a2a"
+          current={() => ({ url, version, text })}
+          onLoad={(data) => {
+            setUrl(String(data.url));
+            setVersion(data.version === '0.3' ? '0.3' : '1.0');
+            setText(String(data.text ?? ''));
+          }}
+        />
         <p role="status">
           {problem ||
-            (paused
-              ? last.state === 'auth-required'
-                ? 'The task is waiting for you to sign in or grant access.'
-                : 'The task is waiting for your answer.'
-              : '')}
+            (busy
+              ? 'Waiting for the agent…'
+              : paused
+                ? last.state === 'auth-required'
+                  ? 'The task is waiting for you to sign in or grant access.'
+                  : 'The task is waiting for your answer.'
+                : '')}
         </p>
 
         {entries.length > 0 ? (

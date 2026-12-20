@@ -167,10 +167,14 @@ export default function App() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      const { shortcuts } = useAppStore.getState().settings;
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === shortcuts.palette) {
         event.preventDefault();
         setCommandOpen(true);
-      } else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'b') {
+      } else if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === shortcuts.sidebar
+      ) {
         event.preventDefault();
         toggle();
       }

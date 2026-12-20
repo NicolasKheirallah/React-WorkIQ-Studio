@@ -32,6 +32,14 @@ Thanks for helping improve Work IQ Studio. This is a 0.1 alpha; the most valuabl
 - Link an issue for bugs/features. For security issues, follow [SECURITY.md](SECURITY.md) — **not** a public PR/issue with exploit details.
 - No commit, push, release, package publication or deployment happens without maintainer authorization. Maintainers decide the release process.
 
+## Versions and the changelog
+
+- Every user-visible change gets an entry under “Unreleased” in `CHANGELOG.md`.
+- Releases follow semantic versioning. While the version is below 1.0, a minor release may break
+  saved data formats and says so in its entry.
+- The four manifests carry the same version; `pnpm release:preflight` checks this.
+- Exported files state their own `schemaVersion`; change it when a reader would misread the file.
+
 ## Reporting bugs / requesting features
 
 Use the GitHub issue templates. A good bug report includes: version/commit, OS/runtime (browser preview vs Tauri desktop, platform), exact steps, expected vs actual, sanitized error output, and whether the synthetic demo or a live connection was involved. **Do not attach real tokens or tenant data.** For live-only issues, mention tenant configuration generically.
@@ -72,6 +80,11 @@ the environment. `--data rows.jsonl` repeats the collection per row, `--junit` a
 reports. Exit code 0 means everything that ran passed, 1 that something failed, 2 that nothing ran.
 `--save-tools tools.json` keeps the server's tool definitions; `--tools-baseline tools.json` later
 fails the run if any tool was added, removed or changed.
+`backup.json --to-folder DIR` splits a Settings backup into one small file per request, profile and
+environment so it can be reviewed in git; `--from-folder DIR` puts it back together.
+On a machine without a browser, `--device-code --tenant … --client-id …` signs in with a code. The
+token stays in memory and is sent only to `workiq.svc.cloud.microsoft`; the app registration needs
+“Allow public client flows”.
 `--health --url … [--url …]` prints a small compatibility table (handshake, tool names and schemas,
 ping, resources and prompts). It is not the official MCP conformance suite.
 Only HTTP servers that accept the `2025-11-25` handshake are supported, and write tools are skipped.

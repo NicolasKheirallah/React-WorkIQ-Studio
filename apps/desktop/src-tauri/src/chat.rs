@@ -240,14 +240,13 @@ pub async fn run_create_chat(
         .access_token_requiring_all(&request.auth, &required_scopes())
         .await?;
     let client = build_chat_client()?;
-    send_chat_json(
+    auth_service.record(&request.auth.profile_id, send_chat_json(
         &client,
         GRAPH_CHAT_CREATE_ENDPOINT,
         &token,
         &json!({}),
         "create conversation",
-    )
-    .await
+    ).await)
 }
 
 pub async fn run_chat_turn(
@@ -260,7 +259,7 @@ pub async fn run_chat_turn(
         .access_token_requiring_all(&request.auth, &required_scopes())
         .await?;
     let client = build_chat_client()?;
-    send_chat_json(&client, &endpoint, &token, &body, "chat turn").await
+    auth_service.record(&request.auth.profile_id, send_chat_json(&client, &endpoint, &token, &body, "chat turn").await)
 }
 
 pub async fn run_chat_turn_stream(
@@ -273,7 +272,7 @@ pub async fn run_chat_turn_stream(
         .access_token_requiring_all(&request.auth, &required_scopes())
         .await?;
     let client = build_chat_client()?;
-    send_chat_stream(&client, &endpoint, &token, &body).await
+    auth_service.record(&request.auth.profile_id, send_chat_stream(&client, &endpoint, &token, &body).await)
 }
 
 fn chat_network_error(error: reqwest::Error) -> ApiError {
@@ -359,6 +358,9 @@ async fn send_chat_json(
         .send()
         .await
         .map_err(chat_network_error)?;
+    if let Some(challenge) = crate::auth::claims::challenge_error(response.status().as_u16(), response.headers()) {
+        return Err(challenge);
+    }
     let status = response.status().as_u16();
     let request_id = header_text(response.headers(), "request-id")
         .or_else(|| header_text(response.headers(), "x-ms-request-id"));
@@ -476,6 +478,9 @@ async fn send_chat_stream(
         .send()
         .await
         .map_err(chat_network_error)?;
+    if let Some(challenge) = crate::auth::claims::challenge_error(response.status().as_u16(), response.headers()) {
+        return Err(challenge);
+    }
     let status = response.status().as_u16();
     let request_id = header_text(response.headers(), "request-id")
         .or_else(|| header_text(response.headers(), "x-ms-request-id"));

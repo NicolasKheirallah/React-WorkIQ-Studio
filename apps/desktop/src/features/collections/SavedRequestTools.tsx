@@ -56,7 +56,7 @@ export function SavedRequestTools({ request }: { request: SavedRequest }) {
       />
       <Textarea
         aria-label={`Checks for ${request.name}`}
-        placeholder="Checks, one per line: status = success · contains text · under 2000 ms · has $.path"
+        placeholder="Checks, one per line: status = success · contains text · under 2000 ms · has $.path · set id = $.path"
         defaultValue={request.assertions?.join('\n') ?? ''}
         onBlur={(event) =>
           update({

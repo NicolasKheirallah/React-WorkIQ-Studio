@@ -192,6 +192,8 @@ export function WorkIqRestPage() {
   const [conversation, setConversation] = useState<ChatConversation | null>(null);
   const [turns, setTurns] = useState<RestTurnRecord[]>([]);
   const [running, setRunning] = useState(false);
+  // The newest text of a streamed reply, shown while it is still arriving.
+  const [arriving, setArriving] = useState('');
   const [error, setError] = useState<RestErrorView | null>(null);
 
   const liveBlocker = (() => {
@@ -357,6 +359,7 @@ export function WorkIqRestPage() {
     const started = nowMs();
     setRunning(true);
     setError(null);
+    setArriving('');
 
     try {
       if (mode === 'demo') {
@@ -489,7 +492,10 @@ export function WorkIqRestPage() {
       const turnStarted = nowMs();
       try {
         if (stream) {
-          const streamed = await desktop.workiqRestTurnStream(request);
+          const streamed = await desktop.workiqRestTurnStream(request, (snapshot) => {
+            const text = latestChatSnapshot([snapshot])?.messages.at(-1)?.text;
+            if (text) setArriving(text);
+          });
           const nextConversation = latestChatSnapshot(streamed.snapshots);
           if (!nextConversation) {
             recordTrace({
@@ -1064,8 +1070,8 @@ export function WorkIqRestPage() {
                   disabled={running}
                 />
                 <span className="field-help">
-                  The desktop backend reads the full SSE response and returns conversation
-                  snapshots. Studio does not render token deltas or incremental timings.
+                  The reply is shown as conversation snapshots arrive. These are not token deltas,
+                  and Studio does not measure incremental timings.
                 </span>
               </div>
 
@@ -1078,6 +1084,11 @@ export function WorkIqRestPage() {
                 >
                   {running ? 'Waiting for Copilot…' : 'Send message'}
                 </Button>
+                {running && arriving ? (
+                  <p className="compare-answer__text" aria-live="polite">
+                    {arriving}
+                  </p>
+                ) : null}
                 <span className="field-help">
                   {running
                     ? 'The request is in flight. No automatic retry will be sent.'

@@ -1,0 +1,30 @@
+# Example: publish the browser preview (synthetic demo only) to GitHub Pages. Copy to
+# .github/workflows/ to enable it. The preview holds no credentials and makes no Microsoft 365 calls.
+name: Hosted demo
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Routes live after the # and asset paths are relative to the site, so set the project path.
+      - run: pnpm --filter @workiq-studio/desktop exec vite build --base "/${{ github.event.repository.name }}/"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/desktop/dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

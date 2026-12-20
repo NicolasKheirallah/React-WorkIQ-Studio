@@ -40,14 +40,14 @@ import { SaveRequestDialog } from './SaveRequestDialog';
 import type { ActiveConnection, McpOutcome } from './mcp-types';
 import { CatalogDialog } from './CatalogDialog';
 import { useSnapshots } from './catalog-store';
-import { session, type PlaygroundState } from './session-store';
+import { session, type PlaygroundState, activeSession, setParkedSessions } from './session-store';
 import { diffCatalogs, snapshotTools } from '@/lib/catalog';
 import { FirstRunChecklist } from './FirstRunChecklist';
 import { recordApproval } from '@/lib/approvals';
 import { writePreview } from '@/lib/write-preview';
 import { ServerDialog } from './ServerDialog';
 import { ElicitationDialog } from './ElicitationDialog';
-import { parseElicitation, type Elicitation } from '@/lib/mcp-server';
+import { parseElicitation, toolsChanged, type Elicitation } from '@/lib/mcp-server';
 import type { McpResume } from '@/lib/ipc-types';
 
 function withPolicy(tool: McpTool): ToolWithPolicy {
@@ -117,6 +117,10 @@ export function McpPlayground() {
   const [serverOpen, setServerOpen] = useState(false);
   const [asked, setAsked] = useState<{ questions: Elicitation; approved: boolean } | null>(null);
   const [appliedFocusId, setAppliedFocusId] = useState<string | null>(null);
+  const [openTabs, setOpenTabs] = useState<string[]>([]);
+  const [parked, setParked] = useState<PlaygroundState[]>(session.parked);
+  const tabOutcomes = useRef<Record<string, McpOutcome | null>>({});
+  const announced = useRef<Record<string, number>>({});
 
   const connectionRef = useRef<ActiveConnection | null>(null);
   const stateRef = useRef<PlaygroundState | null>(null);
@@ -133,12 +137,22 @@ export function McpPlayground() {
       : null;
   }, [connection, tools, selectedName, drafts, argsText, outcome]);
 
+  const park = useCallback((state: PlaygroundState) => {
+    for (const evicted of setParkedSessions([state, ...session.parked])) {
+      void desktop.mcpDisconnect(evicted.connection.sessionId!).catch(() => undefined);
+    }
+    setParked(session.parked);
+  }, []);
+
   const applyConnection = useCallback(
     (next: ActiveConnection) => {
       const previous = connectionRef.current;
-      if (previous?.sessionId && previous.sessionId !== next.sessionId) {
-        void desktop.mcpDisconnect(previous.sessionId).catch(() => undefined);
+      // A live session stays open beside the new one, so you can switch back to it.
+      if (previous?.sessionId && previous.sessionId !== next.sessionId && stateRef.current) {
+        park(stateRef.current);
       }
+      setOpenTabs([]);
+      tabOutcomes.current = {};
       const enriched = next.tools.map(withPolicy);
       // Pinning: the newest snapshot with this label is what the definitions are held against.
       const pinned = useSnapshots.getState().snapshots.find((entry) => entry.label === next.label);
@@ -154,6 +168,7 @@ export function McpPlayground() {
       }
       setConnection(next);
       connectionRef.current = next;
+      activeSession.set({ label: next.label, synthetic: next.synthetic });
       setTools(enriched);
       setConnectionStatus('connected');
       setConnectionError(null);
@@ -182,22 +197,43 @@ export function McpPlayground() {
         });
       }
     },
-    [addToast],
+    [addToast, park],
   );
+
+  const restore = (saved: PlaygroundState) => {
+    connectionRef.current = saved.connection;
+    stateRef.current = saved;
+    activeSession.set({ label: saved.connection.label, synthetic: saved.connection.synthetic });
+    setConnection(saved.connection);
+    setConnectionStatus('connected');
+    setConnectionError(null);
+    setTools(saved.tools);
+    setSelectedName(saved.selectedName);
+    setDrafts(saved.drafts);
+    setArgsText(saved.argsText);
+    setOutcome(saved.outcome);
+    setOpenTabs([]);
+    tabOutcomes.current = {};
+  };
+
+  const switchTo = (target: PlaygroundState) => {
+    if (isRunning) return;
+    const current = stateRef.current;
+    setParkedSessions(session.parked.filter((entry) => entry !== target));
+    if (current?.connection.sessionId) park(current);
+    else setParked(session.parked);
+    restore(target);
+  };
+
+  const closeParked = (target: PlaygroundState) => {
+    void desktop.mcpDisconnect(target.connection.sessionId!).catch(() => undefined);
+    setParkedSessions(session.parked.filter((entry) => entry !== target));
+    setParked(session.parked);
+  };
 
   useEffect(() => {
     const saved = session.saved;
-    if (saved) {
-      connectionRef.current = saved.connection;
-      stateRef.current = saved;
-      setConnection(saved.connection);
-      setConnectionStatus('connected');
-      setTools(saved.tools);
-      setSelectedName(saved.selectedName);
-      setDrafts(saved.drafts);
-      setArgsText(saved.argsText);
-      setOutcome(saved.outcome);
-    }
+    if (saved) restore(saved);
     const initialTransport = useAppStore.getState().settings.lastMcpTransport;
     if (!saved && initialTransport.kind === 'demo') {
       const demoConnection: ActiveConnection = {
@@ -293,6 +329,14 @@ export function McpPlayground() {
 
   const selectTool = (name: string) => {
     if (name === selectedName) return;
+    if (isRunning) {
+      addToast({
+        tone: 'warning',
+        title: 'A tool call is in flight',
+        body: 'Cancel it or wait for it to finish before changing tools.',
+      });
+      return;
+    }
     const nextTool = tools.find((tool) => tool.name === name);
     if (!nextTool) return;
     const nextDrafts = selectedName ? { ...drafts, [selectedName]: argsText } : drafts;
@@ -302,7 +346,19 @@ export function McpPlayground() {
     setSelectedName(name);
     setArgsText(nextArgs);
     setEditorMode('form');
-    setOutcome(null);
+    // Each open tool keeps its last response while you move between tabs.
+    if (selectedName) tabOutcomes.current[selectedName] = outcome;
+    setOutcome(tabOutcomes.current[name] ?? null);
+    setOpenTabs((tabs) =>
+      [...new Set([...tabs, ...(selectedName ? [selectedName] : []), name])].slice(-8),
+    );
+  };
+
+  const closeTab = (name: string) => {
+    const rest = openTabs.filter((tab) => tab !== name);
+    if (name === selectedName && rest.length > 0) selectTool(rest[rest.length - 1]!);
+    delete tabOutcomes.current[name];
+    setOpenTabs(rest);
   };
 
   const handleConnected = (next: ActiveConnection) => {
@@ -339,6 +395,19 @@ export function McpPlayground() {
       tone: 'warning',
       title: 'Read-only mode blocks this tool',
       body: decision.reason,
+    });
+  };
+
+  // A server can announce that its tool list changed while answering a call.
+  const noticeToolChanges = async (sessionId: string) => {
+    const frames = await desktop.mcpWire(sessionId).catch(() => []);
+    const latest = frames.filter((frame) => toolsChanged([frame])).at(-1)?.atMs;
+    if (latest === undefined || latest <= (announced.current[sessionId] ?? 0)) return;
+    announced.current[sessionId] = latest;
+    addToast({
+      tone: 'warning',
+      title: 'The server says its tools changed',
+      body: 'Open Server… and check for tool changes, or reconnect to load the new list.',
     });
   };
 
@@ -568,6 +637,7 @@ export function McpPlayground() {
       if (questions) setAsked({ questions, approved });
     }
     setOutcome(nextOutcome);
+    if (connection.sessionId) void noticeToolChanges(connection.sessionId);
     setIsRunning(false);
     setCancelRequested(false);
     abortRef.current = null;
@@ -691,6 +761,22 @@ export function McpPlayground() {
               </span>
             ) : null}
             <span className="strip-spacer" />
+            {parked.length > 0 ? (
+              <details className="parked-sessions">
+                <summary>Other connections ({parked.length})</summary>
+                {parked.map((entry) => (
+                  <div key={entry.connection.sessionId} className="env-row">
+                    <span>{entry.connection.label}</span>
+                    <Button size="small" disabled={isRunning} onClick={() => switchTo(entry)}>
+                      Switch
+                    </Button>
+                    <Button size="small" appearance="subtle" onClick={() => closeParked(entry)}>
+                      Disconnect
+                    </Button>
+                  </div>
+                ))}
+              </details>
+            ) : null}
             {connection.warnings.length > 0 ? (
               <span className="warning-count" title={connection.warnings.join('\n')}>
                 <Info20Regular aria-hidden="true" /> {connection.warnings.length}{' '}
@@ -802,6 +888,28 @@ export function McpPlayground() {
               <Separator className="separator" aria-label="Resize tool catalog" />
               <Panel id="sheet" defaultSize="56%" minSize="420px" className="panel-pane">
                 <div className="sheet-scroll">
+                  {openTabs.length > 1 ? (
+                    <div className="tool-tabs" aria-label="Open tools">
+                      {openTabs.map((name) => (
+                        <span key={name} className="tool-tab">
+                          <button
+                            type="button"
+                            aria-current={name === selectedName ? 'page' : undefined}
+                            onClick={() => selectTool(name)}
+                          >
+                            {name}
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Close ${name} tab`}
+                            onClick={() => closeTab(name)}
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
                   <div id="request" className="panel-pane">
                     <RequestPane
                       tool={selectedTool}

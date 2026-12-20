@@ -354,7 +354,7 @@ pub async fn run_copilot_retrieval(
         .access_token_requiring_all(&request.auth, &required)
         .await?;
     let client = build_client()?;
-    send_retrieval_request(&client, request.api_version.retrieval_endpoint(), &token, &body).await
+    auth_service.record(&request.auth.profile_id, send_retrieval_request(&client, request.api_version.retrieval_endpoint(), &token, &body).await)
 }
 
 /// Execute one Graph JSON `$batch` call containing 1–20 Retrieval subrequests. All subrequests
@@ -368,14 +368,13 @@ pub async fn run_copilot_retrieval_batch(
         .access_token_requiring_all(&request.auth, &required)
         .await?;
     let client = build_client()?;
-    send_batch_request(
+    auth_service.record(&request.auth.profile_id, send_batch_request(
         &client,
         request.api_version.batch_endpoint(),
         &token,
         &body,
         request.requests.len(),
-    )
-    .await
+    ).await)
 }
 
 pub(crate) fn build_client() -> Result<reqwest::Client, ApiError> {
@@ -464,6 +463,9 @@ async fn send_retrieval_request(
             ApiError::new("graph_network_error", message)
         })?;
 
+    if let Some(challenge) = crate::auth::claims::challenge_error(response.status().as_u16(), response.headers()) {
+        return Err(challenge);
+    }
     let status = response.status().as_u16();
     let request_id = header_text(response.headers(), "request-id")
         .or_else(|| header_text(response.headers(), "x-ms-request-id"));
@@ -532,6 +534,9 @@ async fn send_batch_request(
             ApiError::new("graph_network_error", message)
         })?;
 
+    if let Some(challenge) = crate::auth::claims::challenge_error(response.status().as_u16(), response.headers()) {
+        return Err(challenge);
+    }
     let status = response.status().as_u16();
     let request_id =
         header_text(response.headers(), "request-id").or_else(|| header_text(response.headers(), "x-ms-request-id"));

@@ -85,6 +85,7 @@ export function PrivacyCenterPage() {
   const addToast = useAppStore((state) => state.addToast);
   const traces = useLibraryStore((state) => state.traces);
   const savedRequests = useLibraryStore((state) => state.savedRequests);
+  const savedCalls = useLibraryStore((state) => state.savedCalls.length);
   const clearTraces = useLibraryStore((state) => state.clearTraces);
   const clearSavedRequests = useLibraryStore((state) => state.clearSavedRequests);
   const approvals = useApprovals((state) => state.entries);
@@ -116,7 +117,7 @@ export function PrivacyCenterPage() {
   const counts: PrivacyCounts = {
     profiles: profiles.length,
     traces: traces.length,
-    savedRequests: savedRequests.length,
+    savedRequests: savedRequests.length + savedCalls,
     conversations: conversations ?? 0,
     crashReports: crashReports ?? 0,
     approvals: approvals.length,
@@ -177,8 +178,8 @@ export function PrivacyCenterPage() {
       id: 'requests',
       label: 'Saved requests',
       description:
-        'Saved tool names, transport hints and redacted arguments. No raw token is stored.',
-      count: savedRequests.length,
+        'Saved MCP requests, and requests saved from the Graph, A2A and Retrieval screens, with secrets redacted.',
+      count: savedRequests.length + savedCalls,
       where: 'SQLite on desktop · localStorage in the browser preview',
       openLabel: 'Collections',
       open: () => navigate('collections'),

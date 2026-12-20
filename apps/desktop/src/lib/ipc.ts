@@ -87,6 +87,7 @@ export const desktop = {
 
   authBegin: (request: AuthRequest) => call<AuthStatus>('auth_begin', { request }),
   authStatus: (request: AuthRequest) => call<AuthStatus>('auth_status', { request }),
+  authClaims: (request: AuthRequest) => call<Record<string, unknown>>('auth_claims', { request }),
   authSignOut: (profileId: string) => call<boolean>('auth_sign_out', { profileId }),
   authCancel: (profileId: string) => call<boolean>('auth_cancel', { profileId }),
   detectCli: () => call<CliDetection>('detect_cli'),
@@ -139,8 +140,14 @@ export const desktop = {
     call<WorkIqRestResult>('workiq_rest_create', { request }),
   workiqRestTurn: (request: WorkIqRestTurnRequest) =>
     call<WorkIqRestResult>('workiq_rest_turn', { request }),
-  workiqRestTurnStream: (request: WorkIqRestTurnRequest) =>
-    call<WorkIqRestStreamResult>('workiq_rest_turn_stream', { request }),
+  workiqRestTurnStream: (
+    request: WorkIqRestTurnRequest,
+    onSnapshot: (snapshot: unknown) => void = () => undefined,
+  ) => {
+    const channel = new Channel<unknown>();
+    channel.onmessage = onSnapshot;
+    return call<WorkIqRestStreamResult>('workiq_rest_turn_stream', { request, onEvent: channel });
+  },
 };
 
 export function openExternalUrl(url: string): void {

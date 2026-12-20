@@ -118,7 +118,7 @@
 - **Mode, version and profile:** `Synthetic demo` (default) / `Live Work IQ (desktop)`; live is disabled in browser. Version ToggleButtons `Production /rest` (default) and `Beta /rest/beta (preview)`; changing mode/version resets the local conversation. Live reveals a Work IQ profile select (complete Work IQ-resource profiles), a required permission list showing `WorkIQAgent.Ask` present/missing, and either a blocker with Open Connections or a ready note. `WorkIQ.Read` alone is blocked. Live call text notes consent, licensing and tenant enablement are service-enforced.
 - **Conversation and turn form:** first send creates a conversation; chip shows conversation id or `not created yet`, returned state (with `disengagedForRai` disabling send) and turnCount. Fields: Message (8,000-character local guard), required IANA Time zone, optional contextual file URIs (one per line, https, ≤20) and optional Additional context (one item per line → `additionalContext[].text`, local 25 × 4,000 guard), per-turn web grounding (default on), and `chatOverStream (SSE snapshots)`. Request body preview shows the exact constructed body. No conversation is saved.
 - **Responses:** response block list (synthetic tag in demo), plain text, sensitivity-label chip, structured attribution list with safe Open source link (https `seeMoreWebUrl`), adaptive-card count notice, relative time, client-observed duration, attribution count, snapshot summary and raw response. Empty-message state is explicit; echoed prompt is not treated as an answer. Copy response text. Errors show message, code, retryable/status and details disclosure with no auto retry.
-- **Streaming:** SSE post response is read completely before display; UI shows `SSE · N snapshots`, an ordered list (index, state, turnCount, message count) and all raw snapshots and says they are conversation snapshots, not token deltas. No incremental paint.
+- **Streaming:** while the SSE response arrives, the newest snapshot’s text is shown below the send button; afterwards the UI shows `SSE · N snapshots`, an ordered list (index, state, turnCount, message count) and all raw snapshots and says they are conversation snapshots, not token deltas.
 - **A2A card reader:** a collapsed details `Read an A2A agent card` on the Work IQ page accepts pasted JSON, shows parsed 1.0/0.3 shape, interface table, skills, auth and warnings (non-https, multiple hosts, missing signature). Nothing is fetched or sent; no messaging UI.
 - **A11y:** labelled form fields; ordered turns; raw JSON `JsonView` is labelled; role=alert for errors and role=status for permission state; axe covers Work IQ REST synthetic answer, SSE demo and mocked-live answer; `#/workiq-rest` is in the 375 px overflow loop.
 
@@ -132,7 +132,7 @@
 
 ## 3F. Permission inspector
 
-- **Entry:** sidebar Studio → Permission inspector (`#/permissions`), command palette → Open Permission inspector. H1 `Permission inspector`, brief subtitle and a warning that the page is a scope-derived checklist, not token inspection or a consent receipt.
+- **Entry:** sidebar Studio → Permission inspector (`#/permissions`), command palette → Open Permission inspector. H1 `Permission inspector`, brief subtitle and a warning that the checklist is derived from saved scopes and is not a consent receipt. A collapsed Token claims panel (desktop only) shows non-personal claims of an already-held token.
 - **Profile section:** profile `<select>`; resource label (Work IQ / Microsoft Graph / mixed, missing or unsupported); tenant; stored scope count; all configured scopes as code chips; status line with how many scope sets are present, missing and not evaluated for this resource; link to Connections. With no profiles, an empty state explains and links to Connections.
 - **Requirements:** eight cards (`SCOPES PRESENT` / `MISSING SCOPES` / `OTHER RESOURCE` / `NO RESOURCE SCOPE`) show a title, description, requirement alternatives joined with `or`, outcome sentence naming the closest missing alternative, matched scope, note, and button to the relevant playground. Ready explicitly says consent/licence/enablement/server policy are separate checks. The page warns that 403 is ambiguous and that scopes are not proof.
 - **Audit export:** `Copy report` and `Download report` export a local JSON object (schema version 1) with profile metadata, scopes, active resource, counts, per-rule requirement/state/note and a caveat. No token, refresh token or secret is included. Download name is `workiq-permission-report-<slug>.json`.
@@ -153,6 +153,19 @@
 - **Outbound:** lists only user-initiated network actions (sign-in/refresh, selected API calls, opened links) and explicitly no analytics, crash upload, background refresh, auto-update check or telemetry; links to Permission inspector.
 - **Export:** Copy/Download inventory is counts-only JSON (`workiq-studio.privacy-inventory`, schema 1, `telemetry: none`) with counts, retention and note — no names, messages, arguments, tokens. E2E downloads and asserts this.
 - **A11y:** row counts have aria-labels, buttons have text, confirmed clear dialog is the shared accessible dialog, subtitle uses proper `&`; axe covers the page and `#/privacy` is in the 375 px overflow loop. Boundary copy states this is not a formal privacy assessment and does not revoke Entra consent.
+
+## 3I. Loading, empty and error states of the newer screens
+
+| Screen | While working | Nothing yet | Failure |
+| --- | --- | --- | --- |
+| Graph Explorer | status “Sending…”, button disabled | form only | status line, or the HTTP status of the reply |
+| A2A Playground | status “Waiting for the agent…” | form only | status line; an `error` event in the timeline |
+| Compare surfaces | status “Asking …” | form only | per surface, without stopping the others |
+| MCP server dialog | status line | “nothing to list” text | status line |
+| Collection runner | spinner “Running…” | hidden without requests | per row |
+| Token claims | — | button only | status line |
+
+This table was written from the code, not from a manual walk-through with assistive technology.
 
 ## 4. Trace Inspector
 

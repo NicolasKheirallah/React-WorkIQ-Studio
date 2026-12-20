@@ -1,3 +1,4 @@
+pub mod claims;
 pub mod jwt;
 pub mod pkce;
 pub mod secret_store;
@@ -172,6 +173,8 @@ pub struct AuthService {
     tokens: RwLock<HashMap<String, CachedToken>>,
     refresh_lock: tokio::sync::Mutex<()>,
     flows: Mutex<HashMap<String, CancellationToken>>,
+    /// Claims challenges waiting for the next interactive sign-in, per profile.
+    challenges: Mutex<HashMap<String, String>>,
 }
 
 impl AuthService {
@@ -193,6 +196,7 @@ impl AuthService {
             tokens: RwLock::new(HashMap::new()),
             refresh_lock: tokio::sync::Mutex::new(()),
             flows: Mutex::new(HashMap::new()),
+            challenges: Mutex::new(HashMap::new()),
         }
     }
 
@@ -203,6 +207,45 @@ impl AuthService {
             .build()
             .expect("test client");
         Self::with_store(http, secrets)
+    }
+
+    fn challenge_for(&self, profile_id: &str) -> Option<String> {
+        self.challenges.lock().ok()?.get(profile_id).cloned()
+    }
+
+    /// Call on the outcome of a request made with this profile's token. A claims challenge is
+    /// kept for the next sign-in and the cached token is dropped; the claims are not passed on.
+    pub fn record<T>(&self, profile_id: &str, result: Result<T, ApiError>) -> Result<T, ApiError> {
+        result.map_err(|mut error| {
+            if error.code == "claims_challenge" {
+                let claims = error
+                    .details
+                    .take()
+                    .and_then(|details| details["claims"].as_str().map(str::to_string));
+                if let Some(claims) = claims {
+                    if let Ok(mut challenges) = self.challenges.lock() {
+                        challenges.insert(profile_id.to_string(), claims);
+                    }
+                    if let Ok(mut tokens) = self.tokens.write() {
+                        tokens.remove(profile_id);
+                    }
+                }
+            }
+            error
+        })
+    }
+
+    /// The claims in the cached access token, without the personal ones. Signing in or refreshing
+    /// is not triggered: this only describes what is already held.
+    pub fn token_claims(&self, request: &AuthRequest) -> Result<serde_json::Value, ApiError> {
+        let auth = normalize_request(request)?;
+        let token = self.cached_for(&auth).ok_or_else(|| {
+            ApiError::new("auth_required", "No access token is held for this profile. Sign in first.")
+        })?;
+        let decoded = decode_jwt(&token.access_token).map_err(|_| {
+            ApiError::new("token_opaque", "This access token is not in a readable format.")
+        })?;
+        Ok(claims::visible_claims(&decoded.payload))
     }
 
     pub async fn begin_authorization(&self, request: &AuthRequest) -> Result<AuthStatus, ApiError> {
@@ -256,6 +299,15 @@ impl AuthService {
             &nonce,
         )
         .map_err(|message| ApiError::new("invalid_auth_request", message))?;
+        let url = match self.challenge_for(&auth.profile_id) {
+            Some(claims) => {
+                let mut with_claims = url::Url::parse(&url)
+                    .map_err(|error| ApiError::new("internal_error", error.to_string()))?;
+                with_claims.query_pairs_mut().append_pair("claims", &claims);
+                with_claims.to_string()
+            }
+            None => url,
+        };
 
         let open_url = url.clone();
         tokio::task::spawn_blocking(move || open::that(open_url))
@@ -285,6 +337,9 @@ impl AuthService {
                         {
                             let mut tokens = self.tokens.write().map_err(|_| internal_error())?;
                             tokens.insert(auth.profile_id.clone(), snapshot.token);
+                        }
+                        if let Ok(mut challenges) = self.challenges.lock() {
+                            challenges.remove(&auth.profile_id);
                         }
                         let _ = write_browser_success(callback.stream).await;
                         Ok(status)
@@ -407,6 +462,14 @@ impl AuthService {
             }
         }
 
+        // A refresh would not satisfy a pending challenge; only an interactive sign-in can.
+        if self.challenge_for(&auth.profile_id).is_some() {
+            return Err(ApiError::new(
+                "claims_challenge",
+                "Sign in again for this profile to meet the access policy Microsoft asked for.",
+            ));
+        }
+
         // Serialize refresh-token use: Entra may rotate refresh tokens, so two concurrent refreshes
         // with the same token can fail.
         let _guard = self.refresh_lock.lock().await;
@@ -443,6 +506,9 @@ impl AuthService {
         validate_profile_id(profile_id)?;
         if let Ok(mut tokens) = self.tokens.write() {
             tokens.remove(profile_id);
+        }
+        if let Ok(mut challenges) = self.challenges.lock() {
+            challenges.remove(profile_id);
         }
         let account = account_key(profile_id);
         let store = self.secrets.clone();
@@ -1374,6 +1440,21 @@ mod tests {
             assert_eq!(status.state, AuthState::SignedOut);
             assert!(!status.has_refresh_token);
         });
+    }
+
+    #[test]
+    fn a_claims_challenge_blocks_token_use_until_sign_in() {
+        let service = AuthService::for_tests(Arc::new(MemoryStore::new()));
+        let auth = normalize_request(&request()).unwrap();
+        let failed: Result<(), ApiError> = service.record(
+            &auth.profile_id,
+            Err(ApiError::new("claims_challenge", "x")
+                .details(serde_json::json!({ "claims": "{}" }))),
+        );
+        assert!(failed.unwrap_err().details.is_none(), "claims stay in Rust");
+        assert_eq!(service.challenge_for(&auth.profile_id).as_deref(), Some("{}"));
+        let token = tauri::async_runtime::block_on(service.access_token(&request(), &[]));
+        assert_eq!(token.unwrap_err().code, "claims_challenge");
     }
 
     #[test]

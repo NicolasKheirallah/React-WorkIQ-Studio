@@ -14,4 +14,37 @@ export interface PlaygroundState {
   outcome: McpOutcome | null;
 }
 
-export const session: { saved: PlaygroundState | null } = { saved: null };
+export const session: { saved: PlaygroundState | null; parked: PlaygroundState[] } = {
+  saved: null,
+  /** Other live sessions kept open, newest first. */
+  parked: [],
+};
+
+export const MAX_PARKED = 3;
+
+/** Keeps the newest sessions and returns the ones that no longer fit, to be disconnected. */
+export function setParkedSessions(next: PlaygroundState[]): PlaygroundState[] {
+  session.parked = next.slice(0, MAX_PARKED);
+  return next.slice(MAX_PARKED);
+}
+
+/** What is connected now, for the top bar. */
+export interface ActiveSummary {
+  label: string;
+  synthetic: boolean;
+}
+
+let active: ActiveSummary | null = null;
+const listeners = new Set<() => void>();
+
+export const activeSession = {
+  get: () => active,
+  set(next: ActiveSummary | null) {
+    active = next;
+    listeners.forEach((listener) => listener());
+  },
+  subscribe(listener: () => void) {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  },
+};

@@ -101,7 +101,7 @@ pub async fn fetch_json(
 }
 
 /// The `data:` payload of each complete server-sent event left in `buffer`.
-fn drain_events(buffer: &mut String) -> Vec<Value> {
+pub(crate) fn drain_events(buffer: &mut String) -> Vec<Value> {
     if buffer.contains('\r') {
         *buffer = buffer.replace("\r\n", "\n");
     }
@@ -154,6 +154,11 @@ pub async fn send<C: Consent>(
         builder = builder.bearer_auth(token);
     }
     let response = builder.send().await?;
+    if let Some(auth) = request.auth.as_ref() {
+        if let Some(challenge) = crate::auth::claims::challenge_error(response.status().as_u16(), response.headers()) {
+            return service.record(&auth.profile_id, Err(challenge));
+        }
+    }
     let status = response.status().as_u16();
     let headers = kept_headers(response.headers());
     let streaming = response

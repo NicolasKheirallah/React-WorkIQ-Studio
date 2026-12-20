@@ -1,3 +1,4 @@
+import { SHORTCUT_ACTIONS, shortcutLabel, shortcutProblem } from '@/lib/shortcuts';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Button, Select, Switch } from '@fluentui/react-components';
 import {
@@ -430,18 +431,33 @@ export function SettingsPage() {
                 </div>
               </div>
               <dl className="shortcut-list">
-                <div>
-                  <dt>
-                    <kbd>⌘ K</kbd> / <kbd>Ctrl K</kbd>
-                  </dt>
-                  <dd>Open the command palette from anywhere.</dd>
-                </div>
-                <div>
-                  <dt>
-                    <kbd>⌘ B</kbd> / <kbd>Ctrl B</kbd>
-                  </dt>
-                  <dd>Collapse or expand the left menu.</dd>
-                </div>
+                {SHORTCUT_ACTIONS.map((action) => (
+                  <div key={action.id}>
+                    <dt>
+                      <kbd>{shortcutLabel(settings.shortcuts[action.id])}</kbd> /{' '}
+                      <kbd>Ctrl {settings.shortcuts[action.id].toUpperCase()}</kbd>
+                    </dt>
+                    <dd>
+                      {action.label}{' '}
+                      <input
+                        className="shortcut-input"
+                        aria-label={`Letter for: ${action.label}`}
+                        value={settings.shortcuts[action.id].toUpperCase()}
+                        onFocus={(event) => event.target.select()}
+                        onChange={(event) => {
+                          const key = event.target.value.slice(-1).toLowerCase();
+                          const problem = shortcutProblem(settings.shortcuts, action.id, key);
+                          if (problem) addToast({ tone: 'warning', title: problem });
+                          else {
+                            updateSettings({
+                              shortcuts: { ...settings.shortcuts, [action.id]: key },
+                            });
+                          }
+                        }}
+                      />
+                    </dd>
+                  </div>
+                ))}
                 <div>
                   <dt>
                     <kbd>↑</kbd> <kbd>↓</kbd> then <kbd>Enter</kbd>
