@@ -2,7 +2,7 @@
 
 **An open-source, local-first developer workbench for Microsoft Work IQ, MCP, adjacent Microsoft 365 Copilot APIs and Microsoft Graph.**
 
-> **0.1 alpha — read this first.** This working tree contains a tested local MCP workbench, connection profiles, traces, collections and settings. It is **not production-ready**, not live-tenant-verified, and most Work IQ/Copilot/Graph surfaces are still planned. Work IQ Studio is an independent open-source project and is **not affiliated with or endorsed by Microsoft**. Microsoft, Microsoft 365, Copilot and Work IQ are trademarks of the Microsoft group of companies.
+> **0.1 alpha — read this first.** This working tree contains a locally tested MCP workbench, connection profiles, traces, collections, settings, Work IQ Explorer, Retrieval Inspector, Copilot Chat, Work IQ REST, Graph Explorer, A2A, comparison and diagnostics surfaces. It is **not production-ready**; most live-facing Work IQ/Copilot/Graph flows are implemented and mocked-IPC tested but **not live-tenant-verified**, and signing/distribution is still pending. Work IQ Studio is an independent open-source project and is **not affiliated with or endorsed by Microsoft**. Microsoft, Microsoft 365, Copilot and Work IQ are trademarks of the Microsoft group of companies.
 
 ## What works today
 

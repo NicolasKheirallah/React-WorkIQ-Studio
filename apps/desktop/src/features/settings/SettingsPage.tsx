@@ -24,6 +24,7 @@ import { EnvironmentsSection } from './EnvironmentsSection';
 import { ApprovalLog } from './ApprovalLog';
 import { BackupControls } from './BackupControls';
 import { CrashReportsSection } from './CrashReportsSection';
+import { appVersionLabel } from '@/lib/app-version';
 
 const THEMES: Array<{ id: ThemePreference; label: string; description: string }> = [
   {
@@ -468,7 +469,7 @@ export function SettingsPage() {
               </div>
               <div>
                 <h2>
-                  Work IQ Studio <span className="alpha-pill">0.1.0 alpha</span>
+                  Work IQ Studio <span className="alpha-pill">{appVersionLabel()}</span>
                 </h2>
                 <p>
                   An open-source, local-first workbench for Microsoft Work IQ, MCP, Copilot APIs and

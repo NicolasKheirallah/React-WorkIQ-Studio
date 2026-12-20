@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { expectNoAxeViolations, openPlayground } from './helpers';
+
+const desktopVersion = (
+  JSON.parse(readFileSync(resolve(process.cwd(), 'apps/desktop/package.json'), 'utf8')) as {
+    version: string;
+  }
+).version;
 
 test('a result can be searched, its trace compared, replayed and exported', async ({ page }) => {
   await openPlayground(page);
@@ -38,6 +46,7 @@ test('settings and connection help are accessible', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Back up profiles/ })).toBeVisible();
   await expect(page.locator('#about')).toContainText('Manual updates only');
   await expect(page.locator('#about')).toContainText('no automatic update check');
+  await expect(page.locator('#about')).toContainText(`${desktopVersion} alpha`);
   await expect(page.getByRole('button', { name: /check for updates/i })).toHaveCount(0);
   await expectNoAxeViolations(page, 'settings');
 

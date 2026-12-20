@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Version label now follows the manifest — 2026-12-20
+- Settings → About no longer hard-codes “0.1.0 alpha”. Vite injects the desktop `package.json` version as `__APP_VERSION__`; `appVersionLabel()` renders `<version> alpha`, with a safe `0.0.0-dev` fallback when the define is absent (unit tests use the pure label helper).
+- Release preflight already keeps the four manifests aligned, so the About text now follows the same source of truth. Added an E2E assertion that About shows the version read from `apps/desktop/package.json`.
+- Corrected README’s opening stale claim that most Work IQ/Copilot/Graph surfaces are “still planned”; they are implemented locally but most are not live-tenant-verified, with signing/distribution pending.
+- Verification: version-label unit test, typecheck, fast gate and E2E.
+
 ### No-default-telemetry static guard — 2026-12-20
 - Added `pnpm gate:privacy` (`scripts/gate-privacy.mjs`): fails if production webview TS/TSX contains a direct `fetch`/sendBeacon/XMLHttpRequest/WebSocket/EventSource/service-worker registration (copy-only snippet generator excluded), if `apps/desktop/index.html` loads external scripts/styles, if manifests declare known analytics packages, or if updater packages are present.
 - Wired into CI, `gate:all`, DEVELOPMENT/CONTRIBUTING docs and a new 30th claims-ledger row. The gate is a tripwire, not a network monitor; Rust transport code is reviewed separately and the claim is scoped as “default software-initiated telemetry” rather than an absolute no-network promise.
