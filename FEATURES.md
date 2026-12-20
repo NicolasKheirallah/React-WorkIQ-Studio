@@ -67,6 +67,21 @@ The Chat page at `#/chat` is for the **Graph-hosted** Copilot Chat API (beta onl
 | Traces, limits and safety | ✅ | Each create/turn (sync or stream) records a sanitized TraceRecord with `protocol: chat`, `surface: chat`, operation, request body without auth, result/error, duration and client-observed span. No automatic retries; tokens stay in Rust and never enter IPC/trace. On the tested desktop boundary auth metadata is sent only to Rust. |
 | Live tenant verification | ⛔ | No live Graph Chat call or Studio sign-in. Mocked IPC only. Not production-ready and not verified against Microsoft’s preview behaviour. |
 
+## Work IQ REST Chat (Work IQ REST API)
+
+The Work IQ REST page at `#/workiq-rest` is for `workiq.svc.cloud.microsoft/rest` chat. It is **not** the Graph-hosted Copilot Chat API and not the Work IQ MCP `ask` tool. Work IQ Explorer's Work IQ page also embeds a small local A2A agent-card reader.
+
+| Feature | Status | Evidence / limits |
+|---|---|---|
+| Route, sidebar link, command palette, capability map | ✅ | `#/workiq-rest`; the A2A and REST capability is partial (REST chat + local card reader done; A2A messaging still planned). |
+| Production `/rest` and preview `/rest/beta` paths | ✅ | Explicit path toggle (default production); changing version resets the local conversation. Fixed host + documented endpoints only: `POST …/conversations` (`{}`), `…/conversations/{id}/chat`, `…/chatOverStream`. No API-version header documented. Production designation is reported as documented; Studio has not independently verified GA status. |
+| Auth gating: delegated `WorkIQAgent.Ask` | ✅ | Select complete Work IQ profiles; missing `WorkIQAgent.Ask` shows a blocker and link to Connections. `WorkIQ.Read` alone is blocked. Warning explains the scope is broad (agent read/write) and requires admin consent. Rust `access_token_requiring_all` enforces the scope. |
+| Conversation create, sync and streamed turns | ◐ | Demo and mocked Tauri IPC: first send creates with `{}` and then sends the turn; `/chat` and `/chatOverStream` implemented. SSE data payloads are parsed to conversation snapshots (`[DONE]`, comments/id/event tolerated); no token-delta or incremental paint. Live tenant not verified. |
+| Request validation and optional context | ✅ | message (8,000-char local guard), required IANA locationHint.timeZone, additionalContext one item per line (local 25 × 4,000 guard), https file URIs (dedupe, 20 max, no credentials), per-turn webContext.isWebEnabled. Request preview; no tokens in body. |
+| Response, trace and error handling | ✅ | Shared conversation parser: state/status, turnCount, response messages, structured attributions, sensitivity labels, adaptive-card counts; echo-safe response selection. Errors show code/retryable/status/details. Every create/turn records a sanitized trace with protocol/surface `rest`, measured duration and one client-observed span; no automatic retries. |
+| A2A agent-card reader (local only) | ◐ | In Work IQ Explorer: paste a card; parses 1.0 `supportedInterfaces` and 0.3 `url`, interfaces/bindings, skills, auth, capabilities and warnings (non-https, multiple hosts, unsigned). No fetch, no token use, no signature verification. No A2A message send, stream or task monitor. |
+| Live tenant verification | ⛔ | No live Work IQ REST or A2A call was made; mocked-IPC only. |
+
 ## Connection profiles, auth, CLI
 
 | Feature | Status | Evidence / limits |
@@ -148,8 +163,8 @@ The Inspector is a separate API surface from Work IQ MCP `retrieve`: Graph audie
 | Command palette (navigation, new connection, toggle read-only, Use theme: Follow system/Light/Dark, reset layouts, docs links) | ✅ | Keyboard E2E; arrow navigation; focus management via Fluent Dialog. `design.spec` regression guard: single-column layout (search row, results, footer), combobox semantics (`aria-expanded`, `aria-controls`), filtering and Enter navigation. |
 | Skip link, error boundary, storage-error banner | ✅ | Implemented; error boundary/storage banner have no failure-injection E2E. |
 | Resizable panes, timeline collapse, responsive sidebar/topbar | ✅ | CSS breakpoints; 375 px E2E checks MCP panes stack catalog → request → response → timeline and all routes have no document/scroller horizontal overflow; axe at 375 px. No screenshot-diff visual regression tests. |
-| Capability map with status badges, anchors, phase list and status filter | ✅ | E2E planned link focus + PLANNED; filter counts (All 15, Planned 4) and opening a card; axe with filters. Dossier `shipped/gaps` text for Work IQ Explorer, Copilot Chat and Retrieval Inspector reflects partial/unverified status. |
-| Axe scans of principal pages/dialogs | ✅ | Contexts include Retrieval Inspector empty + synthetic results, MCP at 375px, Capability map with filters, Work IQ Explorer ask answer/retrieve/discovery, and Copilot Chat synthetic answer, SSE snapshots and live answer. Zero violations in final E2E; Fluent tabster dummy sentinels excluded. |
+| Capability map with status badges, anchors, phase list and status filter | ✅ | E2E planned link focus + PLANNED; filter counts (All 15, Planned 3) and opening a card; axe with filters. Dossier `shipped/gaps` text for Work IQ Explorer, Copilot Chat, Work IQ REST/A2A and Retrieval Inspector reflects partial/unverified status. |
+| Axe scans of principal pages/dialogs | ✅ | Contexts include Retrieval Inspector empty + synthetic results, MCP at 375px, Capability map with filters, Work IQ Explorer ask answer/retrieve/discovery, Copilot Chat synthetic answer/SSE snapshots/live answer, and Work IQ REST synthetic answer/SSE demo/live answer. Zero violations in final E2E; Fluent tabster dummy sentinels excluded. |
 | Manual screen-reader, 200% zoom interaction, target size, cross-browser | ○ | Not verified. Automated 375 px reflow and axe pass only; the 720 px zoom-200 screenshot is a visual audit artifact, not an E2E gate. Target sizes may not meet WCAG 2.2 on every icon button. |
 | Workspace/CLI/Git integration etc. | ○ | Not planned for 0.1. |
 
@@ -166,7 +181,7 @@ The Inspector is a separate API surface from Work IQ MCP `retrieve`: Graph audie
 ## Planned / not delivered (explicit)
 
 - **Graph Explorer** (delegated Graph requests, paging, delta, batch, throttling diagnostics, snippets, permissions UI).
-- **A2A Playground** (agent card, v1/v0.3 methods, task state/subscription/paused interaction) and **Work IQ REST Playground** (conversations, chat, streaming).
+- **A2A messaging/task playground** (v1/v0.3 message send/stream, task get/list/cancel/subscribe, paused-task interaction). The local card reader does not send messages.
 - **Evaluation Laboratory UI / batch runner / reports**, trace comparison, protocol comparison.
 - **Production hardening:** signing/notarization, packaged installers, SBOM/audit, migrations, cross-platform verification, performance/code splitting, screen-reader audit.
 - **Live tenant verification:** all live flows. ⛔ Blocked; see [API_LIMITATIONS.md](docs/research/API_LIMITATIONS.md).

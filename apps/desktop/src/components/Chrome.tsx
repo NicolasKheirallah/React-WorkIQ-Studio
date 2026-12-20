@@ -121,6 +121,12 @@ const NAV_GROUPS: NavGroup[] = [
         icon: <Flow20Regular />,
         route: 'chat',
       },
+      {
+        id: 'workiq-rest',
+        label: 'Work IQ REST',
+        icon: <Flow20Regular />,
+        route: 'workiq-rest',
+      },
     ],
   },
   {
@@ -513,6 +519,7 @@ export function CommandPalette({
       go('mcp', 'Open MCP Playground', 'Inspect tools and call them'),
       go('workiq', 'Open Work IQ Explorer', 'Ask, retrieve and discover Work IQ paths'),
       go('chat', 'Open Copilot Chat', 'Graph-hosted Copilot Chat API beta preview'),
+      go('workiq-rest', 'Open Work IQ REST', 'Work IQ REST chat: conversations and SSE snapshots'),
       go(
         'retrieval',
         'Open Retrieval Inspector',

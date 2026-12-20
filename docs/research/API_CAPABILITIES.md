@@ -84,7 +84,7 @@ The tool reference lists **12** tools. The product overview still says "10 gener
 
 Sources: [A2A overview](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/a2a/overview) · [A2A quickstart](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/a2a/quickstart) · [A2A task interactions](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/a2a/handle-task-interactions) · [A2A spec](https://a2a-protocol.org/latest/specification/).
 
-**Studio status:** researched and specified only. The A2A client UI is planned; none is claimed in 0.1 alpha.
+**Studio status:** Work IQ Explorer embeds a **local A2A agent-card reader** (paste JSON; 1.0 `supportedInterfaces` and 0.3 `url` shapes, interfaces, skills, auth and warnings; no fetch). No A2A message send/stream, task get/list/cancel/subscribe or paused-task interaction is implemented.
 
 ## 5. Work IQ REST Chat
 
@@ -94,7 +94,7 @@ Sources: [A2A overview](https://learn.microsoft.com/en-us/microsoft-365/copilot/
 
 Sources: [REST overview](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/rest/overview) · [Create conversation](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/rest/copilotroot-post-conversations) · [chat](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/rest/copilotconversation-chat) · [chatOverStream](https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/work-iq/rest/copilotconversation-chatoverstream).
 
-**Studio status:** researched; REST playground planned for Phase 5. Not implemented in 0.1 alpha.
+**Studio status (2026-12-20):** the `#/workiq-rest` Work IQ REST Chat playground implements a labelled synthetic demo and a mocked desktop path: explicit production `/rest` (default) or preview `/rest/beta` paths; create conversation (`POST …/conversations` with `{}`), synchronous `/chat` and `/chatOverStream` SSE conversation snapshots; message, required IANA `locationHint.timeZone`, optional `additionalContext` (text items), https file URIs and per-turn web grounding; `WorkIQAgent.Ask` profile gating; `protocol: rest` traces. It is **not live-verified**. Streams are read to completion and returned as snapshots, not token deltas; no incremental paint, conversation save/listing or uploads. Text-only limits are shown in the page. See [FEATURES.md](../../FEATURES.md).
 
 ## 6. Microsoft Graph Copilot APIs (separate product family)
 
@@ -138,7 +138,9 @@ Source: [Copilot Retrieval API](https://learn.microsoft.com/en-us/microsoft-365-
 | Trace Inspector, Collections, Connections, Settings, Capability map | Implemented locally; see [FEATURES.md](../../FEATURES.md) for exact status |
 | Copilot Retrieval Inspector (direct Graph) | **Implemented** synthetic demo (v1.0 + beta) and desktop Graph v1.0/beta/`$batch` paths wired and mock-tested; **live call unverified**; comparison, safe beta thumbnails/page numbers, latency/reported-usage, sanitized reports and retrieval traces are local/mock-verified |
 | Copilot Chat API (Graph beta preview) | **Implemented synthetic demo + desktop beta path wired** (create, chat, chatOverStream snapshots; seven-scope gating, attribution rendering, chat traces); mocked-IPC only, **live call unverified**; no incremental stream/deltas |
-| Graph Explorer, A2A, Work IQ REST, Evaluations UI | **Not implemented**; research and/or core metrics only |
+| Work IQ REST Chat | **Implemented synthetic demo + mocked desktop path** (production and beta prefixes, create/chat/chatOverStream snapshots, WorkIQAgent.Ask gating, REST traces); **live unverified** |
+| A2A agent-card reader (local) | **Implemented** in Work IQ Explorer: pasted-card parsing and warnings only; no fetch, message send, stream or task operations |
+| Graph Explorer; A2A messaging/task operations | **Not implemented**; research and/or core metrics only |
 | Live tenant sign-in, refresh and MCP verification | **Blocked** — no tenant/consent/billing available; live flows remain unverified |
 
 ## 9. Primary sources

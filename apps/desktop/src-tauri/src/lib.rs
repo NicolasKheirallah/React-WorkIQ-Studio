@@ -9,6 +9,7 @@ mod error;
 mod graph;
 mod mcp;
 mod storage;
+mod workiq_rest;
 
 use auth::{AuthRequest, AuthService, AuthStatus};
 use chat::{
@@ -32,6 +33,10 @@ use std::time::Duration;
 use storage::{DocumentStore, StoredDocument};
 use tauri::{AppHandle, Manager, RunEvent, State};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult};
+use workiq_rest::{
+    run_create_workiq_rest, run_workiq_rest_turn, run_workiq_rest_turn_stream,
+    WorkIqRestCreateRequest, WorkIqRestResult, WorkIqRestStreamResult, WorkIqRestTurnRequest,
+};
 
 /// Native dialogs. The webview is granted no dialog capability, so it cannot open or answer them.
 struct NativeConsent(AppHandle);
@@ -238,6 +243,32 @@ async fn copilot_chat_turn_stream(
     run_chat_turn_stream(request, &state.auth).await
 }
 
+/// Work IQ REST chat (production `/rest` or opt-in `/rest/beta`). Uses only the fixed Work IQ
+/// host and delegated `WorkIQAgent.Ask`; it is not the Graph-hosted Copilot Chat API.
+#[tauri::command]
+async fn workiq_rest_create(
+    state: State<'_, AppState>,
+    request: WorkIqRestCreateRequest,
+) -> Result<WorkIqRestResult, ApiError> {
+    run_create_workiq_rest(request, &state.auth).await
+}
+
+#[tauri::command]
+async fn workiq_rest_turn(
+    state: State<'_, AppState>,
+    request: WorkIqRestTurnRequest,
+) -> Result<WorkIqRestResult, ApiError> {
+    run_workiq_rest_turn(request, &state.auth).await
+}
+
+#[tauri::command]
+async fn workiq_rest_turn_stream(
+    state: State<'_, AppState>,
+    request: WorkIqRestTurnRequest,
+) -> Result<WorkIqRestStreamResult, ApiError> {
+    run_workiq_rest_turn_stream(request, &state.auth).await
+}
+
 #[tauri::command]
 async fn mcp_http_connect(
     state: State<'_, AppState>,
@@ -341,6 +372,9 @@ pub fn run() {
             copilot_chat_create,
             copilot_chat_turn,
             copilot_chat_turn_stream,
+            workiq_rest_create,
+            workiq_rest_turn,
+            workiq_rest_turn_stream,
             policy_get_read_only,
             policy_set_read_only,
         ])

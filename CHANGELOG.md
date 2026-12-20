@@ -4,6 +4,14 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Work IQ REST Chat — 2026-12-20
+- **New route:** `#/workiq-rest` adds a Work IQ REST Chat page, sidebar link, command palette entry and honest partial capability status. It is explicitly not the Graph-hosted Copilot Chat API or MCP `ask`. A path toggle selects documented production `/rest` (default) or preview `/rest/beta`; changing mode or version resets the local conversation. No conversation is saved.
+- **Permission gating:** live mode requires a complete Work IQ profile with delegated `WorkIQAgent.Ask` (the only documented scope for all three REST operations). `WorkIQ.Read` alone is blocked; the warning explains the grant is broad and needs admin consent. `access_token_requiring_all` enforces the scope in Rust.
+- **Calls:** new Rust `workiq_rest.rs` + Tauri commands `workiq_rest_create`, `workiq_rest_turn`, `workiq_rest_turn_stream` target only the fixed workiq host and documented endpoints (conversation create with `{}`, `/chat`, `/chatOverStream`). The body validates message (8,000-char local guard), required IANA `locationHint.timeZone`, optional `additionalContext` text items (local 25 × 4,000 guard), https file URIs (dedupe, 20 max, no credentials) and per-turn web grounding. 90 s local timeout, 16 MB/64 KB caps, no redirects, typed 401/403/429/5xx errors, no automatic retries; tokens stay in Rust.
+- **Streaming:** `/chatOverStream` is read to completion and parsed as SSE conversation snapshots (shared parser; multi-line data, comments/id/event ignored, `[DONE]`). The page shows snapshot count/list and final response and says they are not token deltas; no incremental paint.
+- **Evidence and safety:** response rendering reuses message/attribution/sensitivity parsing with echo-safe response selection; errors show code/retryable/status/details; raw JSON and request preview are collapsible. Every create/turn records a sanitized `protocol: rest`, `surface: rest` trace with measured duration and one client-observed span. Demo and mocked-IPC only; no live tenant call was made.
+- **A2A local reader:** Work IQ Explorer now also accepts a pasted A2A agent card (1.0/0.3 shapes) and shows interfaces, skills, auth and warnings. It fetches nothing and sends no A2A requests; messaging/task operations remain planned.
+
 ### Interchange and agent cards — 2026-12-20
 - **A2A:** read a pasted agent card (1.0 and 0.3 shapes) on the Work IQ page, with warnings for non-https, several hosts and a missing signature. No A2A messages are sent.
 - **Collections:** export to and import from Postman v2.1 and `.http`; only `tools/call` bodies are read, never headers.

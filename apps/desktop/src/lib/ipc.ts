@@ -13,6 +13,8 @@ import type {
   McpCallToolResult,
   McpConnectResult,
   McpHttpConnectRequest,
+  McpReadRequest,
+  WireFrame,
   McpStdioConnectRequest,
   StoredDocument,
 } from './ipc-types';
@@ -22,6 +24,12 @@ import type {
   CopilotChatStreamResult,
   CopilotChatTurnRequest,
 } from './chat';
+import type {
+  WorkIqRestCreateRequest,
+  WorkIqRestResult,
+  WorkIqRestStreamResult,
+  WorkIqRestTurnRequest,
+} from './workiq-rest';
 
 export function isTauriRuntime(): boolean {
   return (
@@ -100,6 +108,8 @@ export const desktop = {
   policySetReadOnly: (enabled: boolean) => call<boolean>('policy_set_read_only', { enabled }),
   mcpCallTool: (request: McpCallToolRequest) =>
     call<McpCallToolResult>('mcp_call_tool', { request }),
+  mcpRead: (request: McpReadRequest) => call<unknown>('mcp_read', { request }),
+  mcpWire: (sessionId: string) => call<WireFrame[]>('mcp_wire', { sessionId }),
   mcpCancelCall: (sessionId: string, requestId: string) =>
     call<boolean>('mcp_cancel_call', { sessionId, requestId }),
   mcpDisconnect: (sessionId: string) => call<boolean>('mcp_disconnect', { sessionId }),
@@ -113,6 +123,12 @@ export const desktop = {
     call<CopilotChatResult>('copilot_chat_turn', { request }),
   copilotChatTurnStream: (request: CopilotChatTurnRequest) =>
     call<CopilotChatStreamResult>('copilot_chat_turn_stream', { request }),
+  workiqRestCreate: (request: WorkIqRestCreateRequest) =>
+    call<WorkIqRestResult>('workiq_rest_create', { request }),
+  workiqRestTurn: (request: WorkIqRestTurnRequest) =>
+    call<WorkIqRestResult>('workiq_rest_turn', { request }),
+  workiqRestTurnStream: (request: WorkIqRestTurnRequest) =>
+    call<WorkIqRestStreamResult>('workiq_rest_turn_stream', { request }),
 };
 
 export function openExternalUrl(url: string): void {

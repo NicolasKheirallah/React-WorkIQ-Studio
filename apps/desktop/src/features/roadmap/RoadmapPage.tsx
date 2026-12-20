@@ -146,14 +146,14 @@ const CAPABILITIES: Capability[] = [
   {
     id: 'a2a-rest',
     title: 'A2A and REST Playgrounds',
-    phase: 'Phase 5',
-    status: 'planned',
+    phase: 'Phase 5 · REST chats + A2A card reader, 2026-12-20',
+    status: 'partial',
     icon: <WindowDevTools20Regular />,
     summary:
       'Protocol-native A2A task and agent-card inspection, plus a REST request builder for documented Work IQ endpoints.',
     shipped:
-      'Official Work IQ A2A (v1.0 and v0.3 via A2A-Version) and REST contracts are researched and cited in docs/research.',
-    gaps: 'No A2A agent-card viewer, task monitor or JSON-RPC editor; no REST request builder or endpoint presets. Work IQ REST is conversational/text-only and A2A is not modelled as a chat endpoint.',
+      'Work IQ REST Chat at #/workiq-rest: production /rest and preview /rest/beta paths, POST conversations ({}), synchronous /chat and /chatOverStream SSE conversation snapshots. WorkIQAgent.Ask is the only documented scope; WorkIQ.Read alone is blocked. Message, required IANA locationHint.timeZone, optional additionalContext lines, https file URIs and per-turn web grounding are validated, and every create/turn records a protocol/surface `rest` trace. Work IQ Explorer also embeds a local A2A agent-card reader (1.0 supportedInterfaces and 0.3 url shapes, interfaces, skills, auth and warnings) with no fetch or token use. Demo + mocked-IPC only; not live-verified.',
+    gaps: 'No A2A message send/stream, task get/list/cancel/subscribe, paused-task interaction or JSON-RPC transport; agent cards are local inspection only. Work IQ REST is text-only and has no documented conversation listing/deletion, uploads, long-running tasks or model selection. No token-delta rendering or incremental SSE paint; no published numeric REST rate/time limits (90 s is a local guard).',
   },
   {
     id: 'evaluations',
@@ -262,7 +262,7 @@ const PHASES = [
   {
     id: '5',
     title: 'Phase 5 — A2A, REST, Graph, collections (0.2 beta)',
-    status: 'Collections available; other playgrounds planned',
+    status: 'Collections, Work IQ REST chat and a local A2A card reader available; Graph Explorer, A2A messaging and other playgrounds planned',
     tone: 'partial',
   },
   {

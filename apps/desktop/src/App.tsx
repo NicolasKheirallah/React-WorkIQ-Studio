@@ -28,6 +28,11 @@ const CopilotChatPage = lazy(() =>
     default: module.CopilotChatPage,
   })),
 );
+const WorkIqRestPage = lazy(() =>
+  import('@/features/workiq-rest/WorkIqRestPage').then((module) => ({
+    default: module.WorkIqRestPage,
+  })),
+);
 const TracesPage = lazy(() =>
   import('@/features/traces/TracesPage').then((module) => ({ default: module.TracesPage })),
 );
@@ -56,6 +61,8 @@ function pageFor(route: ReturnType<typeof useRoute>['route']) {
       return <WorkIQExplorer />;
     case 'chat':
       return <CopilotChatPage />;
+    case 'workiq-rest':
+      return <WorkIqRestPage />;
     case 'retrieval':
       return <RetrievalPage />;
     case 'traces':

@@ -17,6 +17,7 @@ Work IQ Studio 0.1 alpha is a **Tauri 2 desktop application** with a React/Fluen
 │  lib.rs commands: app_info · open_external · auth_* · detect_cli · documents_* · mcp_*        │
 │    · copilot_retrieval_run · copilot_retrieval_batch_run (fixed Graph endpoints only)        │
 │    · copilot_chat_create · copilot_chat_turn · copilot_chat_turn_stream (Graph beta only)   │
+│    · workiq_rest_create · workiq_rest_turn · workiq_rest_turn_stream (Work IQ REST)        │
 │  auth: PKCE + loopback listener + token exchange/refresh · OS keychain via keyring · claims   │
 │  mcp: tool headers · protocol (modern+legacy) · policy · http (Streamable HTTP) · stdio      │
 │  graph: Retrieval validation · all-required scope check · fixed Graph POST / $batch            │
@@ -83,6 +84,15 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 5. Message role inference: the reviewed preview docs do not show a dedicated role field. The parser prefers `@odata.type` containing `ResponseMessage`; absent that it scopes to messages after the exact echoed prompt. If no response remains it warns rather than promoting an echoed prompt. Attributions are rendered from structured `messages[].attributions`; inline reference markers are not parsed into invented citations.
 6. Each create/turn records a sanitized `TraceRecord` with `protocol: 'chat'`, `surface: 'chat'`, operation, request body (no auth), result/error, measured duration and one client-observed transport span. **Not implemented:** live verification, saving conversations, incremental stream painting, tools/actions, adaptive cards, Graph v1.0 Chat.
 
+## 3d. Runtime data flow: Work IQ REST Chat
+
+1. `#/workiq-rest` calls the Work IQ REST chat API at `https://workiq.svc.cloud.microsoft` with the explicit production `/rest` path (default) or preview `/rest/beta` path. It is separate from the Graph-hosted Copilot Chat API (`graph.microsoft.com/beta`) and MCP `ask`. The only documented delegated scope is `WorkIQAgent.Ask`; a live profile must be a complete Work IQ resource profile and must contain it (`WorkIQ.Read` alone is blocked). Browser preview offers only the labelled synthetic demo. No conversation is saved.
+2. First live send calls `workiq_rest_create` → `POST …/conversations` with `{}`. Rust requires `WorkIQAgent.Ask` via `access_token_requiring_all` and returns the parsed conversation (id, state/status, turnCount, messages, raw JSON, duration, status, request id). Follow-ups use the returned id. Changing the version path or `New conversation` clears local state.
+3. `workiq_rest_turn` / `workiq_rest_turn_stream` target only the fixed `…/conversations/{id}/chat` and `…/chatOverStream` URLs (id validated as one path segment, URL segments encoded). Body validation reuses chat's message (8,000-char local guard), required IANA `locationHint.timeZone`, optional https file URIs (dedupe, 20 max, no credentials), per-turn `contextualResources.webContext.isWebEnabled`, and adds optional `additionalContext: [{text}]` (one per line, local 25 × 4,000-char guard). The request preview never contains auth.
+4. `workiq_rest.rs` mirrors the Graph chat safety envelope: 90 s local timeout, no redirects, 16 MB success cap / 64 KB error cap, typed 401/403/429/5xx mapping (no numeric REST rate limit is documented), no automatic retry, no token in results or traces. `chatOverStream` is read to completion; the shared `parse_chat_sse` returns conversation snapshots, not token deltas. The UI shows snapshot count/list and the final conversation and does not paint incrementally.
+5. Response display reuses the defensive conversation parser (`state` or `status`, `turnCount`, `@odata.type` response messages, structured attributions, sensitivity-label display name, adaptive-card count). Echo-safe selection prefers response-typed messages; otherwise it scopes to messages after the echoed prompt. Each create/turn records a sanitized trace with `protocol: 'rest'`, `surface: 'rest'`, operation, request body (no auth), result/error, duration and one client-observed span.
+6. Work IQ Explorer also embeds a local A2A **agent-card reader**: pasted JSON is parsed for 1.0 `supportedInterfaces` or 0.3 `url` shapes, interfaces/bindings, skills, auth and warnings. It is read-only, fetches nothing and sends no A2A requests. **Not implemented:** A2A message send/stream, task get/list/cancel/subscribe, paused-task interaction, A2A transport; REST conversation listing/deletion, uploads, tools, incremental token deltas, numeric REST rate limits and live verification.
+
 ## 4. Modules and key files
 
 | Area | Files |
@@ -94,6 +104,8 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 | MCP Playground | `features/mcp/{McpPlayground,ConnectionDialog,ToolCatalogPane,RequestPane,ResponsePane,ApprovalDialog,SaveRequestDialog,mcp-types}.tsx` |
 | Work IQ Explorer | `features/workiq/WorkIQExplorer.tsx`, `lib/workiq.ts`, `lib/workiq-conversations.ts` + tests, `styles/studio/workiq.css`, `tests/e2e/workiq.spec.ts` |
 | Copilot Chat API | `features/chat/CopilotChatPage.tsx`, `lib/chat.ts`, `lib/chat-demo.ts` + tests, `styles/studio/chat.css`, `tests/e2e/chat.spec.ts`; Rust `src/chat.rs` + commands in `src/lib.rs` |
+| Work IQ REST Chat | `features/workiq-rest/WorkIqRestPage.tsx`, `lib/workiq-rest.ts` + tests, `tests/e2e/workiq-rest.spec.ts` (reuses `lib/chat.ts` parsers and `styles/studio/chat.css`); Rust `src/workiq_rest.rs` + commands in `src/lib.rs` |
+| A2A agent card reader | `features/workiq/AgentCardViewer.tsx`, `lib/agent-card.ts` + tests (local paste/parse only; no transport) |
 | Retrieval Inspector | `features/retrieval/RetrievalPage.tsx`, `lib/retrieval.ts`, `lib/retrieval-report.ts` + tests; Rust `src/graph.rs`; commands in `src/lib.rs`; E2E `tests/e2e/retrieval.spec.ts` |
 | Traces / collections / connections / settings / roadmap | `features/traces/TracesPage.tsx`, `features/collections/CollectionsPage.tsx`, `features/connections/ConnectionsPage.tsx`, `features/settings/SettingsPage.tsx`, `features/roadmap/RoadmapPage.tsx` |
 | Other libs | `lib/demo.ts` (synthetic 12-tool catalog + fixtures), `lib/mcp-result.ts` (retrieval/ask extraction), `lib/trace.ts`, `lib/scopes.ts`, `lib/format.ts` |
@@ -107,6 +119,7 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 
 - **Protocol versions:** modern MCP `2026-07-28` first (stateless per-request metadata, `server/discover`), legacy `2025-11-25` fallback (initialize-based) on selected non-JSON-RPC 4xx only. See [ADR-0002](docs/adr/0002-dual-era-mcp.md).
 - **Graph-hosted Copilot Chat API (preview):** beta endpoints only, all seven documented delegated Graph permissions, separate from Work IQ REST chat and MCP `ask`; current preview returns conversation snapshots on SSE, not a documented token-delta protocol.
+- **Work IQ REST chat:** fixed `workiq.svc.cloud.microsoft` host, explicit `/rest` production or `/rest/beta` preview path, only `WorkIQAgent.Ask` documented, `POST /conversations` + `/chat` + `/chatOverStream`; SSE conversation snapshots, text-only.
 - **Streamable HTTP:** reqwest 0.12 with rustls; JSON or one-shot SSE response parsing; per-request bearer token; header validation for `x-mcp-header`; modern routing headers (`MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`) incl. base64 sentinel encoding for unsafe values; legacy `Mcp-Session-Id`; paginated `tools/list` capped at 40 pages / 2000 tools; response cap 16 MB; error previews capped; redirects disabled; timeouts 15 s connect + per-call.
 - **stdio:** direct command spawn, newline-delimited JSON-RPC, stderr tail, modern probe then legacy initialize fallback, pagination, cancellation notification, crash reporting.
 - **Not implemented:** MCP tasks, elicitation, sampling, roots, MCP Apps, subscriptions, `tools/list_changed` auto-refresh, generic OAuth discovery/DCR. Non-`complete` resultType is rejected rather than emulated.
