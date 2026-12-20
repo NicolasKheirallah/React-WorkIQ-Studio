@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### No-default-telemetry static guard — 2026-12-20
+- Added `pnpm gate:privacy` (`scripts/gate-privacy.mjs`): fails if production webview TS/TSX contains a direct `fetch`/sendBeacon/XMLHttpRequest/WebSocket/EventSource/service-worker registration (copy-only snippet generator excluded), if `apps/desktop/index.html` loads external scripts/styles, if manifests declare known analytics packages, or if updater packages are present.
+- Wired into CI, `gate:all`, DEVELOPMENT/CONTRIBUTING docs and a new 30th claims-ledger row. The gate is a tripwire, not a network monitor; Rust transport code is reviewed separately and the claim is scoped as “default software-initiated telemetry” rather than an absolute no-network promise.
+- Verification: privacy gate passes (127 source files scanned plus manifests/app shell), docs/claims gates and fast gate.
+
 ### Route-change screen-reader announcements — 2026-12-20
 - Added a visually-hidden polite live region in App that announces `<route label> page loaded` when the hash route changes (the SPA previously only updated `document.title`).
 - Extended `tests/e2e/accessibility-audit.spec.ts` to assert the live-region semantics and updated text after sidebar navigation from MCP Playground → Work IQ Explorer → Privacy & data.

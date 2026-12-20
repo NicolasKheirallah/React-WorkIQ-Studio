@@ -11,6 +11,7 @@ const gates = [
   'gate-e2e.mjs',
   'gate-docs.mjs',
   'gate-claims.mjs',
+  'gate-privacy.mjs',
 ];
 
 for (const gate of gates) {
@@ -26,5 +27,5 @@ for (const gate of gates) {
   }
 }
 
-console.log('\nALL RUNNABLE GATES PASSED (fast, rust, e2e, docs, claims).');
+console.log('\nALL RUNNABLE GATES PASSED (fast, rust, e2e, docs, claims, privacy).');
 console.log('Live Microsoft 365 tenant verification remains blocked; no live claim is made.');

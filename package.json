@@ -28,6 +28,7 @@
     "gate:e2e": "node scripts/gate-e2e.mjs",
     "gate:docs": "node scripts/gate-docs.mjs",
     "gate:claims": "node scripts/gate-claims.mjs",
+    "gate:privacy": "node scripts/gate-privacy.mjs",
     "gate:all": "node scripts/gate-all.mjs",
     "release:preflight": "node scripts/release-preflight.mjs"
   },

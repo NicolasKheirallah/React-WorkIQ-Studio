@@ -42,6 +42,7 @@ The browser preview cannot use real HTTP/stdio MCP or Entra sign-in. That is int
 | `pnpm gate:fast` / `gate:rust` / `gate:e2e` / `gate:all` | Validation runners (`scripts/gate-*.mjs`) printing PASS markers; gate-fast runs all Vitest tests |
 | `node scripts/gate-docs.mjs` | Required docs exist/nonempty/no placeholders |
 | `node scripts/gate-claims.mjs` | Docs-versus-actual gauntlet: route inventory agreement, capability-map parse/counts, claims ledger evidence paths |
+| `node scripts/gate-privacy.mjs` | No-default-telemetry tripwire: direct webview egress primitives, external app-shell assets, analytics dependencies, updater plugin |
 
 `pnpm gate:e2e` sets `CI=1`, so Playwright runs its own build and starts a fresh preview on 4173. Stop any other server on that port first. When iterating, `pnpm exec playwright test tests/e2e/mcp.spec.ts -g "cancelled"` with an existing preview is faster.
 

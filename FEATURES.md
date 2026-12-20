@@ -127,6 +127,7 @@ The Work IQ REST page at `#/workiq-rest` is for `workiq.svc.cloud.microsoft/rest
 | Counts-only privacy inventory export | ✅ | Copy/download JSON (`workiq-studio.privacy-inventory`, schema 1) with counts, trace retention, telemetry: none and caveat; excludes names, messages, arguments, tokens. E2E downloads and parses it. |
 | Retention and outbound clarity | ✅ | Shows current trace-retention choice, explains that it applies to traces only, lists user-initiated outbound actions and states no background telemetry/upload/update check. Links to Permission inspector and Settings. |
 | Confirmed local clear actions + axe | ✅ | Confirm dialog for traces, requests, conversations, crash reports, approval log, catalog snapshots and saved trace views. E2E clears saved views/crash reports, verifies storage null/empty and count updates; axe covers the page; new route is in the 375 px loop. |
+| Static no-default-telemetry guard | ✅ | `pnpm gate:privacy` / `scripts/gate-privacy.mjs` (also in CI and gate:all) scans production webview TS/TSX (excluding generated code samples) for `fetch`, `sendBeacon`, `XMLHttpRequest`, `WebSocket`, `EventSource` and service-worker registration; checks app-shell external scripts/styles, analytics dependencies, and an updater plugin. It is a tripwire, not a network monitor; Rust transport code is reviewed separately. |
 | Boundary | ⚠️ | Local convenience, not a formal privacy assessment or tenant audit. Clearing local data does not revoke Entra consent or delete server-side data. |
 
 ## Accessibility audit (started 2026-12-20)

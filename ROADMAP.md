@@ -95,6 +95,8 @@ Cross-platform release builds, signing/notarization, SBOM/dependency scanning, a
 
 **Started 2026-12-20 — documentation/legal checklist:** [docs/LEGAL_REVIEW.md](docs/LEGAL_REVIEW.md) records the in-repo legal-review evidence (Apache-2.0 metadata, contribution terms, trademark disclaimer, third-party asset notes, no-hosted-service/privacy limits, dependency-licence inventory command) and six open questions for counsel: name use, quoted excerpts, notices for transitive dependencies, privacy notice/DPIA, export/accessibility obligations and Microsoft API terms. It is a maintainer AI-assisted checklist, **not attorney review or legal advice**; the legal-review item remains partial until a qualified reviewer records scope and date.
 
+**Started 2026-12-20 — no-default-telemetry guard:** `pnpm gate:privacy` (`scripts/gate-privacy.mjs`) is a static tripwire for the “no default telemetry” claim: it fails if production webview TS/TSX contains direct `fetch`/sendBeacon/XMLHttpRequest/WebSocket/EventSource/service-worker registration (generated copy-only code samples excluded), app-shell HTML loads external scripts/styles, dependency manifests include analytics packages, or an updater plugin is present. It is not a network monitor; Rust transport code is reviewed separately and could still make a request. Wired into CI and gate:all.
+
 ## Cross-phase definition of done
 
 A feature is "available" only when implementation exists, automated tests pass, limitations are documented, UI labels unverified/live status honestly and no secret or claim is fabricated. Tenant-dependent work additionally requires verified tenant evidence; if it cannot be obtained, the limitation stays explicit.

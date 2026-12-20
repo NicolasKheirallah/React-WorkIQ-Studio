@@ -19,7 +19,7 @@ Thanks for helping improve Work IQ Studio. This is a 0.1 alpha; the most valuabl
   pnpm test
   node scripts/gate-fast.mjs
   ```
-  If you touched Rust, run `node scripts/gate-rust.mjs`. If you touched UI, run `node scripts/gate-e2e.mjs` (requires Playwright Chromium). If you touched docs, routes or the capability map, run `node scripts/gate-docs.mjs` and `node scripts/gate-claims.mjs`. Gates may take a minute or two; report what actually ran and any failures.
+  If you touched Rust, run `node scripts/gate-rust.mjs`. If you touched UI, run `node scripts/gate-e2e.mjs` (requires Playwright Chromium). If you touched docs, routes or the capability map, run `node scripts/gate-docs.mjs` and `node scripts/gate-claims.mjs`. If you add a webview network primitive, external app-shell asset or analytics dependency, run `node scripts/gate-privacy.mjs` first. Gates may take a minute or two; report what actually ran and any failures.
 - Add/adjust tests for behavior changes. New pure logic belongs in `packages/core` when possible (shared by UI/tests and mirrored in Rust where policy). Transport changes need mock/fixture tests for both MCP eras. UI changes need Playwright assertions when feasible; do not add axe exclusions without explaining why in the PR.
 - Keep user-facing claims consistent across `README.md`, `FEATURES.md`, `ROADMAP.md` and the in-app capability map.
 - If you make an architectural decision (stack, protocol versions, auth model, policy, storage, redaction, new external service), add/update an ADR in `docs/adr/` and link sources.
