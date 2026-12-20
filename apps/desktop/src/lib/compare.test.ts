@@ -11,6 +11,18 @@ describe('compare', () => {
     expect(answer.text).toContain('See https://a.example/doc.');
   });
 
+  it('shows the words inside a JSON text block and retrieval extracts', () => {
+    const ask = readAnswer({
+      content: [{ type: 'text', text: '{"response":"Two things changed.","conversationId":"c1"}' }],
+    });
+    expect(ask.text).toBe('Two things changed.');
+    const retrieve = readAnswer({
+      content: [{ type: 'text', text: '' }],
+      structuredContent: { results: [{ markdown: 'Validation moved.', url: 'https://c.example' }] },
+    });
+    expect(retrieve).toEqual({ text: 'Validation moved.', urls: ['https://c.example'] });
+  });
+
   it('says which sources only one surface returned', () => {
     expect(
       sourceOverlap([

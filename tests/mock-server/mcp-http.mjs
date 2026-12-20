@@ -27,7 +27,58 @@ export const TOOLS = [
   tool('get_downstream_throttled', 'Reports a downstream 429 inside a successful HTTP response.'),
   tool('get_slow', 'Replies after 30 seconds, for cancellation and timeouts.'),
   tool('create_item', 'Write-like: needs read-only mode off and an approval.', false),
+  tool('get_task', 'Answers with a task that completes after one poll.'),
+  tool('get_task_question', 'Answers with a task that asks a question before completing.'),
+  tool('get_question', 'Asks a question, if the client says it can answer one.'),
 ];
+
+const capabilities = (params) =>
+  params?._meta?.['io.modelcontextprotocol/clientCapabilities'] ?? {};
+const question = {
+  method: 'elicitation/create',
+  params: {
+    mode: 'form',
+    message: 'Which list?',
+    requestedSchema: { type: 'object', properties: { list: { type: 'string' } } },
+  },
+};
+const done = (text) => ({ content: [{ type: 'text', text }] });
+
+/** Tasks extension: `get_task` finishes by itself, `get_task_question` waits for an answer. */
+function taskRequest(response, tasks, id, method, params) {
+  if (!capabilities(params).extensions?.['io.modelcontextprotocol/tasks']) {
+    return send(response, 200, {
+      jsonrpc: '2.0',
+      id,
+      error: { code: -32021, message: 'Missing required client capability' },
+    });
+  }
+  const task = tasks.get(params?.taskId);
+  if (!task) {
+    return send(response, 200, {
+      jsonrpc: '2.0',
+      id,
+      error: { code: -32602, message: 'Task not found' },
+    });
+  }
+  if (method === 'tasks/update') task.answer = params.inputResponses?.q?.content?.list;
+  if (method === 'tasks/cancel') task.cancelled = true;
+  if (method !== 'tasks/get') return reply(response, id, { resultType: 'complete' });
+
+  task.polls += 1;
+  const base = { resultType: 'complete', taskId: params.taskId, pollIntervalMs: 200 };
+  if (task.cancelled) return reply(response, id, { ...base, status: 'cancelled' });
+  if (task.asks && task.answer === undefined) {
+    return reply(response, id, {
+      ...base,
+      status: 'input_required',
+      inputRequests: { q: question },
+    });
+  }
+  if (task.polls < 2) return reply(response, id, { ...base, status: 'working' });
+  const text = task.asks ? `picked ${task.answer}` : 'task done';
+  return reply(response, id, { ...base, status: 'completed', result: done(text) });
+}
 
 function send(response, status, body, headers = {}) {
   response.writeHead(status, { 'content-type': 'application/json', ...headers });
@@ -38,7 +89,7 @@ function reply(response, id, result, headers) {
   send(response, 200, { jsonrpc: '2.0', id, result }, headers);
 }
 
-function callTool(response, id, params) {
+function callTool(response, id, params, tasks) {
   const content = [{ type: 'text', text: `echo: ${params?.arguments?.text ?? ''}` }];
   switch (params?.name) {
     case 'get_echo':
@@ -82,6 +133,21 @@ function callTool(response, id, params) {
       const timer = setTimeout(() => reply(response, id, { content }), 30_000);
       return response.on('close', () => clearTimeout(timer));
     }
+    case 'get_task':
+    case 'get_task_question': {
+      if (!capabilities(params).extensions?.['io.modelcontextprotocol/tasks']) {
+        return reply(response, id, done('answered without a task'));
+      }
+      const taskId = `task-${tasks.size + 1}`;
+      tasks.set(taskId, { polls: 0, asks: params.name === 'get_task_question' });
+      return reply(response, id, { resultType: 'task', taskId, status: 'working' });
+    }
+    case 'get_question': {
+      if (!capabilities(params).elicitation) return reply(response, id, done('nothing to ask'));
+      const answer = params.inputResponses?.q?.content?.list;
+      if (answer !== undefined) return reply(response, id, done(`picked ${answer}`));
+      return reply(response, id, { resultType: 'input_required', inputRequests: { q: question } });
+    }
     default:
       return send(response, 200, {
         jsonrpc: '2.0',
@@ -92,6 +158,7 @@ function callTool(response, id, params) {
 }
 
 export function createMockServer({ legacy = false, unsupportedVersion = false } = {}) {
+  const tasks = new Map();
   return createServer((request, response) => {
     if (request.method === 'DELETE') return send(response, 200);
     if (request.method !== 'POST') return send(response, 405);
@@ -146,7 +213,11 @@ export function createMockServer({ legacy = false, unsupportedVersion = false } 
         case 'tools/list':
           return reply(response, id, { tools: TOOLS });
         case 'tools/call':
-          return callTool(response, id, params);
+          return callTool(response, id, params, tasks);
+        case 'tasks/get':
+        case 'tasks/update':
+        case 'tasks/cancel':
+          return taskRequest(response, tasks, id, method, params);
         default:
           return send(response, 200, {
             jsonrpc: '2.0',

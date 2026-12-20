@@ -62,6 +62,7 @@ export interface ElicitationField {
 }
 export interface Elicitation {
   requestState?: unknown;
+  taskId?: string;
   questions: Array<{ key: string; message: string; fields: ElicitationField[] }>;
 }
 
@@ -75,6 +76,8 @@ export function parseElicitation(result: unknown): Elicitation | null {
     const request = record(value);
     if (request.method !== 'elicitation/create') return null;
     const params = record(request.params);
+    // Only form questions are declared; a server asking for another mode is not answered.
+    if (params.mode !== undefined && params.mode !== 'form') return null;
     const schema = record(params.requestedSchema);
     const required = Array.isArray(schema.required) ? schema.required : [];
     questions.push({
@@ -95,7 +98,11 @@ export function parseElicitation(result: unknown): Elicitation | null {
       }),
     });
   }
-  return { requestState: root.requestState, questions };
+  return {
+    requestState: root.requestState,
+    ...(text(root.taskId) ? { taskId: text(root.taskId) } : {}),
+    questions,
+  };
 }
 
 /** `values` are keyed `question.field`. */
@@ -130,6 +137,7 @@ export function buildResponses(
   return {
     inputResponses,
     ...(asked.requestState === undefined ? {} : { requestState: asked.requestState }),
+    ...(asked.taskId ? { taskId: asked.taskId } : {}),
   };
 }
 

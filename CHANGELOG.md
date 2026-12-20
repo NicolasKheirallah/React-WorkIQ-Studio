@@ -4,6 +4,23 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Protocol mismatches found against the published docs
+- MCP: modern sessions declare form elicitation and the Tasks extension. A call that returns a task is followed to its result, task questions are answered with `tasks/update`, and cancelling a call cancels its task. The Work IQ Explorer can now answer server questions.
+- A2A: Work IQ confirmation, input and sign-in requests can be answered, and messages to Work IQ carry the time zone.
+- Retrieve: source titles come from `resourceMetadata`; a run that stops with an error is reported as failed.
+- The licensing error hint describes Copilot Credits and spending policies.
+
+## [0.1.0] — 2026-12-20 (prepared, not published)
+
+No release has been tagged or published. There are no signed installers, and nothing has been verified against a live Microsoft 365 tenant.
+
+### Streaming, profile switching and ordering — 2026-12-20
+- Copilot Chat streaming shows each snapshot as it arrives.
+- A profile switcher in the top bar sets the profile the live pages start from. A live Chat or Work IQ REST conversation ends when its profile changes.
+- Retrieval hits can be ordered by score or address; their numbering stays as returned.
+- A browser test covers switching between two open MCP connections.
+- Fixed, found by clicking through the desktop app: Compare surfaces showed MCP replies as raw JSON and no text for `retrieve`; the top bar cut off the page name; the Copilot Chat and Work IQ REST message boxes were narrow; the MCP timeline could show a call from another screen; the command palette showed past call times in UTC; Graph Explorer controls were misaligned.
+
 ### Remaining roadmap items that do not need a tenant — 2026-12-20
 - Sign-in: Conditional Access claims challenges are noted and sent with the next sign-in; a token claims view without personal claims; device-code sign-in in the command-line runner (token sent only to Work IQ).
 - Collections: run once per data row, pass a value to later requests with `set name = $.path`, and a git-friendly folder form of a backup.

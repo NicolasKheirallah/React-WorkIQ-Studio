@@ -52,6 +52,18 @@ describe('elicitation', () => {
     });
   });
 
+  it('carries the task id and leaves url questions alone', () => {
+    const asked = parseElicitation({ ...result, taskId: 'task-1' })!;
+    expect(buildResponses(asked, {}, 'decline').taskId).toBe('task-1');
+    expect(
+      parseElicitation({
+        inputRequests: {
+          x: { method: 'elicitation/create', params: { mode: 'url', url: 'https://example.com' } },
+        },
+      }),
+    ).toBeNull();
+  });
+
   it('gives up on a request it cannot show', () => {
     expect(
       parseElicitation({ inputRequests: { x: { method: 'sampling/createMessage' } } }),

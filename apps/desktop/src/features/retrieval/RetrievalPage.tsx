@@ -33,7 +33,9 @@ import {
   MAX_RESULTS_LIMIT,
   QUERY_MAX_CHARS,
   RETRIEVAL_DATA_SOURCES,
+  orderHits,
   readRetrievalHits,
+  type HitOrder,
   retrievalHitTitle,
   requiredScopesForDataSource,
   retrievalDraftProblem,
@@ -256,6 +258,7 @@ function RetrievalHitCard({ hit, index }: { hit: RetrievalHitView; index: number
 }
 
 function RunResults({ run }: { run: RetrievalRun }) {
+  const [order, setOrder] = useState<HitOrder>('returned');
   const result = run.result;
   const reading = result ? readRetrievalHits(result.result) : null;
   const usage = reportedUsageFields(result?.result);
@@ -411,7 +414,22 @@ function RunResults({ run }: { run: RetrievalRun }) {
           {reading ? <UntrustedNotice content={reading.hits} /> : null}
           {reading ? <HitSummary hits={reading.hits} /> : null}
 
-          {reading?.hits.map((hit, index) => (
+          {reading && reading.hits.length > 1 ? (
+            <label className="field-help">
+              Order hits{' '}
+              <select
+                className="native-select native-select--compact"
+                value={order}
+                onChange={(event) => setOrder(event.target.value as HitOrder)}
+              >
+                <option value="returned">As returned</option>
+                <option value="score">Highest score first</option>
+                <option value="address">By address</option>
+              </select>
+            </label>
+          ) : null}
+
+          {orderHits(reading?.hits ?? [], order).map(({ hit, index }) => (
             <RetrievalHitCard key={`${hit.webUrl ?? 'hit'}-${index}`} hit={hit} index={index} />
           ))}
 
@@ -612,7 +630,9 @@ export function RetrievalPage() {
     queryString: '',
   }));
   const [mode, setMode] = useState<RunMode>('demo');
-  const [chosenProfileId, setChosenProfileId] = useState('');
+  const chosenProfileId = useAppStore((state) => state.settings.activeProfileId);
+  const updateSettings = useAppStore((state) => state.updateSettings);
+  const setChosenProfileId = (activeProfileId: string) => updateSettings({ activeProfileId });
   const [version, setVersion] = useState<GraphApiVersion>('v1.0');
   const [includeThumbnails, setIncludeThumbnails] = useState(false);
   const [compareEnabled, setCompareEnabled] = useState(false);

@@ -4,7 +4,7 @@ import { newId, redactValue } from '@workiq-studio/core';
 import { useAppStore } from '@/app/store';
 import { UntrustedNotice } from '@/components/UntrustedNotice';
 import { session } from '@/features/mcp/session-store';
-import { buildA2aCall, demoA2aEvents } from '@/lib/a2a';
+import { buildA2aCall, currentLocation, demoA2aEvents } from '@/lib/a2a';
 import { readAnswer, sourceOverlap, type SurfaceAnswer } from '@/lib/compare';
 import { invokeDemoTool } from '@/lib/demo';
 import { desktop, toApiError } from '@/lib/ipc';
@@ -86,7 +86,11 @@ export function ComparePage() {
     if (!workiq) throw new Error('Add a Work IQ profile with WorkIQAgent.Ask in Connections.');
     const auth = authFor(workiq);
     if (id === 'a2a') {
-      const call = buildA2aCall('1.0', 'send', { text: question, messageId: newId('msg') });
+      const call = buildA2aCall('1.0', 'send', {
+        text: question,
+        messageId: newId('msg'),
+        location: currentLocation(),
+      });
       return (
         await desktop.a2aSend(
           { url: 'https://workiq.svc.cloud.microsoft/a2a/', version: '1.0', ...call, auth },

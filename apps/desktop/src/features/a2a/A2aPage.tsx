@@ -6,10 +6,13 @@ import { SavedCalls } from '@/components/SavedCalls';
 import { JsonView } from '@/components/JsonView';
 import { UntrustedNotice } from '@/components/UntrustedNotice';
 import { AgentCardViewer } from '@/features/workiq/AgentCardViewer';
+import { A2aPrompt } from './A2aPrompt';
 import {
   buildA2aCall,
+  currentLocation,
   demoA2aEvents,
   isPaused,
+  isWorkIqUrl,
   readA2aEvent,
   type A2aAction,
   type A2aEvent,
@@ -48,6 +51,8 @@ export function A2aPage() {
   const live = mode === 'live';
   const last = [...entries].reverse().find((entry) => entry.state);
   const paused = version === '1.0' && last !== undefined && isPaused(last.state);
+  // Questions that need a structured answer. Plain text neither answers nor authorizes these.
+  const questions = paused ? (last.interactions ?? []).filter((item) => item.type !== 'text') : [];
 
   const add = (raw: unknown, started: number) => {
     const event = readA2aEvent(raw);
@@ -59,7 +64,7 @@ export function A2aPage() {
     ]);
   };
 
-  const run = async (action: A2aAction, reply = false) => {
+  const run = async (action: A2aAction, reply = false, data?: Record<string, unknown>) => {
     setProblem('');
     const sending = action === 'send' || action === 'stream';
     if (!reply && sending) {
@@ -70,12 +75,14 @@ export function A2aPage() {
       messageId: newId('msg'),
       ...(reply || !sending ? { taskId: task.current.taskId } : {}),
       ...(task.current.contextId ? { contextId: task.current.contextId } : {}),
+      ...(data ? { data } : {}),
+      ...(sending && isWorkIqUrl(url) ? { location: currentLocation() } : {}),
     });
     const started = nowMs();
     setBusy(true);
     try {
       if (!live) {
-        demoA2aEvents(text).forEach((event) => add(event, started));
+        demoA2aEvents(text, reply).forEach((event) => add(event, started));
       } else {
         const response = await desktop.a2aSend(
           { url, version, ...call, ...(profile ? { auth: authFor(profile) } : {}) },
@@ -215,7 +222,7 @@ export function A2aPage() {
           <Button disabled={busy || !live || !entries.length} onClick={() => void run('cancel')}>
             Cancel task
           </Button>
-          {paused ? (
+          {paused && questions.length === 0 ? (
             <Button disabled={busy || !text.trim()} onClick={() => void run('send', true)}>
               Reply to the paused task
             </Button>
@@ -224,6 +231,14 @@ export function A2aPage() {
             Clear
           </Button>
         </div>
+        {questions.map((asked, index) => (
+          <A2aPrompt
+            key={`${entries.length}-${index}`}
+            asked={asked}
+            busy={busy}
+            onAnswer={(data) => void run('send', true, data)}
+          />
+        ))}
         <SavedCalls
           surface="a2a"
           current={() => ({ url, version, text })}

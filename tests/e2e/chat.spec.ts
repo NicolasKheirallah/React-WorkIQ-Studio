@@ -151,7 +151,11 @@ test('Copilot Chat live path creates a conversation, gates on scopes and calls b
     const history: unknown[] = [];
     let turnCount = 0;
     const conversationId = 'live-chat-conv-1';
+    const callbacks: Array<(message: unknown) => void> = [];
     internals.__TAURI_INTERNALS__ = {
+      // What `Channel` needs to receive messages while a command is still running.
+      transformCallback: (callback: (message: unknown) => void) => callbacks.push(callback) - 1,
+      unregisterCallback: () => undefined,
       invoke: async (cmd: string, args: any) => {
         if (cmd === 'documents_list') return [];
         if (cmd === 'documents_quarantined') return 0;
@@ -217,6 +221,11 @@ test('Copilot Chat live path creates a conversation, gates on scopes and calls b
             messages: [...history],
           };
           if (cmd === 'copilot_chat_turn_stream') {
+            callbacks[args.onEvent.id]?.({
+              index: 0,
+              message: { ...conversation, messages: [{ text: 'Partly arrived' }] },
+            });
+            await new Promise((resolve) => setTimeout(resolve, 1500));
             return {
               snapshots: [{ ...conversation, messages: [] }, conversation],
               eventCount: 2,
@@ -262,6 +271,9 @@ test('Copilot Chat live path creates a conversation, gates on scopes and calls b
   await page.getByRole('checkbox', { name: 'Stream with chatOverStream (SSE snapshots)' }).check();
   await page.locator('#chat-message').fill('Live stream question');
   await page.getByRole('button', { name: 'Send message', exact: true }).click();
+  // Shown while the reply is still arriving, and gone once it is complete.
+  await expect(page.getByText('Partly arrived')).toBeVisible();
+  await expect(page.getByText('Partly arrived')).toHaveCount(0);
   await expect(page.locator('.chat-turn')).toHaveCount(2);
   await expect(page.locator('.chat-turn').nth(1)).toContainText(
     'Mock streamed response for turn 2',

@@ -230,16 +230,18 @@ push(
   'blocked',
   `${exists(bundleDir) ? 'A bundle directory exists, but no signing/notarization evidence is recorded.' : 'No release bundle directory exists.'} Run \`tauri build\` with certificate credentials and attach macOS notarization evidence before release.`,
 );
+const hasReleaseNotes =
+  distinct.length === 1 &&
+  new RegExp(`^## \\[${String(distinct[0]).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\]`, 'm').test(
+    readText('CHANGELOG.md') ?? '',
+  );
 push(
   'release.notes',
   'Release notes for this version',
-  distinct.length === 1 &&
-    new RegExp(`^## \\[${String(distinct[0]).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\]`, 'm').test(
-      readText('CHANGELOG.md') ?? '',
-    )
-    ? 'pass'
-    : 'blocked',
-  `CHANGELOG.md has no heading for ${distinct.length === 1 ? distinct[0] : 'the release version'}; promote a dated version section after review.`,
+  hasReleaseNotes ? 'pass' : 'blocked',
+  hasReleaseNotes
+    ? `CHANGELOG.md has a heading for ${distinct[0]}.`
+    : `CHANGELOG.md has no heading for ${distinct.length === 1 ? distinct[0] : 'the release version'}; promote a dated version section after review.`,
 );
 push(
   'platforms.verified',

@@ -174,7 +174,9 @@ export function CopilotChatPage() {
   const graphProfiles = profiles.filter(
     (profile) => isCompleteProfile(profile) && activeResource(profile.scopes) === 'graph',
   );
-  const [chosenProfileId, setChosenProfileId] = useState('');
+  const chosenProfileId = useAppStore((state) => state.settings.activeProfileId);
+  const updateSettings = useAppStore((state) => state.updateSettings);
+  const setChosenProfileId = (activeProfileId: string) => updateSettings({ activeProfileId });
   const selectedProfile =
     graphProfiles.find((profile) => profile.id === chosenProfileId) ??
     graphProfiles.find((profile) => chatApiReady(profile.scopes)) ??
@@ -193,6 +195,8 @@ export function CopilotChatPage() {
   const [conversation, setConversation] = useState<ChatConversation | null>(null);
   const [turns, setTurns] = useState<ChatTurnRecord[]>([]);
   const [running, setRunning] = useState(false);
+  // The newest text of a streamed reply, shown while it is still arriving.
+  const [arriving, setArriving] = useState('');
   const [error, setError] = useState<ChatErrorView | null>(null);
 
   const liveBlocker = (() => {
@@ -255,6 +259,14 @@ export function CopilotChatPage() {
     setTurns([]);
     setError(null);
   };
+
+  // The top bar can change the profile too, and a live conversation belongs to one profile. A
+  // change made during a request is applied once it has finished.
+  const [conversationProfileId, setConversationProfileId] = useState(selectedProfile?.id);
+  if (!running && selectedProfile?.id !== conversationProfileId) {
+    setConversationProfileId(selectedProfile?.id);
+    if (mode === 'live') resetConversationState();
+  }
 
   const startNewConversation = () => {
     if (running) return;
@@ -348,6 +360,7 @@ export function CopilotChatPage() {
     const started = nowMs();
     setRunning(true);
     setError(null);
+    setArriving('');
 
     try {
       if (mode === 'demo') {
@@ -477,7 +490,10 @@ export function CopilotChatPage() {
       const turnStarted = nowMs();
       try {
         if (stream) {
-          const streamed = await desktop.copilotChatTurnStream(request);
+          const streamed = await desktop.copilotChatTurnStream(request, (snapshot) => {
+            const text = latestChatSnapshot([snapshot])?.messages.at(-1)?.text;
+            if (text) setArriving(text);
+          });
           const nextConversation = latestChatSnapshot(streamed.snapshots);
           if (!nextConversation) {
             recordTrace({
@@ -1001,8 +1017,8 @@ export function CopilotChatPage() {
                   disabled={running}
                 />
                 <span className="field-help">
-                  The desktop backend reads the full SSE response before returning conversation
-                  snapshots. Studio does not render token deltas or incremental timings.
+                  The reply is shown as conversation snapshots arrive. These are not token deltas,
+                  and Studio does not measure incremental timings.
                 </span>
               </div>
 
@@ -1021,6 +1037,11 @@ export function CopilotChatPage() {
                     : 'One explicit request. Every create/turn records a sanitized chat trace and no automatic retry is made.'}
                 </span>
               </div>
+              {running && arriving ? (
+                <p className="compare-answer__text" aria-live="polite">
+                  {arriving}
+                </p>
+              ) : null}
               {draftProblem && draft.message.length > 0 ? (
                 <p className="chat-validation-hint">{draftProblem}</p>
               ) : null}

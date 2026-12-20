@@ -172,7 +172,9 @@ export function WorkIqRestPage() {
   const workIqProfiles = profiles.filter(
     (profile) => isCompleteProfile(profile) && activeResource(profile.scopes) === 'workiq',
   );
-  const [chosenProfileId, setChosenProfileId] = useState('');
+  const chosenProfileId = useAppStore((state) => state.settings.activeProfileId);
+  const updateSettings = useAppStore((state) => state.updateSettings);
+  const setChosenProfileId = (activeProfileId: string) => updateSettings({ activeProfileId });
   const selectedProfile =
     workIqProfiles.find((profile) => profile.id === chosenProfileId) ??
     workIqProfiles.find((profile) => profileCapabilities(profile.scopes).workIqAsk) ??
@@ -259,6 +261,14 @@ export function WorkIqRestPage() {
     setTurns([]);
     setError(null);
   };
+
+  // The top bar can change the profile too, and a live conversation belongs to one profile. A
+  // change made during a request is applied once it has finished.
+  const [conversationProfileId, setConversationProfileId] = useState(selectedProfile?.id);
+  if (!running && selectedProfile?.id !== conversationProfileId) {
+    setConversationProfileId(selectedProfile?.id);
+    if (mode === 'live') resetConversationState();
+  }
 
   const startNewConversation = () => {
     if (running) return;

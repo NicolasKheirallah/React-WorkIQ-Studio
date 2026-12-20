@@ -194,6 +194,7 @@ small {
  */
 
 .form-field > .fui-Input,
+.form-field > .fui-Textarea,
 .retrieval-field > .fui-Input,
 .argument-form .fui-Input,
 .request-body .fui-Input {

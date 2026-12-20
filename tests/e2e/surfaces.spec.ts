@@ -36,6 +36,27 @@ test('a2a streams a synthetic task to completion', async ({ page }) => {
   await expectNoAxeViolations(page, 'A2A Playground');
 });
 
+test('a2a pauses are answered with buttons and fields, not plain text', async ({ page }) => {
+  await page.goto('/#/a2a');
+  const message = page.getByRole('textbox', { name: 'Message to the agent' });
+  await message.fill('TRIGGER_CONFIRM');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByText('Send this email?', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reply to the paused task' })).toHaveCount(0);
+  await expectNoAxeViolations(page, 'A2A confirmation');
+  await page.getByRole('button', { name: 'Allow' }).click();
+  await expect(page.locator('.a2a-timeline')).toContainText('completed');
+
+  await message.fill('TRIGGER_INPUT');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await expect(page.getByText('Fill in "name".')).toBeVisible();
+  await page.getByRole('textbox', { name: 'name (required)' }).fill('Ada');
+  await expectNoAxeViolations(page, 'A2A input request');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await expect(page.getByRole('button', { name: 'Send answer' })).toHaveCount(0);
+});
+
 test('one question is put to several surfaces', async ({ page }) => {
   await page.goto('/#/compare');
   await page.getByRole('textbox', { name: 'Question' }).fill('What changed?');
@@ -141,3 +162,40 @@ for (const route of ['mcp', 'graph', 'a2a', 'compare', 'traces', 'settings', 'pe
     expect(small).toEqual([]);
   });
 }
+
+test('the top bar profile is the one live pages use', async ({ page }) => {
+  await page.addInitScript(() => {
+    const profile = (id: string, name: string) => ({
+      id,
+      name,
+      clientId: '11111111-1111-1111-1111-111111111111',
+      tenant: 'contoso.onmicrosoft.com',
+      scopes: ['User.Read'],
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+    if (!localStorage.getItem('workiq-studio.app.v1')) {
+      localStorage.setItem(
+        'workiq-studio.app.v1',
+        JSON.stringify({
+          version: 1,
+          state: { profiles: [profile('p1', 'First'), profile('p2', 'Second')], settings: {} },
+        }),
+      );
+    }
+  });
+  await page.goto('/#/permissions');
+  const switcher = page.getByRole('combobox', { name: 'Profile for live pages' });
+  await switcher.selectOption('p2');
+  await expect(page.locator('#access-profile')).toHaveValue('p2');
+  await page.locator('#access-profile').selectOption('p1');
+  await expect(switcher).toHaveValue('p1');
+});
+
+test('the playground timeline ignores calls made on other screens', async ({ page }) => {
+  await page.goto('/#/graph');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /HTTP 200/ })).toBeVisible();
+  await page.getByRole('link', { name: 'MCP Playground', exact: true }).click();
+  await expect(page.getByText('Run a tool to record the first client-observed')).toBeVisible();
+});

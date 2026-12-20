@@ -118,7 +118,9 @@ function EvaluationCard({
 export function AccessInspectorPage() {
   const profiles = useAppStore((state) => state.profiles);
   const addToast = useAppStore((state) => state.addToast);
-  const [chosenProfileId, setChosenProfileId] = useState('');
+  const chosenProfileId = useAppStore((state) => state.settings.activeProfileId);
+  const updateSettings = useAppStore((state) => state.updateSettings);
+  const setChosenProfileId = (activeProfileId: string) => updateSettings({ activeProfileId });
   const [errorText, setErrorText] = useState('');
 
   const selected =

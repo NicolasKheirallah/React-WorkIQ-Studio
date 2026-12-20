@@ -28,11 +28,68 @@ export function contentText(result: unknown): string {
     .join('\n');
 }
 
-/** Work IQ retrieve tool (public preview) puts authoritative results in application/vnd.ms-workiq.retrieval. */
-export function extractRetrievalResults(result: unknown): RetrievalResultView[] | null {
+const retrievalPayload = (result: unknown): Record<string, unknown> | null => {
   if (!isRecord(result) || !isRecord(result.structuredContent)) return null;
   const payload = result.structuredContent['application/vnd.ms-workiq.retrieval'];
-  if (!isRecord(payload) || !Array.isArray(payload.results)) return null;
+  return isRecord(payload) ? payload : null;
+};
+
+/** `resourceMetadata` holds one object per kind of source, such as `document` or `email`. */
+function metadataTitle(metadata: unknown): string | undefined {
+  if (!isRecord(metadata)) return undefined;
+  return firstString(
+    ...Object.values(metadata)
+      .filter(isRecord)
+      .flatMap((facet) => [facet.title, facet.subject, facet.name]),
+  );
+}
+
+/** The last part of the address, such as a file name. Ids and bare hosts are no use as titles. */
+function urlTitle(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  try {
+    const last = decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop() ?? '');
+    return /[a-z]{2}/i.test(last) && !/\.aspx$/i.test(last) ? last : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Why a retrieval did not finish, from the payload itself: the service can report this without
+ * setting `isError`. Null when it completed.
+ */
+export function retrievalProblem(result: unknown): { failed: boolean; message: string } | null {
+  const payload = retrievalPayload(result);
+  if (!payload) return null;
+  const reason = firstString(payload.stoppedReason);
+  const error = isRecord(payload.error) ? payload.error.message : payload.error;
+  const code = firstString(
+    payload.errorCode,
+    isRecord(payload.error) ? payload.error.code : undefined,
+  );
+  const failed = reason === 'error' || (isRecord(result) && result.isError === true);
+  if (!failed && reason !== 'cancelled') return null;
+  const recovery = firstString(payload.recoveryAction);
+  const wait = payload.retryAfterSeconds;
+  return {
+    failed,
+    message: [
+      failed ? 'Retrieval failed.' : 'Retrieval was cancelled, so results may be incomplete.',
+      firstString(error),
+      code ? `Code: ${code}.` : undefined,
+      recovery ? `Suggested action: ${recovery}.` : undefined,
+      typeof wait === 'number' ? `Retry after ${wait} s.` : undefined,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  };
+}
+
+/** Work IQ retrieve tool (public preview) puts authoritative results in application/vnd.ms-workiq.retrieval. */
+export function extractRetrievalResults(result: unknown): RetrievalResultView[] | null {
+  const payload = retrievalPayload(result);
+  if (!payload || !Array.isArray(payload.results)) return null;
   return payload.results.filter(isRecord).map((raw, index) => {
     const metadata: Record<string, unknown> = {};
     if (isRecord(raw.metadata)) Object.assign(metadata, raw.metadata);
@@ -51,11 +108,10 @@ export function extractRetrievalResults(result: unknown): RetrievalResultView[] 
       raw.sourceUrl,
       isRecord(raw.source) ? raw.source.url : undefined,
     );
-    const title = firstString(
-      raw.title,
-      raw.name,
-      isRecord(raw.source) ? raw.source.title : undefined,
-    );
+    const title =
+      firstString(raw.title, raw.name, isRecord(raw.source) ? raw.source.title : undefined) ??
+      metadataTitle(raw.resourceMetadata) ??
+      urlTitle(url);
     const markdown =
       typeof raw.markdown === 'string'
         ? raw.markdown
@@ -104,11 +160,16 @@ export function extractAskAnswer(result: unknown): AskAnswerView | null {
 }
 
 export function toolResultIsError(result: unknown): boolean {
-  return isRecord(result) && result.isError === true;
+  return (isRecord(result) && result.isError === true) || retrievalProblem(result)?.failed === true;
 }
 
 export function toolResultSummary(result: unknown, limit = 240): string {
-  const text = contentText(result).replace(/\s+/g, ' ').trim();
+  const problem = retrievalProblem(result);
+  // The server may explain itself in the content blocks as well, so keep both.
+  const text = [problem?.failed ? problem.message : '', contentText(result)]
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (text) return text.length > limit ? `${text.slice(0, limit)}…` : text;
   if (isRecord(result) && result.structuredContent !== undefined) {
     try {

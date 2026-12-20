@@ -298,6 +298,8 @@
 }
 
 .topbar__route {
+  flex: none;
+  max-width: 100%;
   overflow: hidden;
   color: var(--text);
   font-size: 13px;
@@ -1112,14 +1114,26 @@
   min-height: 30px;
 }
 
+.topbar__profile {
+  max-width: 180px;
+  min-height: 28px;
+}
+
+/* These give way before the page name does. */
 .surface-status {
-  flex: none;
+  min-width: 0;
+  overflow: hidden;
   color: var(--muted);
   font-size: 11px;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 @media (max-width: 1100px) {
+  .topbar__profile {
+    max-width: 110px;
+  }
+
   .surface-status {
     display: none;
   }

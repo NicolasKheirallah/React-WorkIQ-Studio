@@ -246,8 +246,12 @@ async fn copilot_chat_turn(
 async fn copilot_chat_turn_stream(
     state: State<'_, AppState>,
     request: CopilotChatTurnRequest,
+    on_event: tauri::ipc::Channel<serde_json::Value>,
 ) -> Result<CopilotChatStreamResult, ApiError> {
-    run_chat_turn_stream(request, &state.auth).await
+    run_chat_turn_stream(request, &state.auth, &|snapshot| {
+        let _ = on_event.send(snapshot.clone());
+    })
+    .await
 }
 
 /// Work IQ REST chat (production `/rest` or opt-in `/rest/beta`). Uses only the fixed Work IQ

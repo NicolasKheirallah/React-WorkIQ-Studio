@@ -78,6 +78,8 @@ export interface McpCallToolRequest {
 export interface McpResume {
   inputResponses: Record<string, unknown>;
   requestState?: unknown;
+  /** Set when the question came from a task, so the answers update it. */
+  taskId?: string;
 }
 
 export interface McpReadRequest {

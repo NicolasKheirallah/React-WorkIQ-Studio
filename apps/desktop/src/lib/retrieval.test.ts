@@ -6,6 +6,7 @@ import {
   MAX_FILTER_CHARS,
   MAX_METADATA_FIELDS,
   parseList,
+  orderHits,
   readRetrievalHits,
   requiredScopesForDataSource,
   retrievalDraftProblem,
@@ -260,5 +261,20 @@ describe('defensive retrieval response parsing', () => {
         .result,
     );
     expect(oneDrive.hits).toHaveLength(2);
+  });
+});
+
+describe('orderHits', () => {
+  const hit = (webUrl: string, score?: number) => ({
+    webUrl,
+    resourceMetadata: {},
+    extracts: [{ text: 'x', ...(score === undefined ? {} : { relevanceScore: score }) }],
+  });
+  const hits = [hit('https://b', 0.2), hit('https://c'), hit('https://a', 0.9)];
+
+  it('keeps the returned position while reordering', () => {
+    expect(orderHits(hits, 'returned').map((row) => row.index)).toEqual([0, 1, 2]);
+    expect(orderHits(hits, 'score').map((row) => row.index)).toEqual([2, 0, 1]);
+    expect(orderHits(hits, 'address').map((row) => row.index)).toEqual([2, 0, 1]);
   });
 });

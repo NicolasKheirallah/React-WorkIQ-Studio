@@ -35,12 +35,15 @@ export function ServerDialog({
   open,
   onOpenChange,
   sessionId,
+  modern,
   tools,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Null for the synthetic demo. */
   sessionId: string | null;
+  /** Protocol 2026-07-28, where tasks have different methods. */
+  modern: boolean;
   tools: CatalogTool[];
 }) {
   useDialogFocusReturn(open);
@@ -197,8 +200,9 @@ export function ServerDialog({
             {view === 'tasks' ? (
               <>
                 <p className="field-help">
-                  Some servers answer a call with a task to check later. Task support has not been
-                  verified against a real server.
+                  Some servers answer a call with a task. Studio follows it for up to five minutes;
+                  after that, check it here. Task support has not been verified against a real
+                  server.
                 </p>
                 <div className="env-row">
                   <Input
@@ -212,14 +216,25 @@ export function ServerDialog({
                   >
                     Check task
                   </Button>
-                  <Button
-                    disabled={!values.taskId}
-                    onClick={() =>
-                      void show('Task result', 'tasks/result', { taskId: values.taskId })
-                    }
-                  >
-                    Get result
-                  </Button>
+                  {modern ? (
+                    <Button
+                      disabled={!values.taskId}
+                      onClick={() =>
+                        void show('Task cancellation', 'tasks/cancel', { taskId: values.taskId })
+                      }
+                    >
+                      Cancel task
+                    </Button>
+                  ) : (
+                    <Button
+                      disabled={!values.taskId}
+                      onClick={() =>
+                        void show('Task result', 'tasks/result', { taskId: values.taskId })
+                      }
+                    >
+                      Get result
+                    </Button>
+                  )}
                 </div>
               </>
             ) : null}

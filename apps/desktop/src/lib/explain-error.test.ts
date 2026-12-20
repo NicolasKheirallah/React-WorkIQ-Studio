@@ -10,10 +10,10 @@ describe('explainError', () => {
     expect(found!.fix).toContain('http://localhost');
   });
 
-  it('explains a licence refusal without claiming which licence is needed', () => {
+  it('explains how Work IQ is billed when a licence is refused', () => {
     const [found] = explainError('403 Forbidden: User does not have valid license');
     expect(found!.code).toBe('licence');
-    expect(found!.fix).toContain('conflict');
+    expect(found!.fix).toContain('spending policy');
   });
 
   it('lists each code once and returns nothing for unknown text', () => {

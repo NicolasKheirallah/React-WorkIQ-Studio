@@ -9,12 +9,25 @@ export interface SurfaceAnswer {
 
 const MAX_TEXT = 4000;
 
+function parseObject(value: string): object | null {
+  if (!value.trimStart().startsWith('{')) return null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export function readAnswer(raw: unknown): SurfaceAnswer {
   const texts: string[] = [];
   const walk = (value: unknown, key: string, depth: number) => {
     if (depth > 12) return;
     if (typeof value === 'string') {
-      if (/^(text|response|answer|content)$/i.test(key)) texts.push(value);
+      // MCP tools often put a JSON document in a text block; read the answer inside it.
+      const nested = parseObject(value);
+      if (nested) walk(nested, '', depth + 1);
+      else if (/^(text|response|answer|content|markdown)$/i.test(key) && value) texts.push(value);
     } else if (value && typeof value === 'object') {
       for (const [name, child] of Object.entries(value)) walk(child, name, depth + 1);
     }

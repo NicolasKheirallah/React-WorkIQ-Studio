@@ -3,12 +3,13 @@
 //! This client is deliberately narrow: fixed Graph beta endpoints, a validated turn body,
 //! a Graph-resource token that covers all seven documented delegated permissions, bounded
 //! responses and no automatic retries. It is NOT Work IQ REST chat and NOT the Work IQ MCP
-//! `ask` tool. The SSE endpoint is read to completion and its conversation snapshots are
+//! `ask` tool. Snapshots from the SSE endpoint are passed on as they arrive and all of them are
 //! returned as data; this module does not claim a token-delta protocol.
 
 use crate::auth::{AuthRequest, AuthService};
 use crate::error::ApiError;
 use crate::graph::{bounded_bytes, header_text};
+use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::collections::HashSet;
@@ -265,6 +266,7 @@ pub async fn run_chat_turn(
 pub async fn run_chat_turn_stream(
     request: CopilotChatTurnRequest,
     auth_service: &AuthService,
+    on_snapshot: &(dyn Fn(&Value) + Send + Sync),
 ) -> Result<CopilotChatStreamResult, ApiError> {
     let body = build_chat_turn_body(&request)?;
     let endpoint = chat_endpoint(&request.conversation_id, true)?;
@@ -272,7 +274,7 @@ pub async fn run_chat_turn_stream(
         .access_token_requiring_all(&request.auth, &required_scopes())
         .await?;
     let client = build_chat_client()?;
-    auth_service.record(&request.auth.profile_id, send_chat_stream(&client, &endpoint, &token, &body).await)
+    auth_service.record(&request.auth.profile_id, send_chat_stream(&client, &endpoint, &token, &body, on_snapshot).await)
 }
 
 fn chat_network_error(error: reqwest::Error) -> ApiError {
@@ -462,11 +464,38 @@ pub fn parse_chat_sse(body: &str) -> Result<Vec<Value>, ApiError> {
     Ok(snapshots)
 }
 
+/// Reads an SSE body up to `limit`, handing each complete snapshot to `on_snapshot` on the way.
+/// The caller still parses and checks the whole body.
+pub(crate) async fn read_snapshot_stream(
+    response: reqwest::Response,
+    limit: usize,
+    too_large: ApiError,
+    network_error: fn(reqwest::Error) -> ApiError,
+    on_snapshot: &(dyn Fn(&Value) + Send + Sync),
+) -> Result<Vec<u8>, ApiError> {
+    let mut stream = response.bytes_stream();
+    let mut bytes = Vec::new();
+    let mut pending = String::new();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.map_err(network_error)?;
+        if bytes.len() + chunk.len() > limit {
+            return Err(too_large);
+        }
+        bytes.extend_from_slice(&chunk);
+        pending.push_str(&String::from_utf8_lossy(&chunk));
+        for snapshot in crate::a2a::drain_events(&mut pending) {
+            on_snapshot(&snapshot);
+        }
+    }
+    Ok(bytes)
+}
+
 async fn send_chat_stream(
     client: &reqwest::Client,
     endpoint: &str,
     access_token: &str,
     body: &Value,
+    on_snapshot: &(dyn Fn(&Value) + Send + Sync),
 ) -> Result<CopilotChatStreamResult, ApiError> {
     let started = Instant::now();
     let response = client
@@ -516,11 +545,15 @@ async fn send_chat_stream(
         )
         .details(json!({ "status": status, "requestId": request_id })));
     }
-    let bytes = bounded_bytes(
+    let bytes = read_snapshot_stream(
         response,
         MAX_RESPONSE_BYTES,
-        "graph_response_too_large",
-        "The Copilot Chat API stream exceeded the 16 MB client safety limit.",
+        ApiError::new(
+            "graph_response_too_large",
+            "The Copilot Chat API stream exceeded the 16 MB client safety limit.",
+        ),
+        chat_network_error,
+        on_snapshot,
     )
     .await?;
     let text = String::from_utf8(bytes).map_err(|_| {
@@ -874,7 +907,7 @@ mod tests {
             stream_body,
         )
         .await;
-        let result = send_chat_stream(&client, &endpoint, "synthetic-bearer-token", &body)
+        let result = send_chat_stream(&client, &endpoint, "synthetic-bearer-token", &body, &|_| ())
             .await
             .expect("mock Chat API stream should succeed");
         assert_eq!(result.status, 200);

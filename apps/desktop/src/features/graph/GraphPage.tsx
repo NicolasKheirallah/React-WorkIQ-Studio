@@ -26,7 +26,9 @@ export function GraphPage() {
   const profiles = useAppStore((state) => state.profiles);
   const usable = profilesFor(profiles, 'graph');
   const [mode, setMode] = useState<'demo' | 'live'>('demo');
-  const [profileId, setProfileId] = useState('');
+  const profileId = useAppStore((state) => state.settings.activeProfileId);
+  const updateSettings = useAppStore((state) => state.updateSettings);
+  const setProfileId = (activeProfileId: string) => updateSettings({ activeProfileId });
   const [method, setMethod] = useState('GET');
   const [url, setUrl] = useState('/v1.0/me');
   const [body, setBody] = useState('');

@@ -242,6 +242,25 @@ function readThumbnails(rawThumbnails: unknown): {
   return { thumbnails, warnings };
 }
 
+export type HitOrder = 'returned' | 'score' | 'address';
+
+/** The hits in display order, each with the position it was returned at. */
+export function orderHits(
+  hits: readonly RetrievalHitView[],
+  order: HitOrder,
+): { hit: RetrievalHitView; index: number }[] {
+  const rows = hits.map((hit, index) => ({ hit, index }));
+  // A hit without any score sorts after every scored one.
+  const best = (hit: RetrievalHitView) =>
+    Math.max(-1, ...hit.extracts.map((extract) => extract.relevanceScore ?? -1));
+  if (order === 'score') rows.sort((a, b) => best(b.hit) - best(a.hit) || a.index - b.index);
+  if (order === 'address')
+    rows.sort(
+      (a, b) => (a.hit.webUrl ?? '').localeCompare(b.hit.webUrl ?? '') || a.index - b.index,
+    );
+  return rows;
+}
+
 /**
  * Defensive view over the Graph JSON. `retrievalHits` is the documented array, but
  * sensitivityLabel is a JSON object and relevanceScore can be omitted. Unknown fields

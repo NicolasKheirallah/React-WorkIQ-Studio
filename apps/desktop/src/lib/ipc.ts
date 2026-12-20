@@ -134,8 +134,14 @@ export const desktop = {
     call<CopilotChatResult>('copilot_chat_create', { request }),
   copilotChatTurn: (request: CopilotChatTurnRequest) =>
     call<CopilotChatResult>('copilot_chat_turn', { request }),
-  copilotChatTurnStream: (request: CopilotChatTurnRequest) =>
-    call<CopilotChatStreamResult>('copilot_chat_turn_stream', { request }),
+  copilotChatTurnStream: (
+    request: CopilotChatTurnRequest,
+    onSnapshot: (snapshot: unknown) => void = () => undefined,
+  ) => {
+    const channel = new Channel<unknown>();
+    channel.onmessage = onSnapshot;
+    return call<CopilotChatStreamResult>('copilot_chat_turn_stream', { request, onEvent: channel });
+  },
   workiqRestCreate: (request: WorkIqRestCreateRequest) =>
     call<WorkIqRestResult>('workiq_rest_create', { request }),
   workiqRestTurn: (request: WorkIqRestTurnRequest) =>

@@ -1120,6 +1120,11 @@
   min-width: 240px;
 }
 
+/* The hint spacing would push a labelled control below the buttons beside it. */
+.env-row .field-help {
+  margin: 0;
+}
+
 .env-problem {
   margin: 0;
   color: var(--danger);

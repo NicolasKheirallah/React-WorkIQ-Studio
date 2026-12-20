@@ -42,6 +42,9 @@ test('Work IQ Explorer gates ask, continues a conversation, saves history and de
   await expect(page.locator('.workiq-conversation-meta')).toContainText('demo-conversation-');
   await expect(page.locator('.workiq-conversation-meta')).toContainText('1 turn');
   await expect(page.locator('.workiq-history__list')).toContainText('1 turn');
+  // The closing approval dialog keeps the page hidden from assistive technology for a moment.
+  await expect(page.locator('.approval-surface')).toHaveCount(0);
+  await expect(page.locator('#root')).not.toHaveAttribute('aria-hidden', 'true');
   await expectNoAxeViolations(page, 'Work IQ Explorer after an ask');
 
   const followUp = 'What are the open launch dependencies?';

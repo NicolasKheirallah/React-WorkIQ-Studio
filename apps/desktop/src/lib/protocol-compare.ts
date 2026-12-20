@@ -116,7 +116,7 @@ export const PROTOCOL_ENTRIES: ProtocolEntry[] = [
     response:
       'copilotConversation JSON. Messages carry response text; structured attributions and sensitivity labels appear when the service returns them. chatOverStream sends SSE data payloads carrying updated conversation snapshots.',
     stream:
-      'chatOverStream uses text/event-stream. Snapshots are read to completion; they are not documented token deltas. Studio does not paint incrementally.',
+      'chatOverStream uses text/event-stream. They are not documented token deltas. Studio shows the newest snapshot while the reply arrives.',
     state:
       'Server conversation id from the create response; Studio resets locally and does not save conversations. No documented conversation list/delete.',
     limits:

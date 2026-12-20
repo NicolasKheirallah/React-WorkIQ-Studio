@@ -5,7 +5,6 @@
 //! Work IQ REST needs the delegated `WorkIQAgent.Ask` scope; responses are text-only and SSE
 //! messages are conversation snapshots, not token deltas.
 
-use futures_util::StreamExt;
 use crate::auth::{AuthRequest, AuthService};
 use crate::chat::{build_chat_turn_body, parse_chat_sse, CopilotChatTurnRequest};
 use crate::error::ApiError;
@@ -437,24 +436,17 @@ async fn send_rest_stream(
         )
         .details(json!({ "status": status, "requestId": request_id })));
     }
-    // Snapshots are passed on as they arrive; the whole body is still parsed and checked below.
-    let mut stream = response.bytes_stream();
-    let mut bytes = Vec::new();
-    let mut pending = String::new();
-    while let Some(chunk) = stream.next().await {
-        let chunk = chunk.map_err(rest_network_error)?;
-        if bytes.len() + chunk.len() > MAX_RESPONSE_BYTES {
-            return Err(ApiError::new(
-                "workiq_rest_response_too_large",
-                "The Work IQ REST stream exceeded the 16 MB client safety limit.",
-            ));
-        }
-        bytes.extend_from_slice(&chunk);
-        pending.push_str(&String::from_utf8_lossy(&chunk));
-        for snapshot in crate::a2a::drain_events(&mut pending) {
-            on_snapshot(&snapshot);
-        }
-    }
+    let bytes = crate::chat::read_snapshot_stream(
+        response,
+        MAX_RESPONSE_BYTES,
+        ApiError::new(
+            "workiq_rest_response_too_large",
+            "The Work IQ REST stream exceeded the 16 MB client safety limit.",
+        ),
+        rest_network_error,
+        on_snapshot,
+    )
+    .await?;
     let text = String::from_utf8(bytes).map_err(|_| {
         ApiError::new(
             "workiq_rest_response_invalid",

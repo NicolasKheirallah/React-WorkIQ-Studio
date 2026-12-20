@@ -47,6 +47,8 @@ export interface AppSettings {
   environments: Environment[];
   activeEnvironmentId: string | null;
   checklistDismissed: boolean;
+  /** Profile the live pages start from, chosen in the top bar or on a page; empty picks one. */
+  activeProfileId: string;
   /** Which optional fields the trace list shows. */
   traceColumns: TraceColumn[];
   shortcuts: Shortcuts;
@@ -79,6 +81,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   environments: [],
   activeEnvironmentId: null,
   checklistDismissed: false,
+  activeProfileId: '',
   traceColumns: [...TRACE_COLUMNS],
   shortcuts: DEFAULT_SHORTCUTS,
 };

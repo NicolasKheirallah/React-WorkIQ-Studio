@@ -688,7 +688,8 @@ export function McpPlayground() {
     }
   };
 
-  const latestTrace = outcome?.trace ?? traces[0] ?? null;
+  // Only MCP calls belong here; other screens record their traces in the same list.
+  const latestTrace = outcome?.trace ?? traces.find((entry) => entry.protocol === 'mcp') ?? null;
   const layoutGroups = settings.layouts;
   const layoutEpoch = settings.layoutEpoch;
   const layoutFor = (id: string): Record<string, number> | undefined => layoutGroups[id];
@@ -1016,6 +1017,7 @@ export function McpPlayground() {
         open={serverOpen}
         onOpenChange={setServerOpen}
         sessionId={connection && connection.kind !== 'demo' ? (connection.sessionId ?? null) : null}
+        modern={connection?.era === 'modern'}
         tools={tools}
       />
       {asked ? (

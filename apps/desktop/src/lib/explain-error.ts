@@ -75,11 +75,15 @@ export function explainError(text: string): Explanation[] {
       found.push({ code: `AADSTS${code}`, cause: rule[0], fix: rule[1] });
     }
   }
-  if (/valid licen[sc]e|not licensed|licen[sc]e (is )?required/i.test(text)) {
+  if (
+    /valid licen[sc]e|not licensed|licen[sc]e (is )?required|spending policy|copilot credits/i.test(
+      text,
+    )
+  ) {
     found.push({
       code: 'licence',
       cause: 'The service refused the call for licensing or billing.',
-      fix: 'Ask an administrator which Copilot licence or pay-as-you-go setup applies. Microsoft’s pages conflict on what Work IQ requires, and pay-as-you-go retrieval may not cover OneDrive.',
+      fix: 'For Work IQ, ask an administrator to turn on Copilot Credits billing and add you to a spending policy that includes the Work IQ API. The Copilot APIs on Microsoft Graph (Chat, Search, Retrieval) need a Microsoft 365 Copilot licence; Retrieval also has a pay-as-you-go preview that does not cover OneDrive.',
     });
   }
   return found;

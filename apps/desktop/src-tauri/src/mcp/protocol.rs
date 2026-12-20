@@ -58,6 +58,9 @@ pub struct Resume {
     pub input_responses: Value,
     #[serde(default)]
     pub request_state: Option<Value>,
+    /// Set when the question came from a task: the answers go to `tasks/update` instead.
+    #[serde(default)]
+    pub task_id: Option<String>,
 }
 
 pub fn call_params(name: &str, arguments: &Value, resume: Option<&Resume>) -> Value {
@@ -94,7 +97,11 @@ pub fn modern_meta() -> Value {
     json!({
         "io.modelcontextprotocol/protocolVersion": MODERN_VERSION,
         "io.modelcontextprotocol/clientInfo": client_info(),
-        "io.modelcontextprotocol/clientCapabilities": {},
+        // Only what Studio can answer. A server must not ask for anything left out here.
+        "io.modelcontextprotocol/clientCapabilities": {
+            "elicitation": { "form": {} },
+            "extensions": { "io.modelcontextprotocol/tasks": {} },
+        },
     })
 }
 
@@ -259,7 +266,10 @@ mod tests {
         );
         assert_eq!(
             request["params"]["_meta"]["io.modelcontextprotocol/clientCapabilities"],
-            json!({})
+            json!({
+                "elicitation": { "form": {} },
+                "extensions": { "io.modelcontextprotocol/tasks": {} },
+            })
         );
     }
 

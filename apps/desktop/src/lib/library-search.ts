@@ -1,4 +1,5 @@
 /** Search over what is stored locally, for the command palette. */
+import { formatDateTime } from './format';
 
 export interface LibraryHit {
   id: string;
@@ -51,7 +52,7 @@ export function searchLibrary(
         id: `past-${trace.id}`,
         group: 'Past calls' as const,
         label: trace.toolName!,
-        hint: `${trace.timestamp.slice(0, 16).replace('T', ' ')} · ${trace.response.ok ? 'succeeded' : 'failed'}`,
+        hint: `${formatDateTime(trace.timestamp)} · ${trace.response.ok ? 'succeeded' : 'failed'}`,
         focus: `trace:${trace.id}`,
       })),
     ...tools

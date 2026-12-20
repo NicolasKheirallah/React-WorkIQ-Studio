@@ -20,6 +20,9 @@ import { classifyTool, evaluateInvocation, newId } from '@workiq-studio/core';
 import { useAppStore } from '@/app/store';
 import { useLibraryStore } from '@/app/library-store';
 import { ApprovalDialog } from '@/features/mcp/ApprovalDialog';
+import { ElicitationDialog } from '@/features/mcp/ElicitationDialog';
+import { parseElicitation, type Elicitation } from '@/lib/mcp-server';
+import type { McpResume } from '@/lib/ipc-types';
 import { ConnectionDialog } from '@/features/mcp/ConnectionDialog';
 import type { ActiveConnection } from '@/features/mcp/mcp-types';
 import { SafeMarkdown } from '@/features/mcp/SafeMarkdown';
@@ -34,6 +37,7 @@ import type { McpTool, ToolWithPolicy } from '@/lib/ipc-types';
 import {
   contentText,
   extractRetrievalResults,
+  retrievalProblem,
   toolResultIsError,
   toolResultSummary,
   type RetrievalResultView,
@@ -173,6 +177,10 @@ export function WorkIQExplorer() {
 
   const [connection, setConnection] = useState<ActiveConnection>(WORKIQ_DEMO_CONNECTION);
   const [connectionOpen, setConnectionOpen] = useState(false);
+  const [asked, setAsked] = useState<{
+    questions: Elicitation;
+    resolve: (resume: McpResume | null) => void;
+  } | null>(null);
   const [workflow, setWorkflow] = useState<Workflow>('ask');
 
   const [askDraft, setAskDraft] = useState<AskDraft>(DEFAULT_ASK_DRAFT);
@@ -274,6 +282,8 @@ export function WorkIQExplorer() {
     let raw: Record<string, unknown> | undefined;
     let error: string | undefined;
     let responseStatus: ToolCallResult['responseStatus'] = 'success';
+    // Time spent reading a question is not time the call took.
+    let waitingMs = 0;
     try {
       if (activeConnection.kind === 'demo') {
         raw = (await invokeDemoTool(tool.name, args)) as unknown as Record<string, unknown>;
@@ -284,21 +294,44 @@ export function WorkIQExplorer() {
             message: 'This MCP connection has no active session. Reconnect first.',
           };
         }
-        const response = await desktop.mcpCallTool({
-          sessionId: activeConnection.sessionId,
-          requestId: newId('call'),
-          name: tool.name,
-          arguments: args,
-          timeoutMs: 60_000,
-        });
-        raw = response.result;
+        let resume: McpResume | undefined;
+        // Bounded, so a server that keeps asking cannot hold the call open forever.
+        for (let round = 0; ; round += 1) {
+          try {
+            const response = await desktop.mcpCallTool({
+              sessionId: activeConnection.sessionId,
+              requestId: newId('call'),
+              name: tool.name,
+              arguments: args,
+              timeoutMs: 60_000,
+              ...(resume ? { resume } : {}),
+            });
+            raw = response.result;
+            break;
+          } catch (caught) {
+            const apiError = toApiError(caught);
+            const questions =
+              apiError.code === 'mcp_input_required' && round < 5
+                ? parseElicitation((apiError.details as { result?: unknown } | undefined)?.result)
+                : null;
+            if (!questions) throw caught;
+            const since = nowMs();
+            const answer = await new Promise<McpResume | null>((resolve) =>
+              setAsked({ questions, resolve }),
+            );
+            setAsked(null);
+            waitingMs += nowMs() - since;
+            if (!answer) throw caught;
+            resume = answer;
+          }
+        }
       }
     } catch (caught) {
       const apiError = toApiError(caught);
       responseStatus = apiError.code === 'cancelled' ? 'cancelled' : 'error';
       error = apiError.message;
     }
-    const durationMs = roundMs(nowMs() - started);
+    const durationMs = roundMs(nowMs() - started - waitingMs);
     if (raw !== undefined) {
       if (toolResultIsError(raw)) {
         responseStatus = 'tool_error';
@@ -538,12 +571,15 @@ export function WorkIQExplorer() {
         });
         return;
       }
+      // A cancelled retrieval is not a failure, but its sources may be incomplete.
+      const stopped = retrievalProblem(call.raw);
       setRetrieveOutcome({
         sources,
         query: typeof args.query === 'string' ? args.query : retrieveDraft.query,
         synthetic: connection.synthetic,
         durationMs: call.durationMs,
         raw: call.raw ?? {},
+        ...(stopped ? { warning: stopped.message } : {}),
       });
     } finally {
       setRetrieveRunning(false);
@@ -1624,6 +1660,13 @@ export function WorkIQExplorer() {
           void performAsk(true, args ?? undefined);
         }}
       />
+      {asked ? (
+        <ElicitationDialog
+          asked={asked.questions}
+          onAnswer={asked.resolve}
+          onClose={() => asked.resolve(null)}
+        />
+      ) : null}
       <AgentCardViewer />
       <ConfirmDialog
         open={deleteTarget !== null}

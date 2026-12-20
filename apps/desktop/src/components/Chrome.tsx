@@ -347,6 +347,30 @@ function themeIcon(theme: ThemePreference): ReactElement {
   return <Desktop20Regular />;
 }
 
+/** Shown once there is a choice to make; each page still shows the profile it will use. */
+function ProfileSwitcher() {
+  const profiles = useAppStore((state) => state.profiles);
+  const activeProfileId = useAppStore((state) => state.settings.activeProfileId);
+  const updateSettings = useAppStore((state) => state.updateSettings);
+  if (profiles.length < 2) return null;
+  return (
+    <select
+      className="native-select native-select--compact topbar__profile"
+      aria-label="Profile for live pages"
+      title="Live pages start from this profile where it can be used."
+      value={profiles.some((profile) => profile.id === activeProfileId) ? activeProfileId : ''}
+      onChange={(event) => updateSettings({ activeProfileId: event.target.value })}
+    >
+      <option value="">Profile: automatic</option>
+      {profiles.map((profile) => (
+        <option key={profile.id} value={profile.id}>
+          {profile.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
   const shortcuts = useAppStore((state) => state.settings.shortcuts);
   const location = useRoute();
@@ -376,7 +400,11 @@ export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
           </span>
         ) : null}
         {connected ? (
-          <a className="surface-status" href={routeHref('mcp')}>
+          <a
+            className="surface-status"
+            href={routeHref('mcp')}
+            title={connected.synthetic ? 'Demo connection' : `Connected: ${connected.label}`}
+          >
             {connected.synthetic ? 'Demo connection' : `Connected: ${connected.label}`}
           </a>
         ) : null}
@@ -392,6 +420,7 @@ export function Topbar({ onOpenCommand }: { onOpenCommand: () => void }) {
         <kbd>{shortcutLabel(shortcuts.palette)}</kbd>
       </button>
       <div className="topbar__actions">
+        <ProfileSwitcher />
         <div className="readonly-control">
           <Switch
             checked={readOnlyMode}

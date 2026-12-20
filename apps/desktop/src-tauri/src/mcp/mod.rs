@@ -12,11 +12,11 @@ use crate::mcp::http::HttpTransport;
 use crate::mcp::policy::{classify_tool, ToolAccess};
 use crate::mcp::protocol::Resume;
 use crate::mcp::wire::Frame;
-use crate::mcp::protocol::{McpServerInfo, McpTool};
+use crate::mcp::protocol::{Era, McpServerInfo, McpTool};
 use chrono::{SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
-use std::collections::HashMap;
+use serde_json::{json, Value};
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -26,6 +26,10 @@ use tokio_util::sync::CancellationToken;
 const DEFAULT_TIMEOUT_MS: u64 = 60_000;
 const MIN_TIMEOUT_MS: u64 = 1_000;
 const MAX_TIMEOUT_MS: u64 = 300_000;
+/// How long a call follows a server task before handing it back to the person.
+const TASK_WAIT: Duration = Duration::from_millis(MAX_TIMEOUT_MS);
+const MIN_POLL_MS: u64 = 200;
+const MAX_POLL_MS: u64 = 10_000;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -60,6 +64,7 @@ pub struct McpCallToolRequest {
 }
 
 /// Methods the window may send besides `tools/call`. None of them changes anything.
+/// `tasks/cancel` is also accepted, but only for a task this connection started.
 pub const READ_METHODS: &[&str] = &[
     "ping",
     "tools/list",
@@ -131,8 +136,17 @@ enum Transport {
     Stdio(stdio::StdioTransport),
 }
 
+/// A task the server started for one of our calls.
+struct StartedTask {
+    tool: String,
+    /// Questions already answered, so a late status does not ask them again.
+    answered: HashSet<String>,
+}
+
 struct Session {
     transport: Transport,
+    modern: bool,
+    tasks: Mutex<HashMap<String, StartedTask>>,
     tools: HashMap<String, McpTool>,
     /// The endpoint or command line shown when a write call asks for confirmation.
     label: String,
@@ -193,6 +207,8 @@ impl McpManager {
             .collect();
         let session = Session {
             transport: Transport::Http(transport),
+            modern: connected.era == Era::Modern,
+            tasks: Mutex::new(HashMap::new()),
             tools,
             label: request.endpoint.clone(),
             call_gate: AsyncMutex::new(()),
@@ -229,6 +245,8 @@ impl McpManager {
             .collect();
         let session = Session {
             transport: Transport::Stdio(transport),
+            modern: connected.era == Era::Modern,
+            tasks: Mutex::new(HashMap::new()),
             tools,
             label: std::iter::once(&request.command)
                 .chain(&request.args)
@@ -311,6 +329,22 @@ impl McpManager {
             session: session.clone(),
         };
 
+        let answering = request
+            .resume
+            .as_ref()
+            .and_then(|resume| Some((resume.task_id.clone()?, resume.input_responses.clone())));
+        if let Some((task_id, _)) = &answering {
+            let started_here = lock_tasks(&session)?
+                .get(task_id)
+                .is_some_and(|task| task.tool == request.name);
+            if !started_here {
+                return Err(ApiError::new(
+                    "invalid_mcp_request",
+                    "That task was not started by this tool on this connection.",
+                ));
+            }
+        }
+
         if access.requires_approval() {
             tokio::select! {
                 _ = cancel.cancelled() => return Err(ApiError::new("cancelled", "The tool call was cancelled.")),
@@ -326,6 +360,16 @@ impl McpManager {
         let started = Instant::now();
 
         let call_future = async {
+            if let Some((task_id, responses)) = &answering {
+                let params = json!({ "taskId": task_id, "inputResponses": responses });
+                session_request(&session, "tasks/update", params).await?;
+                if let Some(task) = lock_tasks(&session)?.get_mut(task_id) {
+                    if let Some(keys) = responses.as_object() {
+                        task.answered.extend(keys.keys().cloned());
+                    }
+                }
+                return Ok(json!({ "resultType": "task", "taskId": task_id }));
+            }
             match &session.transport {
                 Transport::Http(transport) => {
                     transport
@@ -363,7 +407,32 @@ impl McpManager {
             }
         }
 
-        let result = outcome?;
+        let mut result = outcome?;
+        if session.modern && result.get("resultType").and_then(Value::as_str) == Some("task") {
+            let task_id = result
+                .get("taskId")
+                .and_then(Value::as_str)
+                .filter(|id| !id.is_empty() && id.len() <= 512)
+                .ok_or_else(|| ApiError::new("mcp_malformed_result", "The server returned a task without a task id."))?
+                .to_string();
+            lock_tasks(&session)?
+                .entry(task_id.clone())
+                .or_insert_with(|| StartedTask { tool: request.name.clone(), answered: HashSet::new() });
+            let ambiguous = access.requires_approval();
+            result = tokio::select! {
+                _ = cancel.cancelled() => {
+                    cancel_task(&session, &task_id).await;
+                    return Err(ApiError::new("cancelled", "The tool call was cancelled and the server was asked to cancel its task."));
+                }
+                waited = tokio::time::timeout(TASK_WAIT, await_task(&session, &task_id)) => {
+                    waited.unwrap_or_else(|_| Err(ApiError::new(
+                        "mcp_call_timeout",
+                        format!("Task `{task_id}` is still running. Check it under Server… → Tasks. Studio did not retry the call."),
+                    )
+                    .details(json!({ "ambiguous": ambiguous, "writeLike": ambiguous, "tool": request.name, "taskId": task_id }))))?
+                }
+            };
+        }
         let object = result.as_object().ok_or_else(|| {
             ApiError::new(
                 "mcp_malformed_result",
@@ -376,14 +445,7 @@ impl McpManager {
             "input_required" => {
                 return Err(ApiError::new(
                     "mcp_input_required",
-                    "The server requested additional input (MCP multi-round-trip requests). This alpha does not yet support interactive input continuation, and it did not retry the call.",
-                )
-                .details(serde_json::json!({ "resultType": result_type, "result": result })));
-            }
-            "task" => {
-                return Err(ApiError::new(
-                    "mcp_task_unsupported",
-                    "The server returned an MCP task result. Task polling is not implemented in this alpha; Work IQ Studio did not retry the call.",
+                    "The server asked for more input. Answer it from the MCP Playground or Work IQ Explorer. Studio did not retry the call.",
                 )
                 .details(serde_json::json!({ "resultType": result_type, "result": result })));
             }
@@ -406,7 +468,8 @@ impl McpManager {
     }
 
     pub async fn read(&self, request: McpReadRequest) -> Result<Value, ApiError> {
-        if !READ_METHODS.contains(&request.method.as_str()) {
+        let cancelling_task = request.method == "tasks/cancel";
+        if !cancelling_task && !READ_METHODS.contains(&request.method.as_str()) {
             return Err(ApiError::new(
                 "invalid_mcp_request",
                 format!("`{}` cannot be sent from here.", request.method),
@@ -416,15 +479,19 @@ impl McpManager {
             return Err(ApiError::new("invalid_mcp_request", "Parameters must be a small JSON object."));
         }
         let session = self.session(&request.session_id)?;
+        if cancelling_task {
+            let task_id = request.params.get("taskId").and_then(Value::as_str).unwrap_or_default();
+            if !lock_tasks(&session)?.contains_key(task_id) {
+                return Err(ApiError::new(
+                    "invalid_mcp_request",
+                    "Only a task started on this connection can be cancelled from here.",
+                ));
+            }
+        }
         let _gate = session.call_gate.try_lock().map_err(|_| {
             ApiError::new("mcp_busy", "A call is already running on this MCP connection.")
         })?;
-        let call = async {
-            match &session.transport {
-                Transport::Http(transport) => transport.request(&request.method, request.params).await,
-                Transport::Stdio(transport) => transport.request(&request.method, request.params).await,
-            }
-        };
+        let call = session_request(&session, &request.method, request.params);
         tokio::time::timeout(Duration::from_millis(DEFAULT_TIMEOUT_MS), call)
             .await
             .map_err(|_| ApiError::new("mcp_call_timeout", "The server did not answer in time."))?
@@ -532,6 +599,63 @@ fn access_label(access: ToolAccess) -> &'static str {
         ToolAccess::Read => "read",
         ToolAccess::Write => "write",
         ToolAccess::Unclassified => "unclassified (treated as write-like)",
+    }
+}
+
+async fn session_request(session: &Session, method: &str, params: Value) -> Result<Value, ApiError> {
+    match &session.transport {
+        Transport::Http(transport) => transport.request(method, params).await,
+        Transport::Stdio(transport) => transport.request(method, params).await,
+    }
+}
+
+fn lock_tasks(session: &Session) -> Result<std::sync::MutexGuard<'_, HashMap<String, StartedTask>>, ApiError> {
+    session
+        .tasks
+        .lock()
+        .map_err(|_| ApiError::new("internal_error", "The task table is unavailable."))
+}
+
+/// Best effort: cancellation is cooperative and the server may finish anyway.
+async fn cancel_task(session: &Session, task_id: &str) {
+    let request = session_request(session, "tasks/cancel", json!({ "taskId": task_id }));
+    let _ = tokio::time::timeout(Duration::from_secs(5), request).await;
+}
+
+/// Poll `tasks/get` until the task finishes or asks a question.
+async fn await_task(session: &Session, task_id: &str) -> Result<Value, ApiError> {
+    loop {
+        let task = session_request(session, "tasks/get", json!({ "taskId": task_id })).await?;
+        match task.get("status").and_then(Value::as_str) {
+            Some("completed") => {
+                return task.get("result").cloned().ok_or_else(|| {
+                    ApiError::new("mcp_malformed_result", "The completed task carried no result.")
+                });
+            }
+            Some("failed") => {
+                let message = task["error"]["message"].as_str().unwrap_or("The task failed.");
+                return Err(ApiError::new("mcp_task_failed", message.chars().take(2000).collect::<String>())
+                    .details(json!({ "taskId": task_id, "error": task["error"] })));
+            }
+            Some("cancelled") => {
+                return Err(ApiError::new("cancelled", "The server cancelled the task."));
+            }
+            Some("input_required") => {
+                let mut pending = task["inputRequests"].as_object().cloned().unwrap_or_default();
+                if let Some(started) = lock_tasks(session)?.get(task_id) {
+                    pending.retain(|key, _| !started.answered.contains(key));
+                }
+                if !pending.is_empty() {
+                    return Ok(json!({ "resultType": "input_required", "inputRequests": pending, "taskId": task_id }));
+                }
+            }
+            Some("working") => {}
+            _ => {
+                return Err(ApiError::new("mcp_malformed_result", "The server reported an unknown task status."));
+            }
+        }
+        let wait = task.get("pollIntervalMs").and_then(Value::as_u64).unwrap_or(2_000);
+        tokio::time::sleep(Duration::from_millis(wait.clamp(MIN_POLL_MS, MAX_POLL_MS))).await;
     }
 }
 
@@ -801,6 +925,58 @@ mod mock_server_tests {
                 let error = manager.call_tool(call(id, name), &authority).await.expect_err(name);
                 assert_eq!(error.code, code, "{name}");
             }
+        });
+    }
+
+    #[test]
+    fn tasks_are_followed_and_questions_are_answered() {
+        let mock = start(&[]);
+        runtime().block_on(async {
+            let manager = McpManager::new();
+            let authority = Authority::new(FakeConsent::default());
+            let session = connect(&manager, &mock).await.expect("connect");
+            let id = session.session_id.as_str();
+            let long = |name: &str| McpCallToolRequest { timeout_ms: Some(10_000), ..call(id, name) };
+            let answer = |name: &str, task_id: Option<&str>| {
+                let mut request = long(name);
+                request.resume = Some(Resume {
+                    input_responses: json!({ "q": { "action": "accept", "content": { "list": "b" } } }),
+                    request_state: None,
+                    task_id: task_id.map(str::to_string),
+                });
+                request
+            };
+
+            let done = manager.call_tool(long("get_task"), &authority).await.expect("task");
+            assert_eq!(done.result["content"][0]["text"], "task done");
+
+            // A direct question, answered by sending the call again.
+            let asked = manager.call_tool(long("get_question"), &authority).await.expect_err("asks");
+            assert_eq!(asked.code, "mcp_input_required");
+            let picked = manager.call_tool(answer("get_question", None), &authority).await.expect("answered");
+            assert_eq!(picked.result["content"][0]["text"], "picked b");
+
+            // A question from inside a task, answered with tasks/update.
+            let asked = manager.call_tool(long("get_task_question"), &authority).await.expect_err("asks");
+            assert_eq!(asked.code, "mcp_input_required");
+            let task_id = asked.details.as_ref().unwrap()["result"]["taskId"].as_str().unwrap().to_string();
+
+            let forged = manager.call_tool(answer("get_echo", Some(&task_id)), &authority).await.expect_err("other tool");
+            assert_eq!(forged.code, "invalid_mcp_request");
+
+            let picked = manager
+                .call_tool(answer("get_task_question", Some(&task_id)), &authority)
+                .await
+                .expect("updated");
+            assert_eq!(picked.result["content"][0]["text"], "picked b");
+
+            let cancel = |task_id: &str| McpReadRequest {
+                session_id: id.to_string(),
+                method: "tasks/cancel".into(),
+                params: json!({ "taskId": task_id }),
+            };
+            manager.read(cancel(&task_id)).await.expect("own task");
+            assert_eq!(manager.read(cancel("someone-else")).await.expect_err("foreign").code, "invalid_mcp_request");
         });
     }
 
