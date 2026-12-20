@@ -49,7 +49,7 @@ honest local coverage, with a named gap; `live-blocked` = needs a consenting ten
 | Signed, notarised cross-platform bundles and publication | planned | `docs/RELEASE.md` · `ROADMAP.md` |
 | Auto-update channel and update policy | planned | `ROADMAP.md` · `docs/RELEASE.md` |
 | Live Microsoft 365 tenant verification for auth, Work IQ, Copilot, Graph, REST and A2A | live-blocked | `docs/RELEASE.md` · `docs/research/TECHNICAL_FEASIBILITY.md` |
-| Keyboard and screen-reader audit: automated axe and 375 px overflow coverage only | partial | `tests/e2e/a11y.spec.ts` · `tests/e2e/design.spec.ts` |
+| Keyboard and screen-reader audit: automated axe and 375 px overflow coverage only | partial | `tests/e2e/accessibility-audit.spec.ts` · `tests/e2e/a11y.spec.ts` · `tests/e2e/design.spec.ts` · `docs/ACCESSIBILITY.md` |
 | Stress and large-payload behaviour | partial | `apps/desktop/src/lib/large-payload.test.ts` · `apps/desktop/src/lib/storage.test.ts` |
 | Threat model, security policy and licence review | partial | `docs/THREAT_MODEL.md` · `SECURITY.md` · `LICENSE` |
 

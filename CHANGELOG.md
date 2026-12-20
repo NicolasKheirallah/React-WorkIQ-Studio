@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Accessibility audit sweep — 2026-12-20
+- Added `tests/e2e/accessibility-audit.spec.ts`: imports authoritative `ROUTE_IDS`, scans all 16 routes with axe in dark and light schemes, asserts one level-1 heading and one `main#main-content` landmark per route, and verifies the skip link is the first Tab stop and Enter focuses the workspace.
+- Added [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), making the automated/remaining-manual split explicit. VoiceOver/NVDA/JAWS, full keyboard-only dialogs, zoom/forced-colors and announcement checks remain unverified; no WCAG conformance claim.
+- Added the document to the docs gate (34 required docs), updated UX_SPEC, FEATURES, ROADMAP and the claims ledger's accessibility evidence list.
+- Verification: the new two-test spec passed (21.3 s), including 32 axe route scans and the skip-link keyboard test.
+
 ### Docs-versus-actual claims gauntlet — 2026-12-20
 - Added [docs/CLAIMS.md](docs/CLAIMS.md): a 26-row claims ledger with status vocabulary (`local`, `partial`, `live-blocked`, `planned`), route and capability-id inventories, and existing file evidence for each claim.
 - Added `scripts/gate-claims.mjs` (`pnpm gate:claims`). It compares `ROUTE_IDS` with the UX_SPEC route list, sidebar routes and every `navigate`/`routeHref` target; parses capability-map ids/statuses and FEATURES counts; then requires each claim to have a known status and existing evidence paths.

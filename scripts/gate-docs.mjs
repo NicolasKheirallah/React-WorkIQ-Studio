@@ -27,6 +27,7 @@ const required = [
   'docs/UX_SPEC.md',
   'docs/RELEASE.md',
   'docs/CLAIMS.md',
+  'docs/ACCESSIBILITY.md',
   'docs/THREAT_MODEL.md',
   'docs/adr/README.md',
   'docs/adr/0001-tauri-react-rust.md',

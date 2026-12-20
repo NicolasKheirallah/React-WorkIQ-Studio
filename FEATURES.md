@@ -125,6 +125,14 @@ The Work IQ REST page at `#/workiq-rest` is for `workiq.svc.cloud.microsoft/rest
 | Confirmed local clear actions + axe | ✅ | Confirm dialog for traces, requests, conversations, crash reports, approval log, catalog snapshots and saved trace views. E2E clears saved views/crash reports, verifies storage null/empty and count updates; axe covers the page; new route is in the 375 px loop. |
 | Boundary | ⚠️ | Local convenience, not a formal privacy assessment or tenant audit. Clearing local data does not revoke Entra consent or delete server-side data. |
 
+## Accessibility audit (started 2026-12-20)
+
+| Feature | Status | Evidence / limits |
+|---|---|---|
+| Route-wide automated axe sweep | ✅ | `tests/e2e/accessibility-audit.spec.ts` imports `ROUTE_IDS`: all 16 routes scanned in dark and light system schemes; asserts exactly one level-1 heading and one `main#main-content` landmark per route. |
+| Keyboard skip link | ✅ | Same spec asserts the first Tab stop is `Skip to workspace`, Enter focuses `#main-content` (`tabindex="-1"`). |
+| Audit record | ◐ | `docs/ACCESSIBILITY.md` lists automated evidence and outstanding manual work: VoiceOver/NVDA/JAWS, zoom/forced-colors, full keyboard-only dialogs and screen-reader announcement checks are not done. Not a WCAG conformance claim. |
+
 ## Connection profiles, auth, CLI
 
 | Feature | Status | Evidence / limits |
