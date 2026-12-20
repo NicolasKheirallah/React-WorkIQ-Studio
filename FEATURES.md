@@ -26,7 +26,8 @@ Last verified: 2026-12-20. **Legend:** ✅ available in this working tree and co
 | Legacy MCP 2025-11-25 fallback (initialize, session id, notification, DELETE) | ◐ | Mock + Node stdio fixtures; no live Work IQ. |
 | Stdio MCP (direct spawn, no shell, stderr tail, pagination) | ◐ | Rust fixture tests; real UI launch requires desktop; trust checkbox. `workiq mcp` not launched live. |
 | x-mcp-header tool bindings validation | ◐ | Rust tests; live server untested. |
-| MCP resources/prompts/sampling/roots/elicitation/tasks/MCP Apps/Skills/Events | ○ | Explicitly not implemented; non-complete resultType rejected. |
+| MCP resources/prompts/tasks, elicitation, wire log, server metadata and read-only OAuth metadata discovery | ◐ | See the MCP fast-follows row below; mocked/demo coverage only, no list-changed subscription. Elicitation answers are untrusted server prompts. |
+| MCP sampling, roots, MCP Apps, Skills and Events | ○ | Explicitly not implemented; non-complete resultType is rejected. |
 | Generic remote OAuth discovery/DCR | ○ | Profiles-based Entra auth only. |
 | Tool list change notifications | ○ | Reconnect rediscovers; no subscription. |
 | Session auto-resume across routes/restarts | ○ | In-memory sessions; idle state asks to reconnect. |
@@ -204,7 +205,7 @@ The Inspector is a separate API surface from Work IQ MCP `retrieve`: Graph audie
 | Copy sanitized request / delete / clear / search | ✅ | Implemented; UI E2E covers load/export/save; copy not directly asserted. |
 | Export sanitized collection JSON (schemaVersion 1) | ✅ | E2E download parse/contents; no credentials. |
 | Import JSON with validation, size limit, new IDs, redaction | ✅ | Implemented; no dedicated E2E for import (manual code review only) — treat as lightly verified. |
-| Folders/tags/environments/favorites | ○ | Planned. |
+| Folders, tags, favorites, duplicate and HTTP code snippets | ◐ | Implemented in Collections (`SavedRequestTools.tsx`); folder names round-trip through Postman import (unit test); no dedicated E2E for editing, so treat as lightly verified. Environment variables are global Settings, not per-collection. |
 
 ## Settings, shell, accessibility, roadmap
 

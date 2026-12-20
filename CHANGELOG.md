@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Capability-map truth pass — 2026-12-20
+- Corrected stale capability dossiers after later work landed: MCP fast-follows (resources/prompts/tasks, protocol log, metadata, elicitation, read-only OAuth metadata discovery) are now in `shipped`/limits instead of "not implemented"; Trace Inspector lists saved views, comparison, OTLP export, health overview and regression report; Collections lists folders/tags/favorites/duplicate/code snippets; release pipeline lists preflight and manual-update policy. Phase 7 status is now "Hardening started" with partial tone.
+- Corrected contradictory FEATURES rows (old MCP resources "not implemented"; Collections "Folders/tags… planned").
+- `gate-claims` now blocks six known stale phrases from returning and the claims ledger includes the truth pass (29 claims).
+- Verification: docs gate, claims gate, fast gate and full Playwright/E2E gate.
+
 ### Trace health overview — 2026-12-20
 - Added a `Trace health overview` above the regression report on Trace Inspector. It aggregates the currently filtered traces into success count/rate, error count/rate, cancelled count, median and p95 latency.
 - Add two collapsible views: failure breakdown by layer (throttled, forbidden, sign-in, server error, network, protocol, blocked/not sent, tool error, other, cancelled) and latency/error by recorded surface (fallback protocol).

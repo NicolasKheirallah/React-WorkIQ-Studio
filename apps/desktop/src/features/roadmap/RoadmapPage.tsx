@@ -57,8 +57,8 @@ const CAPABILITIES: Capability[] = [
     summary:
       'Inspect dynamic MCP tools, edit arguments as a schema-aware form or raw JSON, run them with write approval, inspect results and cancellation.',
     shipped:
-      'Synthetic Work IQ-shaped demo catalog; dual-era Rust client for Streamable HTTP and stdio (MCP 2026-07-28 plus the initialize-based 2025 revisions); JSON Schema subset forms; bounded validation; read-only mode; per-call approval; cancellation; request timeouts; saved requests; client-observed timeline.',
-    gaps: 'No generic remote OAuth discovery/registration flow yet; no sampling, roots, elicitation or multi-round-trip continuation; no MCP tasks extension; generic remote servers need an existing Entra profile or no auth. Live Work IQ MCP has not been exercised from this environment.',
+      'Synthetic Work IQ-shaped demo catalog; dual-era Rust client for Streamable HTTP and stdio (MCP 2026-07-28 plus the initialize-based 2025 revisions); JSON Schema subset forms; bounded validation; read-only mode; per-call approval; cancellation; request timeouts; saved requests; client-observed timeline. MCP fast-follows: resources/prompts, tasks/get + tasks/result, redacted protocol log, server metadata, server input_required questions for answers before resuming (untrusted server prompts) and read-only OAuth metadata discovery.',
+    gaps: 'No generic remote OAuth discovery/DCR sign-in flow yet (metadata discovery is read-only); no sampling, roots, MCP Apps, Skills, Events or list-changed subscriptions; generic remote servers need an existing Entra profile or no auth. Live Work IQ MCP has not been exercised from this environment.',
   },
   {
     id: 'connections',
@@ -81,8 +81,8 @@ const CAPABILITIES: Capability[] = [
     summary:
       'Local, sanitized execution records with correlation IDs, measured client phases, search, filtering and JSON export.',
     shipped:
-      'Client-observed spans only (validation, policy, round trip); argument/result capture with credential redaction; opt-out response-body persistence; synthetic/real labels; search/status filters; copy, export, delete and clear; trace timeline in the playground.',
-    gaps: 'Trace comparison, advanced filtering and server-side/OpenTelemetry export are planned. Span timing is coarse: “MCP round trip” includes server processing and is not a Microsoft internal trace.',
+      'Client-observed spans only (validation, policy, round trip); argument/result capture with credential redaction; opt-out response-body persistence; synthetic/real labels; search/status/tenant filters and saved views; trace comparison; latency table and OpenTelemetry-timing export; trace health overview (success/error rate, p50/p95, failure layers, by-surface table); per-tool regression report (earlier/later halves, triage-only) with Markdown/JSON/HTML export; copy, export, delete and clear; timeline in the playground.',
+    gaps: 'Span timing is coarse: “MCP round trip” includes server processing and is not a Microsoft internal trace. No time-series charting, configurable baseline window, advanced filter builder beyond query/status/tenant, server-side trace ingestion or OTLP collector export. The regression report is a heuristic, not statistical proof, and mixed synthetic/live runs can skew it.',
   },
   {
     id: 'collections',
@@ -92,8 +92,8 @@ const CAPABILITIES: Capability[] = [
     icon: <Folder20Regular />,
     summary: 'Save, load, copy, search, export and import sanitized MCP requests.',
     shipped:
-      'Saves tool name, transport hint and redacted arguments; loads arguments into the playground (never auto-runs); sanitized collection export; validated JSON import; local delete/clear; credential redaction.',
-    gaps: 'Folders, tags, favorites, duplicate and environment variables are planned. Saved requests are not a secret store; do not place credentials in arguments.',
+      'Saves tool name, transport hint and redacted arguments; folders, tags, favorites and duplicate; loads arguments into the playground (never auto-runs); sanitized collection export, validated JSON import, Postman/.http interchange, HTTP code snippets (curl/.http/TypeScript/Python); local delete/clear; credential redaction.',
+    gaps: 'Saved requests are not a secret store; do not place credentials in arguments. Folder/tag/favorite editing has no dedicated E2E (manual code review only), and environment variables are global Settings rather than per-collection.',
   },
   {
     id: 'workiq-explorer',
@@ -223,8 +223,8 @@ const CAPABILITIES: Capability[] = [
     icon: <Info20Regular />,
     summary: 'Reproducible cross-platform packages, signing and notarization where applicable.',
     shipped:
-      'Tauri bundle configuration and generated application icons exist. CI and release automation are being added as the repository matures.',
-    gaps: 'No signed or notarized release artifacts exist. No release has been published. Cross-platform runtime verification is pending.',
+      'Tauri bundle configuration and generated application icons; release preflight checks manifest versions, licence metadata, lockfiles, bundle icons, required docs and CI gates; it reports missing signing/platform/tenant/release evidence as BLOCKED. Manual-only update policy and Settings disclosure exist.',
+    gaps: 'No signed or notarized release artifacts exist. No release has been published, no installers or update channel exist, and Windows/Linux runtime verification is pending.',
   },
 ];
 
@@ -273,7 +273,12 @@ const PHASES = [
     status: 'Evaluation panel, compare surfaces and protocol contracts added; live unverified',
     tone: 'partial',
   },
-  { id: '7', title: 'Phase 7 — Production hardening (1.0)', status: 'Planned', tone: 'planned' },
+  {
+    id: '7',
+    title: 'Phase 7 — Production hardening (1.0)',
+    status: 'Hardening started; no signed release or live verification',
+    tone: 'partial',
+  },
 ];
 
 function toneClass(tone: string): string {

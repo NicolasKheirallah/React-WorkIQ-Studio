@@ -135,6 +135,21 @@ for (const id of capabilityIds) {
   if (!claims.includes(`\`${id}\``)) fail(`capability ${id} is absent from docs/CLAIMS.md`);
 }
 
+// After later features landed, these capability-map/feature-table claims became false.
+// Keep them out so a stale "planned" sentence cannot silently return.
+const staleClaims = [
+  'Trace comparison, advanced filtering and server-side/OpenTelemetry export are planned',
+  'Folders, tags, favorites, duplicate and environment variables are planned',
+  'no MCP tasks extension',
+  'no sampling, roots, elicitation or multi-round-trip continuation',
+  'Explicitly not implemented; non-complete resultType rejected',
+  'CI and release automation are being added as the repository matures',
+];
+const claimSurface = `${roadmap}\n${features}\n${claims}`;
+for (const phrase of staleClaims) {
+  if (claimSurface.includes(phrase)) fail(`stale capability claim returned: “${phrase}”`);
+}
+
 if (failed) process.exit(1);
 
 const statusCounts = [...new Set(rows.map((row) => row.status))]
