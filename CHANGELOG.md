@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Stress smoke and empty-span timeline fix — 2026-12-20
+- Added `apps/desktop/src/lib/stress.test.ts`: 6,000-trace regression report (5 s guard; local run ~6 ms) and 3,000-record storage list/prune with sibling preserved (local run ~4 ms). Added `tests/e2e/stress.spec.ts`: seeds 900 traces, renders the 500-trace in-memory cap, opens the 250/250 report and runs axe.
+- Fixed a real accessibility bug found at the cap: a trace with zero spans had `.gantt[role=list]` with no list items (only hidden head/foot), triggering axe `aria-required-children`. The list role now wraps only span rows in `.gantt__list`; spacing is preserved by CSS and zero-span traces pass.
+- Added [docs/STRESS.md](docs/STRESS.md) with coverage, measured bounds, this finding and what remains: soak/memory profiles, exact 16 MB transport bounds, SQLite write stress and low-end hardware. Docs gate now requires 36 docs.
+- Verification: the new stress unit tests and UI stress E2E (with axe) pass; full gates re-run.
+
 ### Manual-only update policy — 2026-12-20
 - Added [docs/UPDATE_POLICY.md](docs/UPDATE_POLICY.md): there is no in-app updater, update channel, scheduled check or auto-update signing key; new builds are manual only. Lists the conditions required before any auto-updater (signed artifacts, pinned metadata key, rollback/consent, no telemetry, provenance and threat review).
 - Settings → About now actually says **Manual updates only**, states that there is no automatic update check, and points to the policy. E2E asserts the copy is present and no “check for updates” button exists.

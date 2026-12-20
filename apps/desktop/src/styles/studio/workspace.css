@@ -1524,6 +1524,12 @@
   gap: 2px;
 }
 
+.gantt__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .gantt__head,
 .gantt__row {
   display: grid;
@@ -1645,6 +1651,10 @@
 }
 
 .gantt--dense {
+  gap: 0;
+}
+
+.gantt--dense .gantt__list {
   gap: 0;
 }
 

@@ -190,7 +190,7 @@ The Inspector is a separate API surface from Work IQ MCP `retrieve`: Graph audie
 | Optional email-shaped text redaction | ✅ | Setting + core tests; off by default. |
 | Trace comparison, saved filter views, latency table, OpenTelemetry export | ✅ | `trace-tools.test.ts`, TraceInsights; E2E covers trace compare/replay/export. Saved views persist named query/status/tenant filters. |
 | Per-tool regression report | ✅ | Collapsible Trace Inspector report compares earlier/later halves of filtered traces (p50/p95, count, error rate, verdict); Markdown/JSON download with no arguments/response bodies. E2E seeds six traces, opens the report, downloads both formats; unit tests cover regression/error/improved/insufficient cases. Heuristic thresholds (p95 +25% & +50 ms; error rate +10pp) are triage, not statistical proof. |
-| Response body size stress performance | ○ | Caps exist; not benchmarked. |
+| Stress smoke (local limits) | ◐ | [docs/STRESS.md](docs/STRESS.md): 6,000-trace report unit smoke, 3,000-document list/prune, and UI at the 500-trace in-memory cap with axe; a zero-span timeline axe violation was fixed. All guards are generous. Still not covered: soak, heap profiles, exact 16 MB transport bounds, SQLite write stress, low-end hardware. |
 
 ## Collections
 

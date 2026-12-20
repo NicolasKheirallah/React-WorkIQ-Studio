@@ -87,6 +87,8 @@ Cross-platform release builds, signing/notarization, SBOM/dependency scanning, a
 
 **Started 2026-12-20 — manual-only update policy:** [docs/UPDATE_POLICY.md](docs/UPDATE_POLICY.md) records that there is no in-app updater, no update channel and no automatic/scheduled update check. Settings → About now shows “Manual updates only” and says new builds come only from a manually downloaded release with checksum/signature review. Enabling auto-update requires signed artifacts on every OS, authenticated metadata verified against a pinned key, monotonic/rollback rules, explicit consent, no default telemetry and threat-model review. No update is configured, shipped or verified; this is a policy, not an updater.
 
+**Started 2026-12-20 — stress smoke (not a soak test):** [docs/STRESS.md](docs/STRESS.md) records automated checks at local limits: 6,000-trace regression report, 3,000-record storage listing/pruning, and a 900-stored→500-in-memory-trace UI page with the report open and axe scanned. A real axe finding was fixed: a zero-span trace had `role=list` with no list items (only hidden head/foot); list semantics now wrap only span rows. These are generous 5 s smoke guards, not benchmarks. Sustained soak, memory/heap profiling, exact 16 MB transport bounds, Rust SQLite write stress and low-end hardware remain **not tested**; the item stays partial.
+
 ## Cross-phase definition of done
 
 A feature is "available" only when implementation exists, automated tests pass, limitations are documented, UI labels unverified/live status honestly and no secret or claim is fabricated. Tenant-dependent work additionally requires verified tenant evidence; if it cannot be obtained, the limitation stays explicit.
