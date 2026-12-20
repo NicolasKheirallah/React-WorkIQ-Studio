@@ -2,6 +2,8 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Button } from '@fluentui/react-components';
 import { ErrorCircle20Regular } from '@fluentui/react-icons';
 import { redactText } from '@workiq-studio/core';
+import { useAppStore } from '@/app/store';
+import { captureCrash } from '@/lib/crash-reports';
 
 interface Props {
   children: ReactNode;
@@ -27,6 +29,9 @@ export class ErrorBoundary extends Component<Props, State> {
     // The console stays local to the webview. The message is redacted so an error string that
     // happens to include a header value cannot leak into a console log.
     console.error('Work IQ Studio UI error:', redactText(error.message), info.componentStack);
+    if (useAppStore.getState().settings.localCrashReports) {
+      void captureCrash('render-error', error, info.componentStack ?? '').catch(() => undefined);
+    }
   }
 
   override render() {

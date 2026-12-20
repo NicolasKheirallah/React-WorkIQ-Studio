@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Opt-in local crash diagnostics — 2026-12-20
+- **Settings switch:** `Save local crash diagnostics (opt-in)` is off by default. When on, React render errors (ErrorBoundary), uncaught window errors and unhandled promise rejection events are saved to the local `crash_reports` collection; turning it off stops future capture without deleting reports.
+- **Privacy:** report message and stack are redacted (same core redactor) and length-capped (600/6,000 chars), newest 10 kept. Nothing is uploaded and the general diagnostics copy excludes these reports. Pattern-based redaction can miss secrets; the UI warns to read reports before sharing.
+- **Review:** Settings → Local data lists saved reports newest first with an expandable message/stack, kind, time, per-report Delete report and a confirmed Clear crash reports action. Empty and error states are explicit.
+- **Limits:** only webview-level errors are captured; native crash reporting, automatic upload, grouping and telemetry are not implemented.
+- **Verification:** new crash-report unit tests, a Playwright test covering off-state non-capture, opt-in capture, redaction, reload persistence, delete, clear and switch persistence, plus axe coverage. Typecheck and existing gates re-run.
+
 ### Release preflight — 2026-12-20
 - Added `pnpm release:preflight` (`scripts/release-preflight.mjs`) and [docs/RELEASE.md](docs/RELEASE.md). It checks four-manifest version alignment, Apache-2.0 metadata/LICENSE, lockfiles, Tauri bundle configuration and icon files, required governance documents, CI test/docs/supply-chain steps and a clean git tree.
 - `--local` limits the exit code to static local checks; `--json` emits the same checks and counts. The strict default intentionally stays non-zero until release evidence is resolved.

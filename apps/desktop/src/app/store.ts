@@ -34,6 +34,8 @@ export interface AppSettings {
   readOnlyMode: boolean;
   persistResponseBodies: boolean;
   redactEmails: boolean;
+  /** Opt-in: save redacted render/window error diagnostics locally. Never uploaded. */
+  localCrashReports: boolean;
   /** Newest traces to keep; 0 keeps everything. */
   traceRetention: number;
   layouts: Record<string, Record<string, number>>;
@@ -61,6 +63,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   readOnlyMode: true,
   persistResponseBodies: true,
   redactEmails: false,
+  localCrashReports: false,
   traceRetention: 0,
   layouts: {},
   layoutEpoch: 0,

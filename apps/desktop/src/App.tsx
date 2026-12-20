@@ -7,6 +7,7 @@ import { ROUTE_META, useRoute } from '@/app/routes';
 import { CommandPalette, Sidebar, ToastStack, Topbar } from '@/components/Chrome';
 import { useSidebar } from '@/components/useSidebar';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { useCrashCapture } from '@/components/useCrashCapture';
 import { McpPlayground } from '@/features/mcp/McpPlayground';
 import { darkTheme, lightTheme, resolveTheme } from '@/theme';
 import { OfflineNotice } from '@/components/OfflineNotice';
@@ -129,6 +130,7 @@ export default function App() {
   );
   const [commandOpen, setCommandOpen] = useState(false);
   const { collapsed, toggle } = useSidebar();
+  useCrashCapture();
 
   useEffect(() => {
     void useLibraryStore.getState().hydrate();

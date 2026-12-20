@@ -113,6 +113,7 @@ The Work IQ REST page at `#/workiq-rest` is for `workiq.svc.cloud.microsoft/rest
 |---|---|---|
 | Local release preflight | ◐ | `pnpm release:preflight` / `scripts/release-preflight.mjs`: checks version alignment, license metadata, lockfiles, bundle config/icons, required governance docs, CI test/docs/supply-chain steps and clean git tree. `--local` and `--json` modes. `docs/RELEASE.md` lists the manual checklist. |
 | Blocked release evidence | ⛔ | Preflight reports signed/notarized bundles, Windows/Linux runtime evidence, a `0.1.0` release-notes heading, live tenant verification and a published release as BLOCKED. No release tag, installer, signing or publishing pipeline exists. |
+| Opt-in local crash diagnostics | ✅ | Off-by-default Settings switch. When enabled, React render errors, uncaught window errors and unhandled promise rejections save a redacted, length-capped report to the local `crash_reports` collection (newest 10). Settings lists reports with message/stack details, per-report delete and confirmed clear; E2E exercises off-state non-capture, redaction, review, delete and clear. Nothing is uploaded. Native pre-webview crashes are not covered; redaction is pattern-based. |
 
 ## Connection profiles, auth, CLI
 

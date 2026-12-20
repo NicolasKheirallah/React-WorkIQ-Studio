@@ -139,6 +139,12 @@
 - **Error explainer:** a labelled Textarea (capped at 8,000 chars) for an error message or status. Local rules add AADSTS/licence hints and 401/403/scope-consent guidance; unknown text says no rule matched rather than inventing a diagnosis. Nothing is sent anywhere. "Protocol contracts" inline link goes to the contract guide.
 - **A11y:** standard labels, article `aria-labelledby` headings, role=status counts and a labelled result list; axe covers the permission-inspector state; `#/permissions` is in the 375 px narrow-width loop.
 
+## 3G. Settings: local crash diagnostics
+
+- In Settings → Local data, an off-by-default `Save local crash diagnostics (opt-in)` switch explains that when enabled React render errors and unhandled window errors save a redacted message and component stack on this computer. Nothing is uploaded. Turning it off stops future capture but leaves existing reports.
+- A `Local crash reports` block lists saved reports newest first (`N saved`), each a details row with localized time, kind label (Render error / Window error / Unhandled rejection), message preview, expandable message/stack and a `Delete report` button. There is a confirmed `Clear crash reports` action; zero reports shows `No local crash reports are stored.` No crash reports are included in the general diagnostics copy.
+- **A11y / limit:** switch has an aria-label, details/summary is keyboard operable, pre is focusable, delete controls are named, and an axe scan covers the report list. It catches webview-level errors only; native pre-webview crashes are not reported, and redaction is pattern-based.
+
 ## 4. Trace Inspector
 
 - Header, subtitle, "Clear all traces" button. Summary strip: stored count, errors+tool errors, synthetic count, note "Span names describe what Studio measured… not a Microsoft internal trace".

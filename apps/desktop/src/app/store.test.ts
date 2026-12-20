@@ -14,6 +14,7 @@ describe('settings saved before this version', () => {
       environments: [],
       activeEnvironmentId: null,
       checklistDismissed: false,
+      localCrashReports: false,
     });
   });
 });

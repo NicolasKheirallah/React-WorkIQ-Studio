@@ -1,0 +1,100 @@
+/* Local, opt-in crash diagnostics in the Settings data section. */
+
+.crash-reports {
+  margin: 14px 0 18px;
+  padding: 16px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.crash-reports__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 4px;
+}
+
+.crash-reports__head h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.crash-reports__head > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.crash-reports__empty {
+  margin: 10px 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.crash-reports__list {
+  display: grid;
+  gap: 7px;
+  margin: 10px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.crash-report {
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.crash-report summary {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.crash-report summary time {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.crash-report__preview {
+  min-width: 0;
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+
+.crash-report pre {
+  max-height: 240px;
+  margin: 10px 0;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-xs);
+  background: var(--code-bg);
+  color: var(--code-text);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.crash-report pre:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.crash-reports .callout {
+  margin-top: 12px;
+}

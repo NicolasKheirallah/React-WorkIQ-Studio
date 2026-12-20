@@ -23,6 +23,7 @@ import type { ThemePreference } from '@/theme';
 import { EnvironmentsSection } from './EnvironmentsSection';
 import { ApprovalLog } from './ApprovalLog';
 import { BackupControls } from './BackupControls';
+import { CrashReportsSection } from './CrashReportsSection';
 
 const THEMES: Array<{ id: ThemePreference; label: string; description: string }> = [
   {
@@ -406,6 +407,7 @@ export function SettingsPage() {
                   Clear saved requests
                 </Button>
               </div>
+              <CrashReportsSection />
               <div className="callout callout--info">
                 <Info20Regular aria-hidden="true" />
                 <span>
