@@ -52,7 +52,7 @@ honest local coverage, with a named gap; `live-blocked` = needs a consenting ten
 | Live Microsoft 365 tenant verification for auth, Work IQ, Copilot, Graph, REST and A2A | live-blocked | `docs/RELEASE.md` · `docs/research/TECHNICAL_FEASIBILITY.md` |
 | Keyboard and screen-reader audit: automated axe and 375 px overflow coverage only | partial | `tests/e2e/accessibility-audit.spec.ts` · `tests/e2e/a11y.spec.ts` · `tests/e2e/design.spec.ts` · `docs/ACCESSIBILITY.md` |
 | Stress smoke and large-payload behaviour (local limits; not a soak test) | partial | `apps/desktop/src/lib/stress.test.ts` · `tests/e2e/stress.spec.ts` · `apps/desktop/src/lib/large-payload.test.ts` · `docs/STRESS.md` |
-| Threat-model refresh (T1–T22, 2026-12-20), security policy and licence review; independent review not done | partial | `docs/THREAT_MODEL.md` · `SECURITY.md` · `LICENSE` |
+| Threat-model refresh (T1–T22, 2026-12-20), documentation/legal checklist and licence review; independent review not done | partial | `docs/THREAT_MODEL.md` · `docs/LEGAL_REVIEW.md` · `SECURITY.md` · `LICENSE` |
 
 ## Reading the limits
 

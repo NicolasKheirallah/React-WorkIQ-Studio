@@ -91,6 +91,8 @@ Cross-platform release builds, signing/notarization, SBOM/dependency scanning, a
 
 **Started 2026-12-20 — threat-model review refresh:** [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) was re-read against current code/tests after the privacy, crash-diagnostic, release, claims and accessibility work. The internal AI-assisted self-review added T17–T22 (crash diagnostics, privacy clear scope, docs/claims drift, update channel, release-preflight overclaim, accessibility regressions), corrected stale T5/T9/T14/T15/T16 wording, and records the review date and outstanding independent review/privacy-impact/live work. This is not an independent security review or certification.
 
+**Started 2026-12-20 — documentation/legal checklist:** [docs/LEGAL_REVIEW.md](docs/LEGAL_REVIEW.md) records the in-repo legal-review evidence (Apache-2.0 metadata, contribution terms, trademark disclaimer, third-party asset notes, no-hosted-service/privacy limits, dependency-licence inventory command) and six open questions for counsel: name use, quoted excerpts, notices for transitive dependencies, privacy notice/DPIA, export/accessibility obligations and Microsoft API terms. It is a maintainer AI-assisted checklist, **not attorney review or legal advice**; the legal-review item remains partial until a qualified reviewer records scope and date.
+
 ## Cross-phase definition of done
 
 A feature is "available" only when implementation exists, automated tests pass, limitations are documented, UI labels unverified/live status honestly and no secret or claim is fabricated. Tenant-dependent work additionally requires verified tenant evidence; if it cannot be obtained, the limitation stays explicit.

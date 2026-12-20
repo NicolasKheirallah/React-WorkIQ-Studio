@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Documentation and legal-review checklist — 2026-12-20
+- Added [docs/LEGAL_REVIEW.md](docs/LEGAL_REVIEW.md): checkable in-repo evidence (Apache-2.0 metadata, contribution terms, trademark disclaimer, third-party asset notes, privacy/telemetry limits, dependency licence inventory command) and six questions still requiring counsel: name/trademark use, quoted research excerpts, NOTICE obligations, privacy notice/DPIA, export/accessibility obligations and Microsoft API terms.
+- This is an AI-assisted maintainer checklist, not legal advice or attorney review; the ROADMAP/CLAIMS legal-review item remains partial.
+- Added the doc to the docs gate (37 required docs); linked it from CONTRIBUTING, README and the claims ledger.
+
 ### Threat-model review refresh — 2026-12-20
 - Re-read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) against current code/tests and added an internal AI-assisted review log (not independent assessment).
 - Added T17–T22: crash-diagnostics data, privacy-inventory/clear overclaim, docs-versus-actual drift, update-channel compromise, release-preflight overclaim, accessibility/claim regressions.

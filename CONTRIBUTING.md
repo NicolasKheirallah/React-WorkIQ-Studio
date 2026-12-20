@@ -40,6 +40,8 @@ Use the GitHub issue templates. A good bug report includes: version/commit, OS/r
 
 By contributing you agree that your contributions are licensed under the Apache License 2.0 (see [LICENSE](LICENSE)). No contributor license agreement is required at this alpha. Do not add code or assets with incompatible licenses or unclear provenance. Icons come from Fluent UI icons (MIT); fonts are system fonts; research quotations are brief and linked.
 
+License/attribution questions and the remaining legal-review checklist are recorded in [docs/LEGAL_REVIEW.md](docs/LEGAL_REVIEW.md); it is not legal advice.
+
 ## Triage and response expectations
 
 This is an alpha maintained on a best-effort basis; there is no response-time SLA. Maintainers may close proposals that depend on unreleased Microsoft APIs, require unavailable tenant access, or undermine security defaults. "Not verified" is a legitimate status; do not equate it with failure.
