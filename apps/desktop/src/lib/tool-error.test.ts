@@ -87,7 +87,9 @@ describe('classifyCallError', () => {
 
 describe('supportSummary', () => {
   it('lists facts for a support ticket and no server text', () => {
-    const failure = classifyToolError(textResult('HTTP 429 secret-looking words, request-id: r-12345678'));
+    const failure = classifyToolError(
+      textResult('HTTP 429 secret-looking words, request-id: r-12345678'),
+    );
     const summary = supportSummary(failure, {
       toolName: 'get_echo',
       timestamp: '2026-12-20T00:00:00.000Z',

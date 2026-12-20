@@ -141,10 +141,9 @@ function run(
 
 describe('retrieval report builders', () => {
   it('builds a sanitized JSON report with comparison and no invented cost', () => {
-    const report = buildRetrievalJsonReport(
-      [run('A', 'sharePoint'), run('B', 'externalItem')],
-      { generatedAt: '2026-12-20T00:00:00.000Z' },
-    );
+    const report = buildRetrievalJsonReport([run('A', 'sharePoint'), run('B', 'externalItem')], {
+      generatedAt: '2026-12-20T00:00:00.000Z',
+    });
     expect(report.kind).toBe('workiq-studio.retrieval-report');
     expect(report.schemaVersion).toBe(1);
     expect(report.generatedAt).toBe('2026-12-20T00:00:00.000Z');

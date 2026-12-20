@@ -15,7 +15,8 @@ const NAME = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/;
 const PLACEHOLDER = /\{\{\s*([A-Za-z][A-Za-z0-9_.-]{0,63})\s*\}\}/g;
 
 export function variableProblem(name: string, value: string): string | null {
-  if (!NAME.test(name)) return 'Start with a letter; then letters, digits, dot, dash or underscore.';
+  if (!NAME.test(name))
+    return 'Start with a letter; then letters, digits, dot, dash or underscore.';
   if (isSensitiveKey(name) || containsCredentialShape(value)) {
     return 'Variables are stored in plain text, so secrets are not accepted here.';
   }

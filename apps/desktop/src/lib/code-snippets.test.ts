@@ -29,6 +29,8 @@ describe('codeSnippet', () => {
   });
 
   it('has nothing to offer for a transport without an endpoint', () => {
-    expect(codeSnippet({ ...request, transportKind: 'stdio', endpoint: undefined }, 'curl')).toBeNull();
+    expect(
+      codeSnippet({ ...request, transportKind: 'stdio', endpoint: undefined }, 'curl'),
+    ).toBeNull();
   });
 });

@@ -56,7 +56,8 @@ export const ACCESS_RULES: AccessRule[] = [
   {
     id: 'workiq-mcp-write',
     name: 'Work IQ MCP write tools',
-    description: 'create_entity, update_entity, delete_entity, do_action and other mutation operations the server exposes.',
+    description:
+      'create_entity, update_entity, delete_entity, do_action and other mutation operations the server exposes.',
     resource: 'workiq',
     requirement: [['WorkIQ.Act']],
     note: 'The OAuth grant is not permission to execute. Read-only mode, the one-time approval and server-side policy still apply; a tenant may block mutations.',
@@ -66,7 +67,8 @@ export const ACCESS_RULES: AccessRule[] = [
   {
     id: 'workiq-rest-chat',
     name: 'Work IQ REST Chat',
-    description: 'Conversation create, /chat and /chatOverStream on the Work IQ REST production or beta route.',
+    description:
+      'Conversation create, /chat and /chatOverStream on the Work IQ REST production or beta route.',
     resource: 'workiq',
     requirement: [['WorkIQAgent.Ask']],
     note: 'WorkIQ.Read alone does not open REST chat. The REST endpoints also require a service licence and tenant enablement that scopes cannot prove.',
@@ -76,7 +78,8 @@ export const ACCESS_RULES: AccessRule[] = [
   {
     id: 'workiq-a2a',
     name: 'A2A Playground',
-    description: 'Work IQ A2A 1.0/0.3 JSON-RPC send, stream, get task, cancel task and paused-task replies.',
+    description:
+      'Work IQ A2A 1.0/0.3 JSON-RPC send, stream, get task, cancel task and paused-task replies.',
     resource: 'workiq',
     requirement: [['WorkIQAgent.Ask']],
     note: 'Sending is still an approval-gated action in Studio. A token does not remove the A2A task-state contract or server-side authorisation.',
@@ -96,12 +99,10 @@ export const ACCESS_RULES: AccessRule[] = [
   {
     id: 'copilot-retrieval',
     name: 'Copilot Retrieval API (Graph v1.0)',
-    description: 'Grounding hits from SharePoint/OneDrive or Copilot connector content through the Retrieval Inspector.',
+    description:
+      'Grounding hits from SharePoint/OneDrive or Copilot connector content through the Retrieval Inspector.',
     resource: 'graph',
-    requirement: [
-      ['Files.Read.All', 'Sites.Read.All'],
-      ['ExternalItem.Read.All'],
-    ],
+    requirement: [['Files.Read.All', 'Sites.Read.All'], ['ExternalItem.Read.All']],
     note: 'Use Files.Read.All + Sites.Read.All for SharePoint/OneDrive, or ExternalItem.Read.All for connector data. One source per request; licences, tenant enablement and the 200/hour limit are separate facts.',
     route: 'retrieval',
     routeLabel: 'Open Retrieval Inspector',
@@ -152,8 +153,9 @@ export function accessCounts(evaluations: readonly AccessEvaluation[]): {
   return {
     ready: evaluations.filter((entry) => entry.state === 'ready').length,
     missing: evaluations.filter((entry) => entry.state === 'missing').length,
-    other: evaluations.filter((entry) => entry.state === 'other-resource' || entry.state === 'no-resource')
-      .length,
+    other: evaluations.filter(
+      (entry) => entry.state === 'other-resource' || entry.state === 'no-resource',
+    ).length,
   };
 }
 
@@ -254,29 +256,30 @@ export function explainAccessMessage(text: string): AccessHint[] {
   const add = (hint: AccessHint) => {
     if (!hints.some((entry) => entry.code === hint.code)) hints.push(hint);
   };
-  if (/\b403\b|forbidden|authorization_requestdenied|insufficient privileges|access denied/i.test(value)) {
+  if (
+    /\b403\b|forbidden|authorization_requestdenied|insufficient privileges|access denied/i.test(
+      value,
+    )
+  ) {
     add({
       code: 'http-403',
       cause:
         'The resource refused the request. HTTP 403 can mean a missing or unconsented scope, no licence or billing plan, tenant enablement, or service-side policy — not only a missing permission.',
-      fix:
-        'Compare the required scope above with this profile, sign out/in after adding a scope, and ask an administrator about consent, licence, tenant enablement and policy. Do not retry in a loop.',
+      fix: 'Compare the required scope above with this profile, sign out/in after adding a scope, and ask an administrator about consent, licence, tenant enablement and policy. Do not retry in a loop.',
     });
   }
   if (/\b401\b|unauthenticated|invalid.*token|token.*expired/i.test(value)) {
     add({
       code: 'http-401',
       cause: 'The resource did not accept the access token (HTTP 401).',
-      fix:
-        'Sign in again with a profile for this resource. Check that the token audience matches (Work IQ api://workiq.svc.cloud.microsoft, Graph https://graph.microsoft.com) and that the scope was consented.',
+      fix: 'Sign in again with a profile for this resource. Check that the token audience matches (Work IQ api://workiq.svc.cloud.microsoft, Graph https://graph.microsoft.com) and that the scope was consented.',
     });
   }
   if (/scope|consent|permission|AADSTS65001|90094/i.test(value) && hints.length === 0) {
     add({
       code: 'scope-consent',
       cause: 'The message mentions permission, scope or consent.',
-      fix:
-        'Check the scope row for the surface you are using. Add missing scopes in Connections, sign in again, and send an administrator the admin-consent link if tenant-wide consent is required.',
+      fix: 'Check the scope row for the surface you are using. Add missing scopes in Connections, sign in again, and send an administrator the admin-consent link if tenant-wide consent is required.',
     });
   }
   return hints;

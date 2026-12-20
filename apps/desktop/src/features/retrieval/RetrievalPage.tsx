@@ -421,10 +421,10 @@ function RunResults({ run }: { run: RetrievalRun }) {
                 Citation fields are exactly what this API returns: <code>webUrl</code>, requested{' '}
                 <code>resourceMetadata</code>, <code>sensitivityLabel</code> and extract text. The
                 reviewed Retrieval schema has no <code>citations</code> or <code>attributions</code>{' '}
-                object, so this inspector does not invent one. Hits are unordered; scores are
-                cosine similarity (0–1), not a probability, and may be missing (especially for
-                connector extracts). {latencyLabel} latency is shown above; cost appears only when
-                the response reports usage.
+                object, so this inspector does not invent one. Hits are unordered; scores are cosine
+                similarity (0–1), not a probability, and may be missing (especially for connector
+                extracts). {latencyLabel} latency is shown above; cost appears only when the
+                response reports usage.
               </span>
             </p>
           ) : null}
@@ -482,7 +482,11 @@ function ComparisonPanel({ runs }: { runs: RetrievalRun[] }) {
               </div>
               <div>
                 <dt>Hits</dt>
-                <dd>{run.result ? (run.slot === 'A' ? aRead?.hits.length : bRead?.hits.length) ?? 0 : '—'}</dd>
+                <dd>
+                  {run.result
+                    ? ((run.slot === 'A' ? aRead?.hits.length : bRead?.hits.length) ?? 0)
+                    : '—'}
+                </dd>
               </div>
               <div>
                 <dt>Best score</dt>
@@ -576,10 +580,10 @@ function ComparisonPanel({ runs }: { runs: RetrievalRun[] }) {
           <p className="retrieval-citation-note">
             <Info20Regular aria-hidden="true" />
             <span>
-              Rows are matched by normalized <code>webUrl</code>; a missing URL falls back to
-              title and first-extract text. Rank movement compares each query&apos;s unsorted
-              result array order. A positive Δ means query B returned a higher cosine similarity.
-              Scores can be absent, and absent is not zero.
+              Rows are matched by normalized <code>webUrl</code>; a missing URL falls back to title
+              and first-extract text. Rank movement compares each query&apos;s unsorted result array
+              order. A positive Δ means query B returned a higher cosine similarity. Scores can be
+              absent, and absent is not zero.
             </span>
           </p>
         </>
@@ -653,13 +657,11 @@ export function RetrievalPage() {
   };
   const liveBlockerA = blockerForDraft(draft);
   const liveBlockerB = compareEnabled ? blockerForDraft(draftB) : null;
-  const liveBlocker =
-    liveBlockerA ?? (liveBlockerB ? `Query B: ${liveBlockerB}` : null);
+  const liveBlocker = liveBlockerA ?? (liveBlockerB ? `Query B: ${liveBlockerB}` : null);
   const canRun = !running && !problem && !liveBlocker;
   const evaluationBlocked = running || liveBlockerA !== null;
   const hasComparison = runs.length > 1;
-  const selectedRun =
-    runs.find((run) => run.slot === activeSlot) ?? runs[0] ?? null;
+  const selectedRun = runs.find((run) => run.slot === activeSlot) ?? runs[0] ?? null;
 
   const updateDraft = (patch: Partial<RetrievalDraft>) => {
     setDraft((current) => ({ ...current, ...patch }));
@@ -814,7 +816,8 @@ export function RetrievalPage() {
         });
         nextRuns = payloads.map((payload, index) => {
           const slot = slots[index]!;
-          const item = batch.responses.find((candidate) => candidate.id === String(index + 1)) ??
+          const item =
+            batch.responses.find((candidate) => candidate.id === String(index + 1)) ??
             batch.responses[index];
           if (!item) {
             return {
@@ -953,7 +956,7 @@ export function RetrievalPage() {
     const value =
       view === 'compare' && hasComparison
         ? buildRetrievalJsonReport(runs, { redactEmails })
-        : selectedRun?.result?.result ?? { error: selectedRun?.error };
+        : (selectedRun?.result?.result ?? { error: selectedRun?.error });
     const copied = await copyText(JSON.stringify(value, null, 2));
     addToast(
       copied
@@ -994,8 +997,8 @@ export function RetrievalPage() {
             <h1>Copilot Retrieval Inspector</h1>
             <p className="page-subtitle">
               Inspect the Microsoft Graph Copilot Retrieval API’s grounding hits, extract text,
-              similarity scores, returned metadata, latency and reported usage. Compare two
-              requests side by side or export a sanitized report. This is not the Work IQ MCP{' '}
+              similarity scores, returned metadata, latency and reported usage. Compare two requests
+              side by side or export a sanitized report. This is not the Work IQ MCP{' '}
               <code>retrieve</code> tool and does not use a Work IQ token.
             </p>
           </div>
@@ -1343,8 +1346,8 @@ export function RetrievalPage() {
                   </Button>
                 </div>
                 <p className="field-help">
-                  Request B shares maximum results, resource metadata and the Graph API version
-                  with request A. Its query, data source, filter and connector IDs are its own.
+                  Request B shares maximum results, resource metadata and the Graph API version with
+                  request A. Its query, data source, filter and connector IDs are its own.
                 </p>
 
                 <div className="form-field retrieval-field">
@@ -1390,10 +1393,7 @@ export function RetrievalPage() {
                     ))}
                   </select>
                   <p className="field-help">
-                    {
-                      RETRIEVAL_DATA_SOURCES.find((source) => source.id === draftB.dataSource)
-                        ?.hint
-                    }{' '}
+                    {RETRIEVAL_DATA_SOURCES.find((source) => source.id === draftB.dataSource)?.hint}{' '}
                     One source for request B; it does not have to match request A.{' '}
                     {requiredScopesB.map((scope) => (
                       <code key={scope}>{scope} </code>
@@ -1414,7 +1414,8 @@ export function RetrievalPage() {
                   />
                   <p className="field-help">
                     Invalid KQL may silently run without scoping. Request B has a separate filter;
-                    its length is validated locally against the same {MAX_FILTER_CHARS.toLocaleString()}
+                    its length is validated locally against the same{' '}
+                    {MAX_FILTER_CHARS.toLocaleString()}
                     -character safety limit.
                   </p>
                   {queryHints(draftB.queryString, draftB.filterExpression).map((hint) => (
@@ -1515,9 +1516,7 @@ export function RetrievalPage() {
               {runs.length > 0 && !running ? (
                 <span className="retrieval-last-run">
                   Last run:{' '}
-                  {selectedRun?.mode === 'demo'
-                    ? 'synthetic demo'
-                    : 'live path (unverified here)'}{' '}
+                  {selectedRun?.mode === 'demo' ? 'synthetic demo' : 'live path (unverified here)'}{' '}
                   · {selectedRun?.durationMs ?? 0} ms
                   {selectedRun?.latencyScope === 'batch' ? ' batch total' : ''}
                 </span>
@@ -1526,8 +1525,8 @@ export function RetrievalPage() {
             <p className="field-help">
               One explicit run per click; no automatic retries or background activity. Comparison
               sends two requests in one Graph <code>$batch</code> (the Rust client accepts up to
-              20). Every run records a sanitized trace in Trace Inspector. Results live in this
-              page for the session; exported reports are sanitized. Do not paste secrets or private
+              20). Every run records a sanitized trace in Trace Inspector. Results live in this page
+              for the session; exported reports are sanitized. Do not paste secrets or private
               tenant data into a shared export.
             </p>
           </section>
@@ -1628,11 +1627,7 @@ export function RetrievalPage() {
                 </p>
               </div>
             ) : view === 'raw' ? (
-              <div
-                className="retrieval-raw"
-                role="region"
-                aria-label="Raw retrieval response JSON"
-              >
+              <div className="retrieval-raw" role="region" aria-label="Raw retrieval response JSON">
                 {runs.map((run) => (
                   <section className="retrieval-raw__run" key={run.id}>
                     {runs.length > 1 ? <h3>Query {run.slot}</h3> : null}

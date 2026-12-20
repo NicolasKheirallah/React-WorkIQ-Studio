@@ -36,22 +36,26 @@ export const PROTOCOL_ENTRIES: ProtocolEntry[] = [
     family: 'Work IQ MCP',
     protocol: 'MCP tool call (`tools/call`) inside a session',
     coverage: 'partial',
-    coverageNote: 'Wired in the MCP Playground and Work IQ Explorer; synthetic and mocked live paths, unverified',
+    coverageNote:
+      'Wired in the MCP Playground and Work IQ Explorer; synthetic and mocked live paths, unverified',
     route: 'workiq',
     routeLabel: 'Open Work IQ Explorer',
     scopeResource: 'Work IQ resource · api://workiq.svc.cloud.microsoft',
     scopes: ['WorkIQAgent.Ask'],
-    authNote: 'The documented grant is broad: it includes read/write access available to agents. Treat ask as review-required.',
+    authNote:
+      'The documented grant is broad: it includes read/write access available to agents. Treat ask as review-required.',
     request:
       'MCP tools/call for `ask`: question plus optional time zone and a server-returned conversationId. The live tool inputSchema is authoritative.',
     response:
       'A JSON string in text content shaped { response, conversationId }. It is not a structured retrieval result or a REST conversation object.',
     stream: 'No streaming contract is documented for this tool. One MCP response per call.',
-    state: 'The server may return conversationId for follow-ups. Studio stores transcripts locally on a separate collection; it is not server-side history.',
+    state:
+      'The server may return conversationId for follow-ups. Studio stores transcripts locally on a separate collection; it is not server-side history.',
     limits:
       'Unclassified in Studio: read-only blocks it and a one-time approval is required. The documented scope includes write access. Tool availability and schema are tenant-dependent.',
     bestFor: 'Asking Copilot or a named Work IQ agent from inside an MCP session.',
-    notFor: 'A drop-in replacement for Work IQ REST Chat or the Graph Copilot Chat API. Its result is a text JSON payload, not a REST conversation resource.',
+    notFor:
+      'A drop-in replacement for Work IQ REST Chat or the Graph Copilot Chat API. Its result is a text JSON payload, not a REST conversation resource.',
     sources: [
       {
         label: 'Work IQ MCP tool reference',
@@ -65,22 +69,27 @@ export const PROTOCOL_ENTRIES: ProtocolEntry[] = [
     family: 'Work IQ MCP',
     protocol: 'MCP tool call (`tools/call`) · public preview tool',
     coverage: 'partial',
-    coverageNote: 'Wired in the MCP Playground and Work IQ Explorer synthetic paths; live unverified',
+    coverageNote:
+      'Wired in the MCP Playground and Work IQ Explorer synthetic paths; live unverified',
     route: 'workiq',
     routeLabel: 'Open Work IQ Explorer',
     scopeResource: 'Work IQ resource · api://workiq.svc.cloud.microsoft',
     scopes: ['WorkIQAgent.Ask'],
-    authNote: 'The access token is for the Work IQ resource, not Microsoft Graph. Tenant tool availability can differ.',
+    authNote:
+      'The access token is for the Work IQ resource, not Microsoft Graph. Tenant tool availability can differ.',
     request:
       'query plus strategy (`grounding` or `copilot`) and optional capabilities allow-list. A non-default agentId must not be combined with a non-empty capabilities array.',
     response:
       'Structured content at structuredContent["application/vnd.ms-workiq.retrieval"], with results[] (markdown, ids, webUrl, optional relevanceScore). Do not read only the content text.',
     stream: 'No streaming contract is documented for this tool; one MCP response per call.',
-    state: 'Stateless per call from Studio: no conversationId. Empty results can be a legitimate no-results answer.',
+    state:
+      'Stateless per call from Studio: no conversationId. Empty results can be a legitimate no-results answer.',
     limits:
       'retrieve is a public preview tool; it may be absent for a tenant. `GraphConnectors` requires the copilot strategy. Presence of a source link is not permission to follow it.',
-    bestFor: 'Grounding citations from an MCP session, using Work IQ grounding or copilot strategy.',
-    notFor: 'The Graph-hosted Copilot Retrieval API. They share a word, not a URL, permission set or response schema.',
+    bestFor:
+      'Grounding citations from an MCP session, using Work IQ grounding or copilot strategy.',
+    notFor:
+      'The Graph-hosted Copilot Retrieval API. They share a word, not a URL, permission set or response schema.',
     sources: [
       {
         label: 'Work IQ retrieve tool',
@@ -94,23 +103,28 @@ export const PROTOCOL_ENTRIES: ProtocolEntry[] = [
     family: 'Work IQ REST',
     protocol: 'JSON REST conversation · production /rest or preview /rest/beta',
     coverage: 'partial',
-    coverageNote: 'Wired demo + mocked desktop path; live unverified. REST overview has no preview banner; Studio has not independently verified GA status.',
+    coverageNote:
+      'Wired demo + mocked desktop path; live unverified. REST overview has no preview banner; Studio has not independently verified GA status.',
     route: 'workiq-rest',
     routeLabel: 'Open Work IQ REST Chat',
     scopeResource: 'Work IQ resource · api://workiq.svc.cloud.microsoft',
     scopes: ['WorkIQAgent.Ask'],
-    authNote: 'Delegated only; app-only and personal Microsoft accounts are not supported. A WorkIQ.Read token is not enough for this chat.',
+    authNote:
+      'Delegated only; app-only and personal Microsoft accounts are not supported. A WorkIQ.Read token is not enough for this chat.',
     request:
       'POST /conversations with {} to create, then POST /conversations/{id}/chat or /chatOverStream. Body: message.text, required IANA locationHint.timeZone, optional additionalContext, contextualResources.files[].uri, webContext.isWebEnabled.',
     response:
       'copilotConversation JSON. Messages carry response text; structured attributions and sensitivity labels appear when the service returns them. chatOverStream sends SSE data payloads carrying updated conversation snapshots.',
     stream:
       'chatOverStream uses text/event-stream. Snapshots are read to completion; they are not documented token deltas. Studio does not paint incrementally.',
-    state: 'Server conversation id from the create response; Studio resets locally and does not save conversations. No documented conversation list/delete.',
+    state:
+      'Server conversation id from the create response; Studio resets locally and does not save conversations. No documented conversation list/delete.',
     limits:
       'Text-only: no actions, tools, uploads, long-running tasks or model selection. Gateway timeouts possible; no numeric REST limits are published. Beta path is preview and unsupported for production.',
-    bestFor: 'A documented Work IQ conversation flow over ordinary JSON REST, including SSE conversation snapshots.',
-    notFor: 'The Graph-hosted Copilot Chat API or MCP ask. No Graph endpoint or Graph token is interchangeable with this host.',
+    bestFor:
+      'A documented Work IQ conversation flow over ordinary JSON REST, including SSE conversation snapshots.',
+    notFor:
+      'The Graph-hosted Copilot Chat API or MCP ask. No Graph endpoint or Graph token is interchangeable with this host.',
     sources: [
       {
         label: 'Work IQ REST overview',
@@ -128,7 +142,8 @@ export const PROTOCOL_ENTRIES: ProtocolEntry[] = [
     family: 'Graph Copilot',
     protocol: 'Graph-hosted JSON REST conversation · beta only',
     coverage: 'partial',
-    coverageNote: 'Wired demo + mocked desktop beta path; live unverified and a changing preview contract',
+    coverageNote:
+      'Wired demo + mocked desktop beta path; live unverified and a changing preview contract',
     route: 'chat',
     routeLabel: 'Open Copilot Chat',
     scopeResource: 'Microsoft Graph · https://graph.microsoft.com',
@@ -141,18 +156,22 @@ export const PROTOCOL_ENTRIES: ProtocolEntry[] = [
       'ChannelMessage.Read.All',
       'ExternalItem.Read.All',
     ],
-    authNote: 'All seven current delegated Graph permissions are required by Studio’s gate. Do not substitute CopilotChat.Read, which is not in the current permission table.',
+    authNote:
+      'All seven current delegated Graph permissions are required by Studio’s gate. Do not substitute CopilotChat.Read, which is not in the current permission table.',
     request:
       'POST /beta/copilot/conversations with {}. Then POST /beta/copilot/conversations/{id}/chat or /chatOverStream with message.text, locationHint.timeZone, contextualResources.files[].uri and per-turn webContext.isWebEnabled.',
     response:
       'beta copilotConversation JSON with messages, state/status, turnCount, attributions and sensitivity labels when returned. Echoed prompts are not treated as answers.',
     stream:
       'chatOverStream sends SSE conversation snapshots. No token-delta protocol is documented in the reviewed preview; Studio reads snapshots then displays them.',
-    state: 'Server conversation id; no saved chats and no server conversation list in Studio. The beta API is preview only.',
+    state:
+      'Server conversation id; no saved chats and no server conversation list in Studio. The beta API is preview only.',
     limits:
       'Broad seven-permission footprint and Microsoft 365 Copilot licence dependency. No Graph v1.0 chat endpoint is documented. No adaptive-card render or image attribution; no tools/actions.',
-    bestFor: 'Exploring the current Graph-hosted Copilot conversation preview contract with a complete Graph profile.',
-    notFor: 'Work IQ REST Chat or MCP ask. It has a different host, audience, permissions and preview status.',
+    bestFor:
+      'Exploring the current Graph-hosted Copilot conversation preview contract with a complete Graph profile.',
+    notFor:
+      'Work IQ REST Chat or MCP ask. It has a different host, audience, permissions and preview status.',
     sources: [
       {
         label: 'Copilot Chat API overview',
@@ -170,22 +189,27 @@ export const PROTOCOL_ENTRIES: ProtocolEntry[] = [
     family: 'Graph Copilot',
     protocol: 'Microsoft Graph v1.0 · retrieval request',
     coverage: 'partial',
-    coverageNote: 'Wired demo + mocked desktop v1.0/beta/$batch paths; live call returned 403 and remains unverified',
+    coverageNote:
+      'Wired demo + mocked desktop v1.0/beta/$batch paths; live call returned 403 and remains unverified',
     route: 'retrieval',
     routeLabel: 'Open Retrieval Inspector',
     scopeResource: 'Microsoft Graph · https://graph.microsoft.com',
     scopes: ['Files.Read.All + Sites.Read.All', 'ExternalItem.Read.All (connector alternative)'],
-    authNote: 'Delegated Graph coverage depends on the selected data source. Connector data needs ExternalItem.Read.All; licences and tenant enablement are tenant-admin matters.',
+    authNote:
+      'Delegated Graph coverage depends on the selected data source. Connector data needs ExternalItem.Read.All; licences and tenant enablement are tenant-admin matters.',
     request:
       'POST /v1.0/copilot/retrieval with a natural-language query, one dataSource, 1–25 results, optional KQL filter, resource metadata and connector configuration. Beta optionally adds thumbnails/page numbers.',
     response:
       'Retrieval hits with extracts, metadata, optional cosine-similarity score and object-shaped sensitivity labels. No separate citation object is invented.',
     stream: 'Request-response only; no streaming endpoint in this API.',
-    state: 'Stateless per request. A/B comparison is two requests; Studio batches them with Graph $batch on desktop.',
+    state:
+      'Stateless per request. A/B comparison is two requests; Studio batches them with Graph $batch on desktop.',
     limits:
       'Query ≤1,500 chars, 1–25 results, 200 requests/user/hour (documented). One data source per request. Live success and beta remain unverified here.',
-    bestFor: 'Grounding hits from indexed SharePoint, OneDrive or connector content with source metadata.',
-    notFor: 'Generating an answer, continuing a conversation or replacing Work IQ retrieve. The shared term “retrieval” hides different APIs.',
+    bestFor:
+      'Grounding hits from indexed SharePoint, OneDrive or connector content with source metadata.',
+    notFor:
+      'Generating an answer, continuing a conversation or replacing Work IQ retrieve. The shared term “retrieval” hides different APIs.',
     sources: [
       {
         label: 'Copilot Retrieval API',
@@ -202,16 +226,22 @@ export const PROTOCOL_ENTRIES: ProtocolEntry[] = [
     coverageNote: 'Profile scope metadata only; Graph Explorer is still planned, not implemented',
     scopeResource: 'Microsoft Graph · https://graph.microsoft.com',
     scopes: ['Resource-specific delegated scopes', 'User.Read (Studio profile metadata)'],
-    authNote: 'Use the smallest delegate scope the resource requires. Scope names in a profile do not prove consent, licensing or tenant policy.',
+    authNote:
+      'Use the smallest delegate scope the resource requires. Scope names in a profile do not prove consent, licensing or tenant policy.',
     request:
       'Direct resource paths such as /me, /sites, /drives or /users with query options ($select, $filter, $top, $skiptoken, delta).',
-    response: 'Microsoft Graph resource JSON with @odata context / pagination links; schemas vary by resource.',
-    stream: 'Request-response for resource reads; Graph change notifications are a separate subscription mechanism not implemented in Studio.',
-    state: 'No managed conversation or task. Paging/delta state uses Graph-provided links or tokens.',
+    response:
+      'Microsoft Graph resource JSON with @odata context / pagination links; schemas vary by resource.',
+    stream:
+      'Request-response for resource reads; Graph change notifications are a separate subscription mechanism not implemented in Studio.',
+    state:
+      'No managed conversation or task. Paging/delta state uses Graph-provided links or tokens.',
     limits:
       'Not a Copilot answer surface. Permissions, tenant policy and paging rules vary by resource. Studio has no Graph Explorer or arbitrary paging UI yet.',
-    bestFor: 'Reading or changing a specific Microsoft 365 resource directly when you know its Graph schema.',
-    notFor: 'A natural-language answer or grounding-hit API. Do not treat Graph as one uniform permission or response contract.',
+    bestFor:
+      'Reading or changing a specific Microsoft 365 resource directly when you know its Graph schema.',
+    notFor:
+      'A natural-language answer or grounding-hit API. Do not treat Graph as one uniform permission or response contract.',
     sources: [
       {
         label: 'Microsoft Graph documentation',
@@ -225,22 +255,28 @@ export const PROTOCOL_ENTRIES: ProtocolEntry[] = [
     family: 'Work IQ A2A',
     protocol: 'Agent-to-agent JSON-RPC 2.0 · task lifecycle',
     coverage: 'partial',
-    coverageNote: 'A local pasted agent-card reader exists in Work IQ Explorer; no A2A message or task transport is implemented',
+    coverageNote:
+      'A local pasted agent-card reader exists in Work IQ Explorer; no A2A message or task transport is implemented',
     route: 'workiq',
     routeLabel: 'Open the local card reader',
     scopeResource: 'Work IQ resource · api://workiq.svc.cloud.microsoft',
     scopes: ['WorkIQAgent.Ask'],
-    authNote: 'Delegated only. The A2A-Version header selects the contract (1.0 with the header, 0.3 by default); a JSON-RPC method mismatch can return -32601.',
+    authNote:
+      'Delegated only. The A2A-Version header selects the contract (1.0 with the header, 0.3 by default); a JSON-RPC method mismatch can return -32601.',
     request:
       'POST /a2a/ from JSON-RPC methods such as SendMessage, SendStreamingMessage, GetTask, CancelTask and SubscribeToTask (1.0 names). Agent card: GET /a2a/.well-known/agent-card.json.',
-    response: 'JSON-RPC task/message results; task state follows the A2A task lifecycle rather than chat turnCount. Task responses appear under result.task.',
-    stream: 'A2A may stream messages/task updates over SSE; no such subscription is implemented in Studio.',
+    response:
+      'JSON-RPC task/message results; task state follows the A2A task lifecycle rather than chat turnCount. Task responses appear under result.task.',
+    stream:
+      'A2A may stream messages/task updates over SSE; no such subscription is implemented in Studio.',
     state:
       'A server task with states. input-required and auth-required pauses are Work IQ-specific and documented for A2A 1.0 only; a plain SendMessage is not enough to resume them.',
     limits:
       'Only a local agent-card reader is implemented. No fetch, A2A stream, task listing/cancellation/subscription or paused-task interaction. A2A REST binding is not offered by the Work IQ gateway.',
-    bestFor: 'Long-lived agent tasks and human-in-the-loop paused task interactions once an A2A client exists.',
-    notFor: 'A chat endpoint. A task is not a conversation turn and cannot be substituted for REST Chat or MCP ask.',
+    bestFor:
+      'Long-lived agent tasks and human-in-the-loop paused task interactions once an A2A client exists.',
+    notFor:
+      'A chat endpoint. A task is not a conversation turn and cannot be substituted for REST Chat or MCP ask.',
     sources: [
       {
         label: 'Work IQ A2A overview',
@@ -274,7 +310,8 @@ export const COMPARE_USE_CASES: ComparisonUseCase[] = [
   {
     id: 'grounding',
     label: 'Get grounding sources for a query',
-    detail: 'Choose the Work IQ MCP retrieve tool or the Graph Copilot Retrieval API, not their namesakes.',
+    detail:
+      'Choose the Work IQ MCP retrieve tool or the Graph Copilot Retrieval API, not their namesakes.',
     starts: ['copilot-retrieval-api', 'workiq-mcp-retrieve'],
     caution:
       'Work IQ retrieve lives at the Work IQ host and returns structuredContent; Copilot Retrieval API is Graph v1.0 with its own one-source and result limits. Neither generates an answer.',

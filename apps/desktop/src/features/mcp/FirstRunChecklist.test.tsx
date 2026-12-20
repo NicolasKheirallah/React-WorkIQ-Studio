@@ -7,7 +7,12 @@ import type { TraceRecord } from '@/lib/trace';
 import { FirstRunChecklist } from './FirstRunChecklist';
 
 const trace = (synthetic: boolean, ok: boolean) =>
-  ({ id: `${synthetic}-${ok}`, synthetic, response: { ok }, policy: { access: 'read' } }) as TraceRecord;
+  ({
+    id: `${synthetic}-${ok}`,
+    synthetic,
+    response: { ok },
+    policy: { access: 'read' },
+  }) as TraceRecord;
 
 beforeEach(() => {
   useAppStore.setState({ settings: DEFAULT_SETTINGS, profiles: [] });

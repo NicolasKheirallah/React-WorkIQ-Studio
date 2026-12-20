@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { Button } from '@fluentui/react-components';
-import { ArrowRight16Regular, Info20Regular, Open16Regular, Warning20Regular } from '@fluentui/react-icons';
+import {
+  ArrowRight16Regular,
+  Info20Regular,
+  Open16Regular,
+  Warning20Regular,
+} from '@fluentui/react-icons';
 import { navigate } from '@/app/routes';
 import { openExternalUrl } from '@/lib/ipc';
 import {
@@ -179,7 +184,11 @@ export function ProtocolComparePage() {
               </select>
             </div>
           </div>
-          <div className="callout callout--info compare-guide__answer" role="status" aria-live="polite">
+          <div
+            className="callout callout--info compare-guide__answer"
+            role="status"
+            aria-live="polite"
+          >
             <Info20Regular aria-hidden="true" />
             <div>
               <p>{useCase.detail}</p>

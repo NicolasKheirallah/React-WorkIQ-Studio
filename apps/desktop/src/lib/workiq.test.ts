@@ -138,9 +138,7 @@ describe('Work IQ Explorer ask drafts and responses', () => {
     expect(isConversationRecord(valid)).toBe(true);
     expect(isConversationRecord({ ...valid, turns: [{ id: 't1' }] })).toBe(false);
     expect(isConversationRecord({ ...valid, mode: 'other' })).toBe(false);
-    expect(conversationTitleFor('  a\n  question\twith   spaces  ')).toBe(
-      'a question with spaces',
-    );
+    expect(conversationTitleFor('  a\n  question\twith   spaces  ')).toBe('a question with spaces');
     expect(conversationTitleFor('a'.repeat(80))).toHaveLength(68);
   });
 });
@@ -172,9 +170,10 @@ describe('Work IQ Explorer discovery helpers', () => {
   });
 
   it('pretty-prints JSON schema text and leaves TypeScript definitions as text', () => {
-    expect(
-      extractSchemaText({ content: [{ type: 'text', text: '{"type":"object"}' }] }),
-    ).toEqual({ text: '{\n  "type": "object"\n}', format: 'json' });
+    expect(extractSchemaText({ content: [{ type: 'text', text: '{"type":"object"}' }] })).toEqual({
+      text: '{\n  "type": "object"\n}',
+      format: 'json',
+    });
     expect(
       extractSchemaText({
         structuredContent: { properties: { subject: { type: 'string' } } },

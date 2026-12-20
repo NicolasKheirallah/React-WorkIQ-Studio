@@ -72,7 +72,9 @@ export function CatalogDialog({
       label,
       tools: snapshotTools(tools),
     };
-    useSnapshots.setState((state) => ({ snapshots: [snapshot, ...state.snapshots].slice(0, KEEP) }));
+    useSnapshots.setState((state) => ({
+      snapshots: [snapshot, ...state.snapshots].slice(0, KEEP),
+    }));
     setSelectedId(snapshot.id);
   };
 

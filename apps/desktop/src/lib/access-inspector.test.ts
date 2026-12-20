@@ -95,11 +95,19 @@ describe('permission inspector', () => {
   it('explains known AADSTS, generic 403 and 401 messages without pretending certainty', () => {
     const aadsts = explainAccessMessage('AADSTS65001: The user or administrator has not consented');
     expect(aadsts.map((entry) => entry.code)).toContain('AADSTS65001');
-    const forbidden = explainAccessMessage('HTTP 403 Authorization_RequestDenied: Insufficient privileges');
+    const forbidden = explainAccessMessage(
+      'HTTP 403 Authorization_RequestDenied: Insufficient privileges',
+    );
     expect(forbidden.map((entry) => entry.code)).toContain('http-403');
-    expect(forbidden.find((entry) => entry.code === 'http-403')?.cause).toContain('not only a missing permission');
-    expect(explainAccessMessage('HTTP 401 Unauthenticated').map((entry) => entry.code)).toContain('http-401');
-    expect(explainAccessMessage('permission issue').map((entry) => entry.code)).toContain('scope-consent');
+    expect(forbidden.find((entry) => entry.code === 'http-403')?.cause).toContain(
+      'not only a missing permission',
+    );
+    expect(explainAccessMessage('HTTP 401 Unauthenticated').map((entry) => entry.code)).toContain(
+      'http-401',
+    );
+    expect(explainAccessMessage('permission issue').map((entry) => entry.code)).toContain(
+      'scope-consent',
+    );
     expect(explainAccessMessage('   ')).toEqual([]);
     expect(explainAccessMessage('unrelated prose')).toEqual([]);
   });

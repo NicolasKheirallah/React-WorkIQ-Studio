@@ -35,6 +35,8 @@ test('Work IQ Doctor marks what it has not checked', async ({ page }) => {
   await page.locator('#profile-tenant').fill('contoso.onmicrosoft.com');
   await page.locator('#profile-client-id').fill('11111111-1111-1111-1111-111111111111');
   await page.getByRole('button', { name: 'Save profile', exact: true }).click();
-  await expect(page.getByRole('row', { name: /Licence and entitlement Not checked/ })).toBeVisible();
+  await expect(
+    page.getByRole('row', { name: /Licence and entitlement Not checked/ }),
+  ).toBeVisible();
   await expectNoAxeViolations(page, 'doctor');
 });

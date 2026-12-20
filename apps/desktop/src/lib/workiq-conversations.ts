@@ -1,8 +1,4 @@
-import {
-  deleteDocument,
-  listDocuments,
-  putDocument,
-} from './storage';
+import { deleteDocument, listDocuments, putDocument } from './storage';
 import { isConversationRecord, type ConversationRecord } from './workiq';
 
 export const WORKIQ_CONVERSATIONS_COLLECTION = 'workiq_conversations';

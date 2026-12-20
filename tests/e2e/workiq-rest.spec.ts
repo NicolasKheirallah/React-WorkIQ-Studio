@@ -16,7 +16,9 @@ test('Work IQ REST demo creates a conversation, sends context and records rest t
     'aria-pressed',
     'true',
   );
-  await expect(page.getByRole('button', { name: 'Live Work IQ (desktop)', exact: true })).toBeDisabled();
+  await expect(
+    page.getByRole('button', { name: 'Live Work IQ (desktop)', exact: true }),
+  ).toBeDisabled();
   await expect(page.locator('.chat-conversation-chip')).toContainText('not created yet');
 
   await page.locator('#workiq-rest-timezone').fill('Not/AZone');
@@ -51,9 +53,7 @@ test('Work IQ REST demo creates a conversation, sends context and records rest t
   expect(traces.every((trace) => trace.synthetic === true)).toBe(true);
   expect(traces.filter((trace) => trace.operation === 'POST /rest/conversations')).toHaveLength(1);
   const turnTrace = traces.find((trace) => trace.operation.endsWith('/chat'))!;
-  expect(turnTrace.operation).toBe(
-    'POST /rest/conversations/{conversationId}/chat',
-  );
+  expect(turnTrace.operation).toBe('POST /rest/conversations/{conversationId}/chat');
   expect(turnTrace.request.arguments).toMatchObject({
     message: { text: 'What changed this week?' },
     locationHint: { timeZone: 'Europe/Stockholm' },
@@ -65,10 +65,9 @@ test('Work IQ REST demo creates a conversation, sends context and records rest t
   });
 
   await page.getByRole('button', { name: 'Beta /rest/beta (preview)', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Beta /rest/beta (preview)', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(
+    page.getByRole('button', { name: 'Beta /rest/beta (preview)', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.chat-turn')).toHaveCount(0);
   await expect(page.locator('.chat-conversation-chip')).toContainText('not created yet');
   await page.locator('#workiq-rest-message').fill('Beta-path question');
@@ -82,7 +81,9 @@ test('Work IQ REST demo creates a conversation, sends context and records rest t
   expect(afterBeta).toHaveLength(4);
   expect(afterBeta.some((trace) => trace.operation === 'POST /rest/beta/conversations')).toBe(true);
   expect(
-    afterBeta.some((trace) => trace.operation === 'POST /rest/beta/conversations/{conversationId}/chat'),
+    afterBeta.some(
+      (trace) => trace.operation === 'POST /rest/beta/conversations/{conversationId}/chat',
+    ),
   ).toBe(true);
 });
 
@@ -90,9 +91,7 @@ test('Work IQ REST demo streaming reports snapshots and beta chatOverStream', as
   await page.goto('/#/workiq-rest');
   await page.getByRole('button', { name: 'Beta /rest/beta (preview)', exact: true }).click();
   await page.locator('#workiq-rest-message').fill('Stream a REST answer');
-  await page
-    .getByRole('checkbox', { name: 'Stream with chatOverStream (SSE snapshots)' })
-    .check();
+  await page.getByRole('checkbox', { name: 'Stream with chatOverStream (SSE snapshots)' }).check();
   await page.getByRole('button', { name: 'Send message', exact: true }).click();
 
   await expect(page.locator('.chat-turn')).toHaveCount(1);
@@ -128,9 +127,7 @@ test('Work IQ REST live path requires WorkIQAgent.Ask and calls the production a
     .locator('.connection-form')
     .getByRole('button', { name: 'Save profile', exact: true })
     .click();
-  await expect(
-    page.getByRole('heading', { name: 'Synthetic Work IQ REST profile' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Synthetic Work IQ REST profile' })).toBeVisible();
 
   await page.addInitScript(() => {
     const internals = window as any;

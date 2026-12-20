@@ -42,7 +42,9 @@ describe('elicitation', () => {
     const built = buildResponses(asked, { 'confirm.list': 'b', 'confirm.count': '3' }, 'accept');
     expect(built).toEqual({
       requestState: 'abc',
-      inputResponses: { confirm: { action: 'accept', content: { list: 'b', count: 3, sure: false } } },
+      inputResponses: {
+        confirm: { action: 'accept', content: { list: 'b', count: 3, sure: false } },
+      },
     });
     expect(() => buildResponses(asked, {}, 'accept')).toThrow('list');
     expect(buildResponses(asked, {}, 'decline').inputResponses).toEqual({
@@ -61,9 +63,15 @@ describe('server browsing', () => {
   it('reads listings and labels frames', () => {
     expect(readResources(demoRead('resources/list', {})).length).toBeGreaterThan(0);
     expect(readPrompts(demoRead('prompts/list', {}))[0]!.arguments[0]!.required).toBe(true);
-    expect(describeFrame({ atMs: 0, direction: 'http', message: { status: 429, elapsedMs: 4, headers: { 'retry-after': '30' } } })).toBe(
-      'HTTP 429 in 4 ms · retry after 30 s',
-    );
-    expect(describeFrame({ atMs: 0, direction: 'out', message: { method: 'tools/list', id: 1 } })).toBe('tools/list');
+    expect(
+      describeFrame({
+        atMs: 0,
+        direction: 'http',
+        message: { status: 429, elapsedMs: 4, headers: { 'retry-after': '30' } },
+      }),
+    ).toBe('HTTP 429 in 4 ms · retry after 30 s');
+    expect(
+      describeFrame({ atMs: 0, direction: 'out', message: { method: 'tools/list', id: 1 } }),
+    ).toBe('tools/list');
   });
 });

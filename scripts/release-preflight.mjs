@@ -37,7 +37,9 @@ function exists(relative) {
 
 function fileOk(relative, minBytes = 120) {
   try {
-    return statSync(join(root, relative)).isFile() && statSync(join(root, relative)).size >= minBytes;
+    return (
+      statSync(join(root, relative)).isFile() && statSync(join(root, relative)).size >= minBytes
+    );
   } catch {
     return false;
   }
@@ -58,7 +60,12 @@ const versions = {
 };
 const distinct = [...new Set(Object.values(versions))];
 if (distinct.length === 1 && distinct[0]) {
-  push('version.aligned', 'Version aligned', 'pass', `${distinct[0]} in root, desktop, Tauri and Cargo manifests.`);
+  push(
+    'version.aligned',
+    'Version aligned',
+    'pass',
+    `${distinct[0]} in root, desktop, Tauri and Cargo manifests.`,
+  );
 } else {
   push(
     'version.aligned',
@@ -71,7 +78,12 @@ if (distinct.length === 1 && distinct[0]) {
 const rootLicense = rootPackage?.license;
 const cargoLicense = cargoPackage.match(/^license\s*=\s*"([^"]+)"/m)?.[1];
 if (rootLicense === 'Apache-2.0' && cargoLicense === 'Apache-2.0' && fileOk('LICENSE', 1000)) {
-  push('license.metadata', 'License and manifests agree', 'pass', 'Apache-2.0 metadata and LICENSE are present.');
+  push(
+    'license.metadata',
+    'License and manifests agree',
+    'pass',
+    'Apache-2.0 metadata and LICENSE are present.',
+  );
 } else {
   push(
     'license.metadata',
@@ -82,16 +94,31 @@ if (rootLicense === 'Apache-2.0' && cargoLicense === 'Apache-2.0' && fileOk('LIC
 }
 
 if (exists('pnpm-lock.yaml') && fileOk('apps/desktop/src-tauri/Cargo.lock', 1000)) {
-  push('lockfiles.present', 'Lockfiles present', 'pass', 'pnpm-lock.yaml and Cargo.lock are committed.');
+  push(
+    'lockfiles.present',
+    'Lockfiles present',
+    'pass',
+    'pnpm-lock.yaml and Cargo.lock are committed.',
+  );
 } else {
-  push('lockfiles.present', 'Lockfiles present', 'fail', 'One or both dependency lockfiles are missing.');
+  push(
+    'lockfiles.present',
+    'Lockfiles present',
+    'fail',
+    'One or both dependency lockfiles are missing.',
+  );
 }
 
 // 2. Bundle configuration and icons referenced by it.
 const bundle = tauriConfig?.bundle;
 const icons = Array.isArray(bundle?.icon) ? bundle.icon : [];
 const missingIcons = icons.filter((icon) => !exists(`apps/desktop/src-tauri/${icon}`));
-if (bundle?.active === true && tauriConfig?.identifier && icons.length > 0 && missingIcons.length === 0) {
+if (
+  bundle?.active === true &&
+  tauriConfig?.identifier &&
+  icons.length > 0 &&
+  missingIcons.length === 0
+) {
   push(
     'bundle.config',
     'Bundle configuration and icons',
@@ -124,9 +151,19 @@ const requiredDocs = [
 ];
 const missingDocs = requiredDocs.filter((doc) => !fileOk(doc));
 if (missingDocs.length === 0) {
-  push('docs.release', 'Release governance documents', 'pass', `${requiredDocs.length} required documents exist and are non-empty.`);
+  push(
+    'docs.release',
+    'Release governance documents',
+    'pass',
+    `${requiredDocs.length} required documents exist and are non-empty.`,
+  );
 } else {
-  push('docs.release', 'Release governance documents', 'fail', `Missing or empty: ${missingDocs.join(', ')}.`);
+  push(
+    'docs.release',
+    'Release governance documents',
+    'fail',
+    `Missing or empty: ${missingDocs.join(', ')}.`,
+  );
 }
 
 // 4. CI surface: tests, docs gate, supply-chain audit and SBOM.
@@ -144,11 +181,31 @@ const missingCi = ciNeeds.filter(([, token]) => !ci.includes(token)).map(([label
 const supplyNeeds = ['pnpm audit', 'cargo audit', 'sbom-action'];
 const missingSupply = supplyNeeds.filter((token) => !ci.includes(token));
 if (missingCi.length === 0 && missingSupply.length === 0) {
-  push('ci.checks', 'CI tests and docs gate', 'pass', 'The CI workflow contains all required test and docs gates.');
-  push('ci.supply', 'Supply chain: audits and SBOM', 'pass', 'CI runs pnpm audit, cargo audit and the anchore SBOM action.');
+  push(
+    'ci.checks',
+    'CI tests and docs gate',
+    'pass',
+    'The CI workflow contains all required test and docs gates.',
+  );
+  push(
+    'ci.supply',
+    'Supply chain: audits and SBOM',
+    'pass',
+    'CI runs pnpm audit, cargo audit and the anchore SBOM action.',
+  );
 } else {
-  push('ci.checks', 'CI tests and docs gate', missingCi.length ? 'fail' : 'pass', missingCi.join(', ') || 'All required test/docs tokens present.');
-  push('ci.supply', 'Supply chain: audits and SBOM', missingSupply.length ? 'fail' : 'pass', missingSupply.join(', ') || 'Audit and SBOM steps present.');
+  push(
+    'ci.checks',
+    'CI tests and docs gate',
+    missingCi.length ? 'fail' : 'pass',
+    missingCi.join(', ') || 'All required test/docs tokens present.',
+  );
+  push(
+    'ci.supply',
+    'Supply chain: audits and SBOM',
+    missingSupply.length ? 'fail' : 'pass',
+    missingSupply.join(', ') || 'Audit and SBOM steps present.',
+  );
 }
 
 // 5. Working tree state — only checked when this is a git checkout.
@@ -159,7 +216,9 @@ if (gitStatus.status === 0) {
     'git.clean',
     'Working tree clean',
     dirty ? 'blocked' : 'pass',
-    dirty ? 'Uncommitted files exist; tag only from a reviewed, clean commit.' : 'No uncommitted files at preflight time.',
+    dirty
+      ? 'Uncommitted files exist; tag only from a reviewed, clean commit.'
+      : 'No uncommitted files at preflight time.',
   );
 }
 
@@ -213,7 +272,9 @@ if (json) {
     `${JSON.stringify({ version: distinct.length === 1 ? distinct[0] : null, localOnly, exitCode, counts, checks }, null, 2)}\n`,
   );
 } else {
-  console.log(`Work IQ Studio release preflight — local static checks${localOnly ? ' (--local)' : ''}`);
+  console.log(
+    `Work IQ Studio release preflight — local static checks${localOnly ? ' (--local)' : ''}`,
+  );
   console.log('');
   for (const check of checks) {
     const marker = { pass: 'PASS   ', fail: 'FAIL   ', blocked: 'BLOCKED' }[check.status];
@@ -224,7 +285,9 @@ if (json) {
   if (localOnly) {
     console.log('Local checks only: blocked evidence checks do not change this exit code.');
   } else if (counts.blocked > 0) {
-    console.log('NOT RELEASE-READY: resolve or explicitly accept each blocked evidence item first.');
+    console.log(
+      'NOT RELEASE-READY: resolve or explicitly accept each blocked evidence item first.',
+    );
   }
   if (counts.fail > 0) console.log('Fix failed checks before attempting a release.');
 }

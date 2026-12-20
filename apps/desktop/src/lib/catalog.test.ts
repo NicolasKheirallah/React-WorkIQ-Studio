@@ -9,7 +9,11 @@ const tool = (name: string, extra: Record<string, unknown> = {}) => ({
 
 describe('diffCatalogs', () => {
   it('reports added, removed and changed tools', () => {
-    const before = snapshotTools([tool('keep'), tool('gone'), tool('edit', { description: 'old' })]);
+    const before = snapshotTools([
+      tool('keep'),
+      tool('gone'),
+      tool('edit', { description: 'old' }),
+    ]);
     const after = snapshotTools([
       tool('edit', { description: 'new', annotations: { destructiveHint: true } }),
       tool('keep'),

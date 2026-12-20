@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { Button, Textarea } from '@fluentui/react-components';
-import { ArrowDownload20Regular, ArrowRight16Regular, Copy20Regular, Info20Regular, Warning20Regular } from '@fluentui/react-icons';
+import {
+  ArrowDownload20Regular,
+  ArrowRight16Regular,
+  Copy20Regular,
+  Info20Regular,
+  Warning20Regular,
+} from '@fluentui/react-icons';
 import { useAppStore } from '@/app/store';
 import { navigate } from '@/app/routes';
 import { copyText, downloadText } from '@/lib/download';
@@ -114,7 +120,8 @@ export function AccessInspectorPage() {
   const [chosenProfileId, setChosenProfileId] = useState('');
   const [errorText, setErrorText] = useState('');
 
-  const selected = profiles.find((profile) => profile.id === chosenProfileId) ?? profiles[0] ?? null;
+  const selected =
+    profiles.find((profile) => profile.id === chosenProfileId) ?? profiles[0] ?? null;
   const evaluations = selected ? evaluateAccess(selected.scopes) : [];
   const resource = selected ? activeResource(selected.scopes) : null;
   const counts = selected ? accessCounts(evaluations) : null;
@@ -146,8 +153,8 @@ export function AccessInspectorPage() {
             <div>
               <h1>Permission inspector</h1>
               <p className="page-subtitle">
-                Compare a connection profile’s configured scopes with what each surface needs.
-                This reads local profile metadata only — it never contacts a tenant.
+                Compare a connection profile’s configured scopes with what each surface needs. This
+                reads local profile metadata only — it never contacts a tenant.
               </p>
             </div>
           </header>
@@ -267,8 +274,8 @@ export function AccessInspectorPage() {
             <h2 id="access-rules-heading">Surface-by-surface scope requirements</h2>
             <p>
               Each card shows one documented requirement and identifies which alternative is
-              closest. Requirements are the reviewed Microsoft Learn constraints, not a live
-              schema or entitlement check.
+              closest. Requirements are the reviewed Microsoft Learn constraints, not a live schema
+              or entitlement check.
             </p>
           </div>
           <div className="access-grid">

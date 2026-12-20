@@ -27,7 +27,10 @@ describe('runEvaluation', () => {
     const cases = parseDataset(dataset);
     const search = vi
       .fn()
-      .mockResolvedValueOnce({ urls: ['https://other', 'https://contoso.example/plan'], durationMs: 5 })
+      .mockResolvedValueOnce({
+        urls: ['https://other', 'https://contoso.example/plan'],
+        durationMs: 5,
+      })
       .mockRejectedValueOnce(new Error('boom'));
     const first = await runEvaluation(cases, [], search);
     expect(first[0]).toMatchObject({ recall: 1, rank: 2 });
@@ -42,7 +45,9 @@ describe('runEvaluation', () => {
     const worse = second.map((row) => (row.id === 'a' ? { ...row, recall: 0, rank: 0 } : row));
     expect(diffEvaluations(second, worse)).toEqual(['a: recall 100% → 0%, rank 2 → none']);
     expect(evaluationReport(worse, second)).toContain('a: recall 100% → 0%');
-    expect(readEvaluationRun(JSON.stringify({ kind: 'workiq-studio-eval-run', cases: second }))).toHaveLength(2);
+    expect(
+      readEvaluationRun(JSON.stringify({ kind: 'workiq-studio-eval-run', cases: second })),
+    ).toHaveLength(2);
   });
 
   it('stops at a throttled answer instead of spending more requests', async () => {
@@ -73,7 +78,17 @@ describe('runEvaluation', () => {
   it('waits once the hourly limit is used up', () => {
     const now = 10_000_000;
     expect(waitForSlot([], now)).toBe(0);
-    expect(waitForSlot(Array.from({ length: 200 }, () => now - 1000), now)).toBe(3_599_000);
-    expect(waitForSlot(Array.from({ length: 200 }, () => now - 3_600_001), now)).toBe(0);
+    expect(
+      waitForSlot(
+        Array.from({ length: 200 }, () => now - 1000),
+        now,
+      ),
+    ).toBe(3_599_000);
+    expect(
+      waitForSlot(
+        Array.from({ length: 200 }, () => now - 3_600_001),
+        now,
+      ),
+    ).toBe(0);
   });
 });

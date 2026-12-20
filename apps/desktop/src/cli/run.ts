@@ -24,7 +24,10 @@ const LOOPBACK = ['127.0.0.1', 'localhost', '[::1]'];
 
 async function connect({ url, token, timeoutMs = 30_000, fetcher = fetch }: RunOptions) {
   const target = new URL(url!);
-  if (target.protocol !== 'https:' && !(target.protocol === 'http:' && LOOPBACK.includes(target.hostname))) {
+  if (
+    target.protocol !== 'https:' &&
+    !(target.protocol === 'http:' && LOOPBACK.includes(target.hostname))
+  ) {
     throw new Error('Use https, or http on this computer only.');
   }
   let session = '';
@@ -52,7 +55,10 @@ async function connect({ url, token, timeoutMs = 30_000, fetcher = fetch }: RunO
       ? text.split('\n').flatMap((line) => (line.startsWith('data:') ? [line.slice(5)] : []))
       : [text];
     const reply = messages
-      .map((line) => JSON.parse(line) as { id?: number; result?: unknown; error?: { message?: string } })
+      .map(
+        (line) =>
+          JSON.parse(line) as { id?: number; result?: unknown; error?: { message?: string } },
+      )
       .find((message) => message.id === id);
     if (!reply) throw new Error(`No reply to ${method}.`);
     if (reply.error) throw new Error(reply.error.message ?? 'The server returned an error.');
@@ -102,7 +108,8 @@ function readRequests(text: string): SavedRequest[] {
 
 const demoServer = {
   tools: DEMO_TOOLS as McpTool[],
-  call: (name: string, args: Record<string, unknown>) => invokeDemoTool(name, args) as Promise<unknown>,
+  call: (name: string, args: Record<string, unknown>) =>
+    invokeDemoTool(name, args) as Promise<unknown>,
 };
 
 /**
@@ -150,8 +157,14 @@ export async function checkHealth(options: Omit<RunOptions, 'collection'>): Prom
   add('handshake and tools/list', true, `${server.protocolVersion}, ${server.tools.length} tools`);
   const names = server.tools.map((tool) => tool.name);
   add('unique tool names', new Set(names).size === names.length, `${names.length} names`);
-  const loose = server.tools.filter((tool) => (tool.inputSchema as { type?: string })?.type !== 'object');
-  add('object input schemas', loose.length === 0, loose.map((tool) => tool.name).join(', ') || 'all');
+  const loose = server.tools.filter(
+    (tool) => (tool.inputSchema as { type?: string })?.type !== 'object',
+  );
+  add(
+    'object input schemas',
+    loose.length === 0,
+    loose.map((tool) => tool.name).join(', ') || 'all',
+  );
   for (const [method, needed] of [
     ['ping', true],
     ['resources/list', 'resources' in server.capabilities],
@@ -169,7 +182,9 @@ export async function checkHealth(options: Omit<RunOptions, 'collection'>): Prom
 }
 
 /** One column per server, one row per check. */
-export function healthMatrix(results: ReadonlyArray<{ url: string; checks: HealthCheck[] }>): string {
+export function healthMatrix(
+  results: ReadonlyArray<{ url: string; checks: HealthCheck[] }>,
+): string {
   const names = [...new Set(results.flatMap((result) => result.checks.map((check) => check.name)))];
   return [
     `| Check | ${results.map((result) => result.url).join(' | ')} |`,
@@ -179,7 +194,9 @@ export function healthMatrix(results: ReadonlyArray<{ url: string; checks: Healt
         `| ${name} | ${results
           .map((result) => {
             const check = result.checks.find((entry) => entry.name === name);
-            return check ? `${check.ok ? 'ok' : 'FAIL'}: ${check.detail.replaceAll('|', '\\|')}` : '—';
+            return check
+              ? `${check.ok ? 'ok' : 'FAIL'}: ${check.detail.replaceAll('|', '\\|')}`
+              : '—';
           })
           .join(' | ')} |`,
     ),
@@ -211,8 +228,7 @@ export async function runFile(options: RunOptions): Promise<RunRow[]> {
   return rows;
 }
 
-const xml = (text: string) =>
-  text.replace(/[<>&"']/g, (char) => `&#${char.charCodeAt(0)};`);
+const xml = (text: string) => text.replace(/[<>&"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 export function junit(rows: readonly RunRow[]): string {
   const count = (state: RunRow['state']) => rows.filter((row) => row.state === state).length;

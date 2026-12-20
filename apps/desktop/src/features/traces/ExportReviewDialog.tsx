@@ -59,8 +59,8 @@ export function ExportReviewDialog({
           <DialogContent>
             <p>
               The file holds the request arguments, status, timings and policy.{' '}
-              <strong>{masked}</strong> credential-shaped values are masked. Masking cannot recognise
-              every secret or personal detail, so read the file before sharing it.
+              <strong>{masked}</strong> credential-shaped values are masked. Masking cannot
+              recognise every secret or personal detail, so read the file before sharing it.
             </p>
             <Checkbox
               label="Include the response body"

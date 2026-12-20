@@ -65,7 +65,11 @@ export function ResultExplorer({ result }: { result: unknown }) {
     const name = /[A-Za-z][A-Za-z0-9_]*(?=[^A-Za-z]*$)/.exec(row.path)?.[0] ?? 'value';
     // The list shows at most 200 characters, so a longer value would be saved cut off.
     if (row.value.length >= 200) {
-      addToast({ tone: 'warning', title: 'Not saved', body: 'The value is too long to keep here.' });
+      addToast({
+        tone: 'warning',
+        title: 'Not saved',
+        body: 'The value is too long to keep here.',
+      });
       return;
     }
     const value = row.value.startsWith('"') ? (JSON.parse(row.value) as string) : row.value;
@@ -86,7 +90,10 @@ export function ResultExplorer({ result }: { result: unknown }) {
 
   const copy = async (path: string) => {
     const ok = await copyText(path);
-    addToast({ tone: ok ? 'success' : 'error', title: ok ? `Copied ${path}` : 'Clipboard unavailable' });
+    addToast({
+      tone: ok ? 'success' : 'error',
+      title: ok ? `Copied ${path}` : 'Clipboard unavailable',
+    });
   };
 
   return (
@@ -117,7 +124,11 @@ export function ResultExplorer({ result }: { result: unknown }) {
             </button>{' '}
             <code>{row.value}</code>{' '}
             {activeName ? (
-              <button type="button" onClick={() => keep(row)} aria-label={`Save ${row.path} as a variable`}>
+              <button
+                type="button"
+                onClick={() => keep(row)}
+                aria-label={`Save ${row.path} as a variable`}
+              >
                 Save as variable
               </button>
             ) : null}

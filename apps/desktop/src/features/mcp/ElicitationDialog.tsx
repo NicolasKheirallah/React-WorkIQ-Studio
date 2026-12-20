@@ -33,7 +33,8 @@ export function ElicitationDialog({
       setProblem((error as Error).message);
     }
   };
-  const set = (key: string, value: string) => setValues((current) => ({ ...current, [key]: value }));
+  const set = (key: string, value: string) =>
+    setValues((current) => ({ ...current, [key]: value }));
 
   return (
     <Dialog open onOpenChange={(_, data) => !data.open && onClose()}>

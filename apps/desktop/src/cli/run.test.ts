@@ -4,7 +4,12 @@ import { checkHealth, checkTools, healthMatrix, junit, runFile } from './run';
 const collection = JSON.stringify({
   kind: 'workiq-studio-collection',
   requests: [
-    { name: 'echo', toolName: 'get_echo', arguments: { text: '{{word}}' }, assertions: ['contains hi'] },
+    {
+      name: 'echo',
+      toolName: 'get_echo',
+      arguments: { text: '{{word}}' },
+      assertions: ['contains hi'],
+    },
     { name: 'write', toolName: 'create_item', arguments: {} },
   ],
 });
@@ -12,12 +17,26 @@ const collection = JSON.stringify({
 function server() {
   const sent: Array<{ method: string; params?: unknown; auth: string | null }> = [];
   const fetcher = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
-    const message = JSON.parse(init!.body as string) as { id?: number; method: string; params?: { arguments?: { text?: string } } };
-    sent.push({ method: message.method, params: message.params, auth: new Headers(init!.headers).get('authorization') });
+    const message = JSON.parse(init!.body as string) as {
+      id?: number;
+      method: string;
+      params?: { arguments?: { text?: string } };
+    };
+    sent.push({
+      method: message.method,
+      params: message.params,
+      auth: new Headers(init!.headers).get('authorization'),
+    });
     if (message.id === undefined) return new Response(null, { status: 202 });
     const result =
       message.method === 'tools/list'
-        ? { tools: ['get_echo', 'create_item'].map((name) => ({ name, inputSchema: { type: 'object' }, annotations: { readOnlyHint: name === 'get_echo' } })) }
+        ? {
+            tools: ['get_echo', 'create_item'].map((name) => ({
+              name,
+              inputSchema: { type: 'object' },
+              annotations: { readOnlyHint: name === 'get_echo' },
+            })),
+          }
         : message.method === 'tools/call'
           ? { content: [{ type: 'text', text: message.params?.arguments?.text }] }
           : {};
@@ -52,7 +71,9 @@ describe('command-line runner', () => {
 
   it('reports tool definitions that changed since they were saved', async () => {
     const { tools } = await checkTools({ demo: true });
-    const saved = tools.map((tool, index) => (index === 0 ? { ...tool, description: 'was' } : tool));
+    const saved = tools.map((tool, index) =>
+      index === 0 ? { ...tool, description: 'was' } : tool,
+    );
     expect((await checkTools({ demo: true }, JSON.stringify(saved))).changes).toEqual([
       `changed: ${tools[0]!.name} (description)`,
     ]);

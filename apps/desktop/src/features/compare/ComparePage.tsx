@@ -61,7 +61,8 @@ export function ComparePage() {
   const live = async (id: SurfaceId): Promise<unknown> => {
     if (id === 'ask' || id === 'retrieve') {
       const connection = session.saved?.connection;
-      if (!connection?.sessionId) throw new Error('Connect to Work IQ in the MCP Playground first.');
+      if (!connection?.sessionId)
+        throw new Error('Connect to Work IQ in the MCP Playground first.');
       const response = await desktop.mcpCallTool({
         sessionId: connection.sessionId,
         requestId: newId('call'),

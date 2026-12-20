@@ -74,7 +74,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
 /** Values for `{{name}}` placeholders; empty when no environment is active. */
 export function activeVariables(settings: AppSettings): Record<string, string> {
   return (
-    settings.environments.find((entry) => entry.id === settings.activeEnvironmentId)?.variables ?? {}
+    settings.environments.find((entry) => entry.id === settings.activeEnvironmentId)?.variables ??
+    {}
   );
 }
 

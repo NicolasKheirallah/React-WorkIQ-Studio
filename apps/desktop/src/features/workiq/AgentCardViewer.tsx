@@ -11,8 +11,7 @@ export function AgentCardViewer() {
     try {
       card = readAgentCard(source);
     } catch (error) {
-      problem =
-        error instanceof SyntaxError ? 'That is not valid JSON.' : (error as Error).message;
+      problem = error instanceof SyntaxError ? 'That is not valid JSON.' : (error as Error).message;
     }
   }
 

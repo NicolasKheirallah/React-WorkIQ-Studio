@@ -165,7 +165,11 @@ export function CollectionsPage() {
       const text = await file.text();
       const http = /\.(http|rest)$/i.test(file.name) ? fromHttpFile(text) : null;
       const json: unknown = http ? null : JSON.parse(text);
-      const parsed: unknown = http ? http.requests : isPostman(json) ? fromPostman(json).requests : json;
+      const parsed: unknown = http
+        ? http.requests
+        : isPostman(json)
+          ? fromPostman(json).requests
+          : json;
       const list: unknown[] = Array.isArray(parsed)
         ? parsed
         : parsed &&

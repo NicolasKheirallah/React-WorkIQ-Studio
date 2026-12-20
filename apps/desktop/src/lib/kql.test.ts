@@ -33,6 +33,8 @@ describe('kqlWarnings', () => {
 describe('appendTerm', () => {
   it('quotes the value, drops quotes inside it and joins with AND', () => {
     expect(appendTerm('', 'Title', 'a "b"')).toBe('Title:"a b"');
-    expect(appendTerm('A:"1" OR B:"2"', 'FileType', 'pdf')).toBe('(A:"1" OR B:"2") AND FileType:"pdf"');
+    expect(appendTerm('A:"1" OR B:"2"', 'FileType', 'pdf')).toBe(
+      '(A:"1" OR B:"2") AND FileType:"pdf"',
+    );
   });
 });

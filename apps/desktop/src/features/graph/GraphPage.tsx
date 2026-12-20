@@ -128,13 +128,25 @@ export function GraphPage() {
               ))}
             </select>
           </label>
-          <Button size="small" appearance="subtle" onClick={() => preset('GET', '/v1.0/me/messages?$top=5')}>
+          <Button
+            size="small"
+            appearance="subtle"
+            onClick={() => preset('GET', '/v1.0/me/messages?$top=5')}
+          >
             Messages
           </Button>
-          <Button size="small" appearance="subtle" onClick={() => preset('POST', '/v1.0/$batch', BATCH)}>
+          <Button
+            size="small"
+            appearance="subtle"
+            onClick={() => preset('POST', '/v1.0/$batch', BATCH)}
+          >
             $batch
           </Button>
-          <Button size="small" appearance="subtle" onClick={() => preset('GET', '/v1.0/me/messages/delta')}>
+          <Button
+            size="small"
+            appearance="subtle"
+            onClick={() => preset('GET', '/v1.0/me/messages/delta')}
+          >
             Delta
           </Button>
           <Button size="small" appearance="subtle" onClick={() => preset('GET', '/v1.0/$metadata')}>
@@ -163,7 +175,11 @@ export function GraphPage() {
           </Button>
         </div>
         <label className="field-help">
-          <input type="checkbox" checked={eventual} onChange={(e) => setEventual(e.target.checked)} />{' '}
+          <input
+            type="checkbox"
+            checked={eventual}
+            onChange={(e) => setEventual(e.target.checked)}
+          />{' '}
           ConsistencyLevel: eventual
         </label>{' '}
         <label className="field-help">
@@ -181,7 +197,6 @@ export function GraphPage() {
           />
         ) : null}
         <p role="status">{problem}</p>
-
         {response ? (
           <section aria-label="Graph response">
             <h2>
@@ -278,7 +293,6 @@ export function GraphPage() {
             )}
           </section>
         ) : null}
-
         <details className="evaluation">
           <summary>Which permission opens what</summary>
           <table className="check-table">
@@ -302,7 +316,6 @@ export function GraphPage() {
             </tbody>
           </table>
         </details>
-
         <details className="evaluation">
           <summary>Permissions by path</summary>
           <table className="check-table">
@@ -322,7 +335,11 @@ export function GraphPage() {
                   <td>{entry.method}</td>
                   <td>
                     <code>{entry.scope}</code>{' '}
-                    {profile ? (profile.scopes.some((s) => s.endsWith(entry.scope)) ? '✓ in profile' : '— not in profile') : ''}
+                    {profile
+                      ? profile.scopes.some((s) => s.endsWith(entry.scope))
+                        ? '✓ in profile'
+                        : '— not in profile'
+                      : ''}
                   </td>
                 </tr>
               ))}

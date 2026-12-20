@@ -16,9 +16,7 @@ describe('diagnose', () => {
 
   it('reports what the token and the server showed', () => {
     const report: ConnectionTestReport = {
-      steps: [
-        { id: 'server', title: '', state: 'passed', detail: 'mock · protocol x · 2 tools' },
-      ],
+      steps: [{ id: 'server', title: '', state: 'passed', detail: 'mock · protocol x · 2 tools' }],
       tools: [tool('retrieve'), tool('create_entity')],
     };
     const checks = byId(
@@ -29,7 +27,10 @@ describe('diagnose', () => {
       ),
     );
     expect(checks.permissions?.state).toBe('ok');
-    expect(checks.retrieve).toMatchObject({ state: 'ok', evidence: 'retrieve is in the tool list.' });
+    expect(checks.retrieve).toMatchObject({
+      state: 'ok',
+      evidence: 'retrieve is in the tool list.',
+    });
     expect(checks.ask?.state).toBe('attention');
     expect(checks.writes?.evidence).toContain('create_entity');
     expect(checks.entitlement?.state).toBe('not_checked');

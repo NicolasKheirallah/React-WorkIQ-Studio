@@ -21,7 +21,9 @@ export function evaluateAssertions(lines: readonly string[], outcome: CallOutcom
   const text = () => (JSON.stringify(outcome.result) ?? '').toLowerCase();
   const paths = () => jsonLeaves(outcome.result, '', 10_000).rows.map((row) => row.path);
   const has = (path: string) =>
-    paths().some((leaf) => leaf === path || leaf.startsWith(`${path}.`) || leaf.startsWith(`${path}[`));
+    paths().some(
+      (leaf) => leaf === path || leaf.startsWith(`${path}.`) || leaf.startsWith(`${path}[`),
+    );
 
   return lines
     .map((line) => line.trim())
@@ -107,6 +109,8 @@ export function runReport(rows: readonly RunRow[]): string {
 export function compareRuns(baseline: readonly RunRow[], current: readonly RunRow[]): string[] {
   return current.flatMap((row) => {
     const before = baseline.find((entry) => entry.id === row.id);
-    return before && before.state !== row.state ? [`${row.name}: ${before.state} → ${row.state}`] : [];
+    return before && before.state !== row.state
+      ? [`${row.name}: ${before.state} → ${row.state}`]
+      : [];
   });
 }

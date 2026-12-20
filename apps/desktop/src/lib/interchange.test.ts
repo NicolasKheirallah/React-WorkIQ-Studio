@@ -3,7 +3,14 @@ import { fromHttpFile, fromPostman, isPostman, toHttpFile, toPostman } from './i
 import type { SavedRequest } from './ipc-types';
 
 const requests: SavedRequest[] = [
-  { id: '1', name: 'Fetch rows', createdAt: '', toolName: 'fetch', transportKind: 'demo', arguments: { a: 1 } },
+  {
+    id: '1',
+    name: 'Fetch rows',
+    createdAt: '',
+    toolName: 'fetch',
+    transportKind: 'demo',
+    arguments: { a: 1 },
+  },
 ];
 
 describe('interchange', () => {

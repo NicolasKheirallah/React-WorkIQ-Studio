@@ -37,7 +37,12 @@ export function latencyStats(traces: readonly TraceRecord[]) {
   return [...groups]
     .map(([name, values]) => {
       const sorted = [...values].sort((x, y) => x - y);
-      return { name, count: sorted.length, p50: percentile(sorted, 0.5), p95: percentile(sorted, 0.95) };
+      return {
+        name,
+        count: sorted.length,
+        p50: percentile(sorted, 0.5),
+        p95: percentile(sorted, 0.95),
+      };
     })
     .sort((x, y) => y.p95 - x.p95);
 }

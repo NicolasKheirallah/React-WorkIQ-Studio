@@ -103,7 +103,8 @@ export function sameCapabilitySet(
 export function matchingPresetId(draft: RetrieveDraft): string | null {
   const matching = RETRIEVAL_PRESETS.find(
     (preset) =>
-      preset.strategy === draft.strategy && sameCapabilitySet(preset.capabilities, draft.capabilities),
+      preset.strategy === draft.strategy &&
+      sameCapabilitySet(preset.capabilities, draft.capabilities),
   );
   return matching?.id ?? null;
 }

@@ -21,7 +21,11 @@ const tool = (name: string, required: string[] = []) => ({
 
 function api(overrides: Partial<ConnectionApi> = {}): ConnectionApi {
   return {
-    authStatus: vi.fn(async () => ({ state: 'authenticated' as const, scopes: ['WorkIQ.Read'], hasRefreshToken: true })),
+    authStatus: vi.fn(async () => ({
+      state: 'authenticated' as const,
+      scopes: ['WorkIQ.Read'],
+      hasRefreshToken: true,
+    })),
     mcpHttpConnect: vi.fn(async () => ({
       sessionId: 's1',
       transport: 'http' as const,
@@ -33,7 +37,12 @@ function api(overrides: Partial<ConnectionApi> = {}): ConnectionApi {
       warnings: [],
       connectedAt: '',
     })),
-    mcpCallTool: vi.fn(async () => ({ requestId: 'r1', result: { content: [] }, isError: false, durationMs: 3 })),
+    mcpCallTool: vi.fn(async () => ({
+      requestId: 'r1',
+      result: { content: [] },
+      isError: false,
+      durationMs: 3,
+    })),
     mcpDisconnect: vi.fn(async () => true),
     ...overrides,
   };
@@ -51,7 +60,11 @@ describe('testConnection', () => {
 
   it('stops at sign-in and says why the later steps did not run', async () => {
     const calls = api({
-      authStatus: vi.fn(async () => ({ state: 'signedOut' as const, scopes: [], hasRefreshToken: false })),
+      authStatus: vi.fn(async () => ({
+        state: 'signedOut' as const,
+        scopes: [],
+        hasRefreshToken: false,
+      })),
     });
     const report = await testConnection(profile, 'https://workiq.svc.cloud.microsoft/mcp', calls);
     expect(states(report.steps)).toEqual(['profile:passed', 'sign_in:failed', 'server:skipped']);
@@ -64,7 +77,11 @@ describe('testConnection', () => {
       'https://workiq.svc.cloud.microsoft/mcp',
       api({
         mcpHttpConnect: vi.fn(() =>
-          Promise.reject({ code: 'mcp_forbidden', message: 'Not allowed.', details: { status: 403 } }),
+          Promise.reject({
+            code: 'mcp_forbidden',
+            message: 'Not allowed.',
+            details: { status: 403 },
+          }),
         ),
       }),
     );

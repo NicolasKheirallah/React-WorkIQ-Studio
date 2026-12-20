@@ -117,7 +117,9 @@ export function buildResponses(
         else {
           const number = Number(raw);
           if (!Number.isFinite(number) || (field.type === 'integer' && !Number.isInteger(number))) {
-            throw new Error(`"${field.name}" must be ${field.type === 'integer' ? 'a whole' : 'a'} number.`);
+            throw new Error(
+              `"${field.name}" must be ${field.type === 'integer' ? 'a whole' : 'a'} number.`,
+            );
           }
           content[field.name] = number;
         }
@@ -137,19 +139,39 @@ export function demoRead(method: string, params: Record<string, unknown>): unkno
     case 'resources/list':
       return {
         resources: [
-          { uri: 'demo://contoso/launch-plan', name: 'Launch plan (synthetic)', description: 'A made-up document.' },
+          {
+            uri: 'demo://contoso/launch-plan',
+            name: 'Launch plan (synthetic)',
+            description: 'A made-up document.',
+          },
         ],
       };
     case 'resources/read':
-      return { contents: [{ uri: params.uri, mimeType: 'text/plain', text: 'Synthetic resource text.' }] };
+      return {
+        contents: [{ uri: params.uri, mimeType: 'text/plain', text: 'Synthetic resource text.' }],
+      };
     case 'prompts/list':
       return {
         prompts: [
-          { name: 'summarise', description: 'Summarise a topic (synthetic).', arguments: [{ name: 'topic', required: true }] },
+          {
+            name: 'summarise',
+            description: 'Summarise a topic (synthetic).',
+            arguments: [{ name: 'topic', required: true }],
+          },
         ],
       };
     case 'prompts/get':
-      return { messages: [{ role: 'user', content: { type: 'text', text: `Summarise ${String(record(params.arguments).topic ?? '')}.` } }] };
+      return {
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: `Summarise ${String(record(params.arguments).topic ?? '')}.`,
+            },
+          },
+        ],
+      };
     default:
       return {};
   }

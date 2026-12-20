@@ -1,11 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  Button,
-  Checkbox,
-  Input,
-  Textarea,
-  ToggleButton,
-} from '@fluentui/react-components';
+import { Button, Checkbox, Input, Textarea, ToggleButton } from '@fluentui/react-components';
 import {
   Add16Regular,
   ArrowClockwise20Regular,
@@ -22,11 +16,7 @@ import {
   Warning20Regular,
   WindowDevTools20Regular,
 } from '@fluentui/react-icons';
-import {
-  classifyTool,
-  evaluateInvocation,
-  newId,
-} from '@workiq-studio/core';
+import { classifyTool, evaluateInvocation, newId } from '@workiq-studio/core';
 import { useAppStore } from '@/app/store';
 import { useLibraryStore } from '@/app/library-store';
 import { ApprovalDialog } from '@/features/mcp/ApprovalDialog';
@@ -215,9 +205,7 @@ export function WorkIQExplorer() {
   const currentMode = connection.kind === 'demo' ? 'demo' : 'live';
   const askTool = withPolicy(connection.tools.find((tool) => tool.name === 'ask'));
   const retrieveTool = withPolicy(connection.tools.find((tool) => tool.name === 'retrieve'));
-  const searchPathsTool = withPolicy(
-    connection.tools.find((tool) => tool.name === 'search_paths'),
-  );
+  const searchPathsTool = withPolicy(connection.tools.find((tool) => tool.name === 'search_paths'));
   const getSchemaTool = withPolicy(connection.tools.find((tool) => tool.name === 'get_schema'));
   const activeTurns = activeConversation?.turns ?? [];
   const crossModeConversation =
@@ -231,15 +219,13 @@ export function WorkIQExplorer() {
     RETRIEVAL_STRATEGIES[0]!;
   const selectedPathEntry = pathCatalog.find((entry) => entry.path === selectedPath) ?? null;
   const allowedSchemaOperations = selectedPathEntry
-    ? SCHEMA_OPERATION_TYPES.filter((operation) =>
-        selectedPathEntry.operations.includes(operation),
-      )
+    ? SCHEMA_OPERATION_TYPES.filter((operation) => selectedPathEntry.operations.includes(operation))
     : [];
   const effectiveSchemaOperation: SchemaOperationType = allowedSchemaOperations.includes(
     schemaOperation,
   )
     ? schemaOperation
-    : allowedSchemaOperations[0] ?? 'fetch';
+    : (allowedSchemaOperations[0] ?? 'fetch');
 
   useEffect(() => {
     let alive = true;
@@ -376,14 +362,19 @@ export function WorkIQExplorer() {
       setAskError(draftProblem);
       return;
     }
-    const args = argsOverride ?? buildAskArguments(askDraft, activeConversation?.serverConversationId);
+    const args =
+      argsOverride ?? buildAskArguments(askDraft, activeConversation?.serverConversationId);
     const decision = evaluateInvocation(tool, {
       readOnlyMode: settings.readOnlyMode,
       approvalGranted: approved,
     });
     if (!decision.allowed) {
       setAskError(decision.reason);
-      addToast({ tone: 'warning', title: 'Read-only mode blocks this tool', body: decision.reason });
+      addToast({
+        tone: 'warning',
+        title: 'Read-only mode blocks this tool',
+        body: decision.reason,
+      });
       return;
     }
 
@@ -721,8 +712,8 @@ export function WorkIQExplorer() {
             <h1>Work IQ Explorer</h1>
             <p className="page-subtitle">
               Ask Microsoft 365 Copilot, retrieve grounding evidence and browse Work IQ paths
-              without wiring a request by hand. The offline fixture is clearly labelled; live
-              calls use the same MCP connection and safety policy as the Playground.
+              without wiring a request by hand. The offline fixture is clearly labelled; live calls
+              use the same MCP connection and safety policy as the Playground.
             </p>
           </div>
           <div className="page-actions">
@@ -740,9 +731,7 @@ export function WorkIQExplorer() {
         <div className="workiq-connection-strip">
           <span
             className={`workiq-mode-badge ${
-              connection.synthetic
-                ? 'workiq-mode-badge--synthetic'
-                : 'workiq-mode-badge--live'
+              connection.synthetic ? 'workiq-mode-badge--synthetic' : 'workiq-mode-badge--live'
             }`}
           >
             {connection.synthetic ? 'SYNTHETIC DEMO — NOT MICROSOFT 365' : 'LIVE MCP CONNECTION'}
@@ -757,9 +746,7 @@ export function WorkIQExplorer() {
         {!connection.synthetic && connection.warnings.length > 0 ? (
           <div className="callout callout--info">
             <Info20Regular aria-hidden="true" />
-            <span>
-              Server advisories: {connection.warnings.join(' ')}
-            </span>
+            <span>Server advisories: {connection.warnings.join(' ')}</span>
           </div>
         ) : null}
 
@@ -826,7 +813,9 @@ export function WorkIQExplorer() {
               {activeConversation ? (
                 <div className="workiq-conversation-meta">
                   <span className="workiq-meta-label">Conversation</span>
-                  <span className="workiq-conversation-meta__title">{activeConversation.title}</span>
+                  <span className="workiq-conversation-meta__title">
+                    {activeConversation.title}
+                  </span>
                   <span className="workiq-meta-pill">
                     {activeConversation.turns.length}{' '}
                     {activeConversation.turns.length === 1 ? 'turn' : 'turns'}
@@ -848,9 +837,9 @@ export function WorkIQExplorer() {
                 <div className="callout callout--warning" role="status">
                   <Warning20Regular aria-hidden="true" />
                   <span>
-                    This transcript was saved from {conversationModeLabel(activeConversation!.mode)}.
-                    Start a new conversation to ask on {conversationModeLabel(currentMode)}; Studio
-                    will not send a conversation ID across connection modes.
+                    This transcript was saved from {conversationModeLabel(activeConversation!.mode)}
+                    . Start a new conversation to ask on {conversationModeLabel(currentMode)};
+                    Studio will not send a conversation ID across connection modes.
                   </span>
                 </div>
               ) : null}
@@ -990,7 +979,9 @@ export function WorkIQExplorer() {
               {history.length === 0 ? (
                 <div className="workiq-history__empty">
                   <History20Regular aria-hidden="true" />
-                  <p>No saved conversations yet. Your first completed or failed ask is recorded here.</p>
+                  <p>
+                    No saved conversations yet. Your first completed or failed ask is recorded here.
+                  </p>
                 </div>
               ) : (
                 <ul className="workiq-history__list">
@@ -1030,7 +1021,10 @@ export function WorkIQExplorer() {
         ) : null}
 
         {workflow === 'retrieve' ? (
-          <section className="workiq-panel workiq-retrieve" aria-labelledby="workiq-retrieve-heading">
+          <section
+            className="workiq-panel workiq-retrieve"
+            aria-labelledby="workiq-retrieve-heading"
+          >
             <div className="workiq-panel__head">
               <div>
                 <h2 id="workiq-retrieve-heading">Retrieve grounding evidence</h2>
@@ -1145,8 +1139,8 @@ export function WorkIQExplorer() {
                   ))}
                 </div>
                 <p className="field-help">
-                  Leave all unchecked to send no allow-list. Omit or use an empty array to search all
-                  sources available to the agent and strategy.
+                  Leave all unchecked to send no allow-list. Omit or use an empty array to search
+                  all sources available to the agent and strategy.
                 </p>
               </fieldset>
 
@@ -1318,7 +1312,9 @@ export function WorkIQExplorer() {
                             className="workiq-source__markdown"
                           />
                         ) : (
-                          <p className="workiq-source__empty">This source contains no extract text.</p>
+                          <p className="workiq-source__empty">
+                            This source contains no extract text.
+                          </p>
                         )}
                         <MetadataChips source={source} />
                       </li>
@@ -1341,8 +1337,8 @@ export function WorkIQExplorer() {
                 <h3>Grounding sources will appear here</h3>
                 <p>
                   Choose a preset or build your own strategy/capability allow-list, then run
-                  Retrieve grounding. Sources are numbered and show every returned extract,
-                  metadata field and relevance score; missing scores are not invented.
+                  Retrieve grounding. Sources are numbered and show every returned extract, metadata
+                  field and relevance score; missing scores are not invented.
                 </p>
               </div>
             )}
@@ -1350,7 +1346,10 @@ export function WorkIQExplorer() {
         ) : null}
 
         {workflow === 'discover' ? (
-          <section className="workiq-panel workiq-discover" aria-labelledby="workiq-discover-heading">
+          <section
+            className="workiq-panel workiq-discover"
+            aria-labelledby="workiq-discover-heading"
+          >
             <div className="workiq-panel__head">
               <div>
                 <h2 id="workiq-discover-heading">Paths &amp; schemas</h2>
@@ -1414,7 +1413,10 @@ export function WorkIQExplorer() {
             ) : null}
 
             <div className="workiq-discover-grid">
-              <section className="workiq-path-catalog" aria-labelledby="workiq-path-catalog-heading">
+              <section
+                className="workiq-path-catalog"
+                aria-labelledby="workiq-path-catalog-heading"
+              >
                 <div className="workiq-subhead">
                   <h3 id="workiq-path-catalog-heading">API paths</h3>
                   {pathCatalog.length > 0 ? (
@@ -1428,7 +1430,9 @@ export function WorkIQExplorer() {
                 ) : pathCatalog.length === 0 ? (
                   <div className="workiq-empty workiq-empty--compact">
                     <WindowDevTools20Regular aria-hidden="true" />
-                    <h3>{pathsSearched ? 'No paths matched that filter' : 'Discover a path first'}</h3>
+                    <h3>
+                      {pathsSearched ? 'No paths matched that filter' : 'Discover a path first'}
+                    </h3>
                     <p>
                       {pathsSearched
                         ? 'The server returned no paths for this filter. Try a shorter prefix or a different expression.'
@@ -1504,9 +1508,7 @@ export function WorkIQExplorer() {
                           id="workiq-schema-format"
                           className="native-select"
                           value={schemaFormat}
-                          onChange={(event) =>
-                            setSchemaFormat(event.target.value as SchemaFormat)
-                          }
+                          onChange={(event) => setSchemaFormat(event.target.value as SchemaFormat)}
                         >
                           <option value="jsonschema">JSON Schema</option>
                           <option value="typescript">TypeScript</option>
@@ -1517,9 +1519,7 @@ export function WorkIQExplorer() {
                         icon={<ArrowClockwise20Regular />}
                         onClick={() => void requestSchema()}
                         disabled={
-                          schemaLoading ||
-                          !getSchemaTool ||
-                          allowedSchemaOperations.length === 0
+                          schemaLoading || !getSchemaTool || allowedSchemaOperations.length === 0
                         }
                       >
                         {schemaLoading ? 'Loading schema…' : 'Get schema'}
@@ -1529,11 +1529,13 @@ export function WorkIQExplorer() {
                       Selected path: <code>{selectedPathEntry.path}</code>. Server-reported
                       operations: <code>{selectedPathEntry.operations.join(', ') || 'none'}</code>.
                       {selectedPathEntry.operations.some(
-                        (operation) => !SCHEMA_OPERATION_TYPES.includes(operation as SchemaOperationType),
+                        (operation) =>
+                          !SCHEMA_OPERATION_TYPES.includes(operation as SchemaOperationType),
                       ) ? (
                         <>
                           {' '}
-                          Some operations are not accepted by <code>get_schema</code>&apos;s declared
+                          Some operations are not accepted by <code>get_schema</code>&apos;s
+                          declared
                           <code>operationType</code> enum (fetch, create, update), so they are not
                           offered here.
                         </>

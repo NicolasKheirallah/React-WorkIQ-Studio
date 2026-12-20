@@ -12,7 +12,9 @@ test('Work IQ Explorer gates ask, continues a conversation, saves history and de
   await expect(page.locator('.workiq-mode-badge')).toContainText(
     'SYNTHETIC DEMO — NOT MICROSOFT 365',
   );
-  await expect(page.getByRole('heading', { name: 'No turns in this conversation yet' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'No turns in this conversation yet' }),
+  ).toBeVisible();
   await expect(page.locator('.workiq-readonly-note')).toContainText('Read-only mode is on');
 
   await page.getByRole('button', { name: 'Ask Copilot', exact: true }).click();
@@ -63,8 +65,7 @@ test('Work IQ Explorer gates ask, continues a conversation, saves history and de
   expect(traces.every((trace) => trace.synthetic === true)).toBe(true);
   expect(traces.some((trace) => trace.response.status === 'success')).toBe(true);
   const followUpTrace = traces.find(
-    (trace) =>
-      (trace.request.arguments as Record<string, unknown>).question === followUp,
+    (trace) => (trace.request.arguments as Record<string, unknown>).question === followUp,
   );
   expect(followUpTrace?.request.arguments).toMatchObject({
     question: followUp,
@@ -100,7 +101,9 @@ test('Work IQ Explorer gates ask, continues a conversation, saves history and de
     .click();
   await expect(page.locator('.workiq-history__list')).toHaveCount(0);
   await expect(page.locator('.workiq-turn')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'No turns in this conversation yet' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'No turns in this conversation yet' }),
+  ).toBeVisible();
   const afterDelete = await readLocalDocuments<ConversationRecord>(page, 'workiq_conversations');
   expect(Object.keys(afterDelete)).toHaveLength(0);
 });
@@ -134,9 +137,7 @@ test('Work IQ Explorer retrieve presets, sources and trace are honest about synt
     page.getByRole('button', { name: 'Retrieve grounding', exact: true }),
   ).toBeDisabled();
   await page.locator('#workiq-agent-id').fill('');
-  await expect(
-    page.getByRole('button', { name: 'Retrieve grounding', exact: true }),
-  ).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Retrieve grounding', exact: true })).toBeEnabled();
 
   await expectNoAxeViolations(page, 'Work IQ Explorer retrieve form');
   await page.getByRole('button', { name: 'Retrieve grounding', exact: true }).click();
@@ -385,9 +386,9 @@ test('Work IQ Explorer live path reuses MCP transport and carries the returned c
   expect(calls.connect).toHaveLength(1);
   expect(calls.connect[0].endpoint).toContain('workiq.svc.cloud.microsoft');
   expect(calls.connect[0].requiredScopes).toContain('WorkIQ.Read');
-  expect(
-    calls.connect[0].auth.scopes.some((scope: string) => scope.endsWith('/WorkIQ.Read')),
-  ).toBe(true);
+  expect(calls.connect[0].auth.scopes.some((scope: string) => scope.endsWith('/WorkIQ.Read'))).toBe(
+    true,
+  );
   expect(JSON.stringify(calls.connect[0])).not.toMatch(/accessToken|refreshToken/i);
   const asks = calls.tools.filter((call: any) => call.name === 'ask');
   expect(asks).toHaveLength(2);

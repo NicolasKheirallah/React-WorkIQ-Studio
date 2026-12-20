@@ -61,8 +61,9 @@ export function diffCatalogs(
 }
 
 const required = (tool: CatalogTool) =>
-  [...((tool.inputSchema as { required?: string[] } | undefined)?.required ?? [])].sort().join(', ') ||
-  'none';
+  [...((tool.inputSchema as { required?: string[] } | undefined)?.required ?? [])]
+    .sort()
+    .join(', ') || 'none';
 
 /** Names and required arguments only: wording differs between any two sources. */
 export function compareWithDocumented(

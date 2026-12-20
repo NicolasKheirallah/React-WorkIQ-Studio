@@ -3,7 +3,9 @@ import { explainError } from './explain-error';
 
 describe('explainError', () => {
   it('recognises a Microsoft sign-in code inside a longer message', () => {
-    const [found] = explainError('interaction failed: AADSTS50011: The redirect URI does not match.');
+    const [found] = explainError(
+      'interaction failed: AADSTS50011: The redirect URI does not match.',
+    );
     expect(found).toMatchObject({ code: 'AADSTS50011' });
     expect(found!.fix).toContain('http://localhost');
   });

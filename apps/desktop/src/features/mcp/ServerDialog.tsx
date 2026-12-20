@@ -115,7 +115,9 @@ export function ServerDialog({
             {view === 'resources' ? (
               <>
                 <Button
-                  onClick={() => void read('resources/list').then((r) => r && setResources(readResources(r)))}
+                  onClick={() =>
+                    void read('resources/list').then((r) => r && setResources(readResources(r)))
+                  }
                 >
                   List resources
                 </Button>
@@ -127,7 +129,9 @@ export function ServerDialog({
                       <Button
                         size="small"
                         aria-label={`Read ${resource.name}`}
-                        onClick={() => void show(resource.name, 'resources/read', { uri: resource.uri })}
+                        onClick={() =>
+                          void show(resource.name, 'resources/read', { uri: resource.uri })
+                        }
                       >
                         Read
                       </Button>
@@ -140,7 +144,9 @@ export function ServerDialog({
             {view === 'prompts' ? (
               <>
                 <Button
-                  onClick={() => void read('prompts/list').then((r) => r && setPrompts(readPrompts(r)))}
+                  onClick={() =>
+                    void read('prompts/list').then((r) => r && setPrompts(readPrompts(r)))
+                  }
                 >
                   List prompts
                 </Button>
@@ -153,10 +159,15 @@ export function ServerDialog({
                         <Input
                           key={argument.name}
                           aria-label={`${prompt.name}: ${argument.name}`}
-                          placeholder={argument.required ? `${argument.name} (required)` : argument.name}
+                          placeholder={
+                            argument.required ? `${argument.name} (required)` : argument.name
+                          }
                           value={values[`${prompt.name}.${argument.name}`] ?? ''}
                           onChange={(_, data) =>
-                            setValues({ ...values, [`${prompt.name}.${argument.name}`]: data.value })
+                            setValues({
+                              ...values,
+                              [`${prompt.name}.${argument.name}`]: data.value,
+                            })
                           }
                         />
                       ))}
@@ -203,7 +214,9 @@ export function ServerDialog({
                   </Button>
                   <Button
                     disabled={!values.taskId}
-                    onClick={() => void show('Task result', 'tasks/result', { taskId: values.taskId })}
+                    onClick={() =>
+                      void show('Task result', 'tasks/result', { taskId: values.taskId })
+                    }
                   >
                     Get result
                   </Button>

@@ -235,7 +235,9 @@ function readThumbnails(rawThumbnails: unknown): {
     );
   }
   if (skippedTooMany > 0) {
-    warnings.push(`${skippedTooMany} thumbnail${skippedTooMany === 1 ? '' : 's'} over the 25-per-hit display cap were omitted.`);
+    warnings.push(
+      `${skippedTooMany} thumbnail${skippedTooMany === 1 ? '' : 's'} over the 25-per-hit display cap were omitted.`,
+    );
   }
   return { thumbnails, warnings };
 }

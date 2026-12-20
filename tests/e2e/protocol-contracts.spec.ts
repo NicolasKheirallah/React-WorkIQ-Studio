@@ -6,7 +6,9 @@ test('protocol contracts compares seven surfaces and explains which ones do not 
 }) => {
   await page.goto('/#/protocol-contracts');
   await expect(page.getByRole('heading', { name: 'Protocol contracts', level: 1 })).toBeVisible();
-  await expect(page.locator('.compare-warning')).toContainText('Nothing here is a universal Copilot API');
+  await expect(page.locator('.compare-warning')).toContainText(
+    'Nothing here is a universal Copilot API',
+  );
   await expect(page.locator('.compare-card')).toHaveCount(7);
 
   const rest = page.locator('#compare-workiq-rest-chat');

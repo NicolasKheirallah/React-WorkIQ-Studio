@@ -14,7 +14,10 @@ test('permission inspector evaluates a profile, exports a report and explains ac
   await page.locator('#profile-name').fill('Permission test work profile');
   await page.locator('#profile-tenant').fill('contoso.onmicrosoft.com');
   await page.locator('#profile-client-id').fill('77777777-7777-7777-7777-777777777777');
-  await page.locator('.connection-form').getByRole('button', { name: 'Save profile', exact: true }).click();
+  await page
+    .locator('.connection-form')
+    .getByRole('button', { name: 'Save profile', exact: true })
+    .click();
   await expect(page.getByRole('heading', { name: 'Permission test work profile' })).toBeVisible();
 
   await page.goto('/#/permissions');
@@ -38,13 +41,15 @@ test('permission inspector evaluates a profile, exports a report and explains ac
   await expect(page.locator('.access-rule')).toHaveCount(8);
   await expectNoAxeViolations(page, 'Permission inspector');
 
-  await page.locator('#access-error').fill(
-    'AADSTS65001: The user or administrator has not consented to use the application',
-  );
+  await page
+    .locator('#access-error')
+    .fill('AADSTS65001: The user or administrator has not consented to use the application');
   const hints = page.locator('.access-hints');
   await expect(hints).toContainText('AADSTS65001');
   await expect(hints).toContainText('Nobody has consented');
-  await page.locator('#access-error').fill('HTTP 403 Authorization_RequestDenied: Insufficient privileges');
+  await page
+    .locator('#access-error')
+    .fill('HTTP 403 Authorization_RequestDenied: Insufficient privileges');
   await expect(hints).toContainText('http-403');
   await expect(hints).toContainText('not only a missing permission');
   await page.locator('#access-error').fill('HTTP 401 Unauthenticated');
@@ -64,7 +69,9 @@ test('permission inspector evaluates a profile, exports a report and explains ac
     caveat: string;
     profile: { scopes: string[] };
   };
-  expect(file.suggestedFilename()).toBe('workiq-permission-report-permission-test-work-profile.json');
+  expect(file.suggestedFilename()).toBe(
+    'workiq-permission-report-permission-test-work-profile.json',
+  );
   expect(report.kind).toBe('workiq-studio.permission-inspector');
   expect(report.activeResource).toBe('workiq');
   expect(report.counts).toEqual({ ready: 1, missing: 4, other: 3 });

@@ -17,7 +17,12 @@ const KIND = 'workiq-studio-backup';
 
 export function buildBackup(data: Backup): string {
   return JSON.stringify(
-    { kind: KIND, schemaVersion: 1, exportedAt: new Date().toISOString(), ...sanitizeForExport(data).value },
+    {
+      kind: KIND,
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      ...sanitizeForExport(data).value,
+    },
     null,
     2,
   );

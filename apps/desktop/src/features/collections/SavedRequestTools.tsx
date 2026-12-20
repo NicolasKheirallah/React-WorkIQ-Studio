@@ -21,7 +21,10 @@ export function SavedRequestTools({ request }: { request: SavedRequest }) {
 
   const copy = async (language: SnippetLanguage) => {
     const ok = await copyText(codeSnippet(request, language) ?? '');
-    addToast({ tone: ok ? 'success' : 'error', title: ok ? 'Code copied' : 'Clipboard unavailable' });
+    addToast({
+      tone: ok ? 'success' : 'error',
+      title: ok ? 'Code copied' : 'Clipboard unavailable',
+    });
   };
 
   return (
@@ -81,7 +84,12 @@ export function SavedRequestTools({ request }: { request: SavedRequest }) {
       </Button>
       {request.transportKind === 'http' && request.endpoint
         ? LANGUAGES.map(([language, name]) => (
-            <Button key={language} size="small" appearance="subtle" onClick={() => void copy(language)}>
+            <Button
+              key={language}
+              size="small"
+              appearance="subtle"
+              onClick={() => void copy(language)}
+            >
               Copy as {name}
             </Button>
           ))

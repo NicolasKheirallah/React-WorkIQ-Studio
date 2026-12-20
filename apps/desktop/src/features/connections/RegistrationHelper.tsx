@@ -17,7 +17,10 @@ export function RegistrationHelper({ profile }: { profile: ConnectionProfile }) 
 
   const copy = async () => {
     const ok = await copyText(COMMAND);
-    addToast({ tone: ok ? 'success' : 'error', title: ok ? 'Command copied' : 'Clipboard unavailable' });
+    addToast({
+      tone: ok ? 'success' : 'error',
+      title: ok ? 'Command copied' : 'Clipboard unavailable',
+    });
   };
 
   return (

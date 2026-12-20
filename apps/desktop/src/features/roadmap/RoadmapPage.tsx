@@ -115,7 +115,8 @@ const CAPABILITIES: Capability[] = [
     icon: <CompassNorthwest20Regular />,
     summary:
       'Delegated Microsoft Graph exploration with paging, delta, batch, throttling diagnostics and permission guidance.',
-    shipped: 'A delegated request builder for graph.microsoft.com v1.0 and beta, with approval for anything but GET, paging and delta links, $batch and $metadata, response headers for throttling, and typical permissions per path. Synthetic demo in the browser.',
+    shipped:
+      'A delegated request builder for graph.microsoft.com v1.0 and beta, with approval for anything but GET, paging and delta links, $batch and $metadata, response headers for throttling, and typical permissions per path. Synthetic demo in the browser.',
     gaps: 'Not verified against a tenant. No Graph SDK snippets, no metadata browser beyond the raw document, and the permission table covers common paths only.',
   },
   {
@@ -150,7 +151,8 @@ const CAPABILITIES: Capability[] = [
     icon: <WindowDevTools20Regular />,
     summary:
       'Protocol-native A2A task and agent-card inspection, plus a REST request builder for documented Work IQ endpoints.',
-    shipped: 'A2A 1.0 and 0.3 send, stream, get and cancel with an event timeline and replies to paused tasks; agent card fetch and reading. Work IQ REST chat has its own page. Synthetic demo in the browser.',
+    shipped:
+      'A2A 1.0 and 0.3 send, stream, get and cancel with an event timeline and replies to paused tasks; agent card fetch and reading. Work IQ REST chat has its own page. Synthetic demo in the browser.',
     gaps: 'Not verified against a live agent. No task resubscribe in the window, no push notifications, and no general REST request builder for other Work IQ endpoints.',
   },
   {
@@ -161,7 +163,8 @@ const CAPABILITIES: Capability[] = [
     icon: <Beaker20Regular />,
     summary:
       'Local datasets, retrieval/citation metrics, latency/error tracking and regression reports.',
-    shipped: 'Retrieval datasets with expected sources, hit rate, recall and MRR, repeated runs, baselines and reports on the Retrieval Inspector page; a command-line runner for collections.',
+    shipped:
+      'Retrieval datasets with expected sources, hit rate, recall and MRR, repeated runs, baselines and reports on the Retrieval Inspector page; a command-line runner for collections.',
     gaps: 'Retrieval only: no answer-quality scoring, and not run against a tenant.',
   },
   {
@@ -174,8 +177,7 @@ const CAPABILITIES: Capability[] = [
       'Compare MCP, A2A, REST, Copilot APIs and Graph without pretending they are semantically equivalent.',
     shipped:
       'Compare surfaces (#/compare) runs one question through MCP ask, MCP retrieve, Work IQ REST chat, A2A and Graph Retrieval, with replies side by side and the source links they share. Protocol contracts (#/protocol-contracts) is a docs-derived guide to seven surfaces: auth resource/scopes, request and response shapes, streaming, state, limits and five naming traps, with a task-based chooser and links to the wired playgrounds.',
-    gaps:
-      'Not verified against a tenant. The runner compares text and links only and does not judge which answer is better; the contracts guide is a dated research snapshot, not live schema introspection. A2A comparison uses the demo message path only.',
+    gaps: 'Not verified against a tenant. The runner compares text and links only and does not judge which answer is better; the contracts guide is a dated research snapshot, not live schema introspection. A2A comparison uses the demo message path only.',
   },
   {
     id: 'security-inspector',
@@ -261,7 +263,8 @@ const PHASES = [
   {
     id: '5',
     title: 'Phase 5 — A2A, REST, Graph, collections (0.2 beta)',
-    status: 'Collections, Graph Explorer, A2A Playground and Work IQ REST chat added (live unverified)',
+    status:
+      'Collections, Graph Explorer, A2A Playground and Work IQ REST chat added (live unverified)',
     tone: 'partial',
   },
   {

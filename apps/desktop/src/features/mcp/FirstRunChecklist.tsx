@@ -20,9 +20,7 @@ export function FirstRunChecklist({
   const liveTraces = useLibraryStore((state) => state.traces).filter(
     (trace) => !trace.synthetic && trace.surface !== 'retrieval',
   );
-  const readDone = liveTraces.some(
-    (trace) => trace.response.ok && trace.policy?.access === 'read',
-  );
+  const readDone = liveTraces.some((trace) => trace.response.ok && trace.policy?.access === 'read');
   if (dismissed || readDone) return null;
 
   const steps = [

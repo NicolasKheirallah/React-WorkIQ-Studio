@@ -198,7 +198,11 @@ export function A2aPage() {
           style={{ width: '100%' }}
         />
         <div className="env-row">
-          <Button appearance="primary" disabled={busy || !text.trim()} onClick={() => void run('send')}>
+          <Button
+            appearance="primary"
+            disabled={busy || !text.trim()}
+            onClick={() => void run('send')}
+          >
             Send
           </Button>
           <Button disabled={busy || !text.trim()} onClick={() => void run('stream')}>

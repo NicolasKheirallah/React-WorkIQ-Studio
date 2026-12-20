@@ -39,9 +39,9 @@ describe('Work IQ REST chat helpers', () => {
     expect(workIqRestDraftProblem({ ...draft, timeZone: 'Not/AZone' })).toContain(
       'not a recognised IANA time zone',
     );
-    expect(workIqRestDraftProblem({ ...draft, fileUrisText: 'http://contoso.example/a' })).toContain(
-      'https',
-    );
+    expect(
+      workIqRestDraftProblem({ ...draft, fileUrisText: 'http://contoso.example/a' }),
+    ).toContain('https');
     expect(
       workIqRestDraftProblem({
         ...draft,

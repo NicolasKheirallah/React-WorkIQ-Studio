@@ -160,7 +160,10 @@ export function ConnectionDialog({
   const selectedProfile = profiles.find((profile) => profile.id === profileId);
   const isWorkIqEndpoint = (() => {
     try {
-      const { value } = resolveVariables(endpoint, activeVariables(useAppStore.getState().settings));
+      const { value } = resolveVariables(
+        endpoint,
+        activeVariables(useAppStore.getState().settings),
+      );
       return new URL(value).hostname.toLowerCase() === 'workiq.svc.cloud.microsoft';
     } catch {
       return false;

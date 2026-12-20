@@ -26,7 +26,12 @@ export const PERMISSION_MAP: ReadonlyArray<{
   { method: 'GET', path: /^\/users/, label: '/users', scope: 'User.ReadBasic.All' },
   { method: 'GET', path: /^\/groups/, label: '/groups', scope: 'GroupMember.Read.All' },
   { method: 'GET', path: /^\/me\/chats/, label: '/me/chats', scope: 'Chat.ReadBasic' },
-  { method: 'GET', path: /^\/me\/joinedTeams/, label: '/me/joinedTeams', scope: 'Team.ReadBasic.All' },
+  {
+    method: 'GET',
+    path: /^\/me\/joinedTeams/,
+    label: '/me/joinedTeams',
+    scope: 'Team.ReadBasic.All',
+  },
   { method: 'GET', path: /^\/me\/todo/, label: '/me/todo', scope: 'Tasks.Read' },
   { method: 'GET', path: /^\/me\/contacts/, label: '/me/contacts', scope: 'Contacts.Read' },
 ];
@@ -37,11 +42,27 @@ export const SURFACE_PERMISSIONS: ReadonlyArray<{
   api: 'Work IQ' | 'Microsoft Graph';
   opens: string;
 }> = [
-  { scope: 'WorkIQ.Read', api: 'Work IQ', opens: 'MCP read tools: fetch, search_paths, get_schema, list_agents, retrieve' },
-  { scope: 'WorkIQ.Act', api: 'Work IQ', opens: 'MCP write tools: create, update, delete and actions' },
+  {
+    scope: 'WorkIQ.Read',
+    api: 'Work IQ',
+    opens: 'MCP read tools: fetch, search_paths, get_schema, list_agents, retrieve',
+  },
+  {
+    scope: 'WorkIQ.Act',
+    api: 'Work IQ',
+    opens: 'MCP write tools: create, update, delete and actions',
+  },
   { scope: 'WorkIQAgent.Ask', api: 'Work IQ', opens: 'MCP ask and retrieve, A2A, REST chat' },
-  { scope: 'Files.Read.All + Sites.Read.All', api: 'Microsoft Graph', opens: 'Retrieval API for SharePoint and OneDrive' },
-  { scope: 'ExternalItem.Read.All', api: 'Microsoft Graph', opens: 'Retrieval API for Copilot connectors' },
+  {
+    scope: 'Files.Read.All + Sites.Read.All',
+    api: 'Microsoft Graph',
+    opens: 'Retrieval API for SharePoint and OneDrive',
+  },
+  {
+    scope: 'ExternalItem.Read.All',
+    api: 'Microsoft Graph',
+    opens: 'Retrieval API for Copilot connectors',
+  },
 ];
 
 const resource = (url: string) =>
@@ -115,7 +136,10 @@ export function demoGraph(method: string, url: string): GraphResponse {
               value: [{ subject: 'Synthetic subject' }],
               ...(url.includes('$skiptoken')
                 ? {}
-                : { '@odata.nextLink': 'https://graph.microsoft.com/v1.0/me/messages?$skiptoken=demo' }),
+                : {
+                    '@odata.nextLink':
+                      'https://graph.microsoft.com/v1.0/me/messages?$skiptoken=demo',
+                  }),
             }
           : { synthetic: true, method, path, displayName: 'Synthetic User' };
   return { status: 200, headers: { 'request-id': 'synthetic-request' }, body, durationMs: 12 };

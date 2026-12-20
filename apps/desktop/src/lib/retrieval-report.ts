@@ -1,9 +1,5 @@
 import { sanitizeForExport } from '@workiq-studio/core';
-import type {
-  CopilotRetrievalPayload,
-  CopilotRetrievalResult,
-  GraphApiVersion,
-} from './ipc-types';
+import type { CopilotRetrievalPayload, CopilotRetrievalResult, GraphApiVersion } from './ipc-types';
 import {
   readRetrievalHits,
   retrievalHitTitle,
@@ -153,7 +149,11 @@ function indexHits(hits: RetrievalHitView[]): Map<string, IndexedHit> {
   hits.forEach((hit, offset) => {
     const key = normalizedHitKey(hit);
     if (index.has(key)) return;
-    index.set(key, { rank: offset + 1, ...(bestHitScore(hit) !== undefined ? { score: bestHitScore(hit) } : {}), hit });
+    index.set(key, {
+      rank: offset + 1,
+      ...(bestHitScore(hit) !== undefined ? { score: bestHitScore(hit) } : {}),
+      hit,
+    });
   });
   return index;
 }
@@ -209,7 +209,9 @@ export function compareRetrievalHits(
     onlyB: rows.filter((row) => row.status === 'only-b').length,
     identicalOrder:
       rows.length === shared &&
-      rows.every((row) => row.aRank !== undefined && row.bRank !== undefined && row.aRank === row.bRank),
+      rows.every(
+        (row) => row.aRank !== undefined && row.bRank !== undefined && row.aRank === row.bRank,
+      ),
   };
 }
 
@@ -255,9 +257,13 @@ function reportNotes(runs: RetrievalRun[]): string[] {
     notes.push('Synthetic demo runs are local fixture data, not Microsoft 365 content.');
   }
   if (runs.some((run) => run.mode === 'live')) {
-    notes.push('Live-path runs are sent from the desktop Rust backend; this build has not verified a live success path. Tokens never appear in this report.');
+    notes.push(
+      'Live-path runs are sent from the desktop Rust backend; this build has not verified a live success path. Tokens never appear in this report.',
+    );
   }
-  notes.push('Latency values are measured by this client. Usage/cost is shown only when the response reported it; no cost is estimated.');
+  notes.push(
+    'Latency values are measured by this client. Usage/cost is shown only when the response reported it; no cost is estimated.',
+  );
   return notes;
 }
 
@@ -269,9 +275,7 @@ export function buildRetrievalJsonReport(
   const enriched = runs.map((run, index) => {
     const reading = readings[index];
     const hits = reading?.hits ?? [];
-    const scores = hits
-      .map(bestHitScore)
-      .filter((value): value is number => value !== undefined);
+    const scores = hits.map(bestHitScore).filter((value): value is number => value !== undefined);
     return {
       ...run,
       hitCount: run.result ? hits.length : null,
@@ -301,9 +305,7 @@ export function buildRetrievalJsonReport(
               ],
             }
           : {}),
-        ...(hit.thumbnailWarnings?.length
-          ? { thumbnailWarnings: [...hit.thumbnailWarnings] }
-          : {}),
+        ...(hit.thumbnailWarnings?.length ? { thumbnailWarnings: [...hit.thumbnailWarnings] } : {}),
       })),
       ...(reading?.shapeWarning ? { shapeWarning: reading.shapeWarning } : {}),
     };
@@ -372,7 +374,9 @@ export function buildRetrievalMarkdownReport(
         : `LIVE PATH (UNVERIFIED IN THIS BUILD) · Graph ${run.apiVersion}`;
     lines.push(`## Request ${run.slot}: ${payload.queryString}`, '', `**${badge}**`, '');
     lines.push(`- Data source: ${payload.dataSource}`);
-    lines.push(`- API surface: ${run.apiVersion === 'beta' ? 'Microsoft Graph beta (preview)' : 'Microsoft Graph v1.0'}`);
+    lines.push(
+      `- API surface: ${run.apiVersion === 'beta' ? 'Microsoft Graph beta (preview)' : 'Microsoft Graph v1.0'}`,
+    );
     if (run.includeThumbnails) lines.push('- Thumbnails requested: yes (beta preview)');
     if (payload.maximumNumberOfResults !== undefined) {
       lines.push(`- Maximum results: ${payload.maximumNumberOfResults}`);
@@ -464,7 +468,10 @@ export function buildRetrievalMarkdownReport(
     for (const row of comparison.rows) {
       const source = row.webUrl ?? row.title;
       const score = (value: number | undefined) => (value === undefined ? '—' : value.toFixed(2));
-      const delta = row.scoreDelta === undefined ? '—' : (row.scoreDelta >= 0 ? '+' : '') + row.scoreDelta.toFixed(2);
+      const delta =
+        row.scoreDelta === undefined
+          ? '—'
+          : (row.scoreDelta >= 0 ? '+' : '') + row.scoreDelta.toFixed(2);
       lines.push(
         `| ${row.status} | ${source.replaceAll('|', '\\|')} | ${row.aRank ?? '—'} | ${row.bRank ?? '—'} | ${movementText(row)} | ${score(row.aScore)} | ${score(row.bScore)} | ${delta} |`,
       );

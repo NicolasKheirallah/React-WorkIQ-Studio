@@ -34,7 +34,13 @@ interface Facts {
 }
 
 const STATUS_KEYS = new Set(['status', 'statuscode', 'status_code', 'httpstatus', 'code']);
-const RETRY_KEYS = new Set(['retryafter', 'retry_after', 'retry-after', 'retryafterseconds', 'retrydelay']);
+const RETRY_KEYS = new Set([
+  'retryafter',
+  'retry_after',
+  'retry-after',
+  'retryafterseconds',
+  'retrydelay',
+]);
 const ID_NAMES: Record<string, string> = {
   'request-id': 'request-id',
   requestid: 'request-id',
@@ -47,7 +53,8 @@ const ID_NAMES: Record<string, string> = {
 const ID_VALUE = /^[A-Za-z0-9._:-]{6,128}$/;
 
 function asNumber(value: unknown): number | undefined {
-  const number = typeof value === 'string' && /^\d{1,5}$/.test(value.trim()) ? Number(value) : value;
+  const number =
+    typeof value === 'string' && /^\d{1,5}$/.test(value.trim()) ? Number(value) : value;
   return typeof number === 'number' && Number.isFinite(number) && number >= 0 ? number : undefined;
 }
 
@@ -81,7 +88,9 @@ function readText(text: string, facts: Facts): void {
   }
   const status =
     /\b(?:HTTP|status(?: code)?)[\s:=/]{1,3}([45]\d\d)\b/i.exec(text) ??
-    /\b(429) Too Many Requests\b|\b(403) Forbidden\b|\b(401) Unauthorized\b|\b(503) Service Unavailable\b/i.exec(text);
+    /\b(429) Too Many Requests\b|\b(403) Forbidden\b|\b(401) Unauthorized\b|\b(503) Service Unavailable\b/i.exec(
+      text,
+    );
   if (status) facts.status ??= Number(status.slice(1).find(Boolean));
   const retry = /\bretry[- ](?:after|in)[\s:=]{1,3}(\d{1,5})\b/i.exec(text);
   if (retry) facts.retryAfterSeconds ??= Number(retry[1]);
@@ -147,7 +156,9 @@ function build(kind: FailureKind, label: string, facts: Facts): Failure {
         : `${label} · retry after ${facts.retryAfterSeconds} s`,
     advice: adviceFor(kind, facts.retryAfterSeconds),
     ...(facts.status === undefined ? {} : { status: facts.status }),
-    ...(facts.retryAfterSeconds === undefined ? {} : { retryAfterSeconds: facts.retryAfterSeconds }),
+    ...(facts.retryAfterSeconds === undefined
+      ? {}
+      : { retryAfterSeconds: facts.retryAfterSeconds }),
     correlationIds: [...facts.ids].map(([name, value]) => ({ name, value })),
   };
 }
@@ -158,12 +169,23 @@ export function classifyToolError(result: unknown): Failure {
   const record = (result ?? {}) as Record<string, unknown>;
   readObject(record.structuredContent, facts, 0);
   readText(contentText(result), facts);
-  const label = facts.status === undefined ? 'Tool error' : `Tool error · downstream ${facts.status}`;
+  const label =
+    facts.status === undefined ? 'Tool error' : `Tool error · downstream ${facts.status}`;
   return build(kindForStatus(facts.status, 'tool_error'), label, facts);
 }
 
-const NOT_SENT = new Set(['write_approval_declined', 'read_only_violation', 'confirmation_pending']);
-const NETWORK = new Set(['network_timeout', 'network_connect_failed', 'network_error', 'mcp_stdio_timeout', 'mcp_stdio_closed']);
+const NOT_SENT = new Set([
+  'write_approval_declined',
+  'read_only_violation',
+  'confirmation_pending',
+]);
+const NETWORK = new Set([
+  'network_timeout',
+  'network_connect_failed',
+  'network_error',
+  'mcp_stdio_timeout',
+  'mcp_stdio_closed',
+]);
 
 /** For a call that did not produce a result. */
 export function classifyCallError(error: ApiErrorShape): Failure {
@@ -179,9 +201,11 @@ export function classifyCallError(error: ApiErrorShape): Failure {
   if (typeof details.jsonRpcCode === 'number') {
     return build('protocol', `${KIND_TITLE.protocol} · JSON-RPC ${details.jsonRpcCode}`, facts);
   }
-  const fallback: FailureKind = error.code === 'mcp_auth_required' || error.code === 'auth_required' ? 'sign_in' : 'other';
+  const fallback: FailureKind =
+    error.code === 'mcp_auth_required' || error.code === 'auth_required' ? 'sign_in' : 'other';
   const kind = kindForStatus(facts.status, error.code === 'rate_limited' ? 'throttled' : fallback);
-  const label = facts.status === undefined ? KIND_TITLE[kind] : `${KIND_TITLE[kind]} · HTTP ${facts.status}`;
+  const label =
+    facts.status === undefined ? KIND_TITLE[kind] : `${KIND_TITLE[kind]} · HTTP ${facts.status}`;
   return build(kind, label, facts);
 }
 

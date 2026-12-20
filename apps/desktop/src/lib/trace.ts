@@ -102,9 +102,7 @@ export function createTraceRecord(input: CreateTraceInput): TraceRecord {
     correlationId: newId('corr'),
     protocol: input.protocol ?? 'mcp',
     ...(input.surface ? { surface: input.surface } : {}),
-    operation:
-      input.operation ??
-      (input.toolName ? `tools/call ${input.toolName}` : 'request'),
+    operation: input.operation ?? (input.toolName ? `tools/call ${input.toolName}` : 'request'),
     ...(input.toolName ? { toolName: input.toolName } : {}),
     provider: input.provider,
     connectionLabel: input.connectionLabel,

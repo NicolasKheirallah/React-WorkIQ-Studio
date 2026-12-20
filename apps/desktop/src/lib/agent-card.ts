@@ -31,7 +31,11 @@ export function readAgentCard(source: string): AgentCard {
   if (modern.length === 0 && older.length === 0) {
     throw new Error('This does not look like an agent card: it lists no interface URL.');
   }
-  const dialect = modern.length ? '1.0' : text(card.protocolVersion).startsWith('0.3') ? '0.3' : 'unknown';
+  const dialect = modern.length
+    ? '1.0'
+    : text(card.protocolVersion).startsWith('0.3')
+      ? '0.3'
+      : 'unknown';
   const interfaces = (modern.length ? modern : older.map(record)).map((entry) => ({
     url: text(entry.url),
     binding: text(entry.protocolBinding) || text(entry.transport) || 'not stated',

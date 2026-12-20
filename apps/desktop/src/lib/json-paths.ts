@@ -16,8 +16,7 @@ export function jsonLeaves(
   let truncated = false;
   const walk = (value: unknown, path: string, depth: number) => {
     if (truncated) return;
-    const entries =
-      value && typeof value === 'object' && depth < 30 ? Object.entries(value) : null;
+    const entries = value && typeof value === 'object' && depth < 30 ? Object.entries(value) : null;
     if (entries && entries.length > 0) {
       for (const [key, child] of entries) {
         const step = Array.isArray(value)

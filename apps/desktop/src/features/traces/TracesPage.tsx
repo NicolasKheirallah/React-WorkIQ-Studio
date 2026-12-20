@@ -120,8 +120,8 @@ export function TracesPage() {
             </div>
             <h2>No local traces yet</h2>
             <p>
-              Run a tool in the MCP Playground or a request in the Retrieval Inspector to record
-              its request, response metadata and client-observed timing here. Traces stay on this
+              Run a tool in the MCP Playground or a request in the Retrieval Inspector to record its
+              request, response metadata and client-observed timing here. Traces stay on this
               machine, are redacted before storage and never include access tokens.
             </p>
             <Button appearance="primary" onClick={() => navigate('mcp')}>

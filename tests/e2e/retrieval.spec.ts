@@ -215,9 +215,7 @@ test('beta evidence, comparison, latency/usage and sanitized report export work 
   await expect(page.locator('.retrieval-result-meta')).toContainText('Graph beta (preview)');
   await expect(page.locator('.retrieval-result-meta')).toContainText('Thumbnails requested');
   await expect(page.locator('.retrieval-telemetry')).toContainText('240 ms');
-  await expect(page.locator('.retrieval-telemetry')).toContainText(
-    'Not reported in this response',
-  );
+  await expect(page.locator('.retrieval-telemetry')).toContainText('Not reported in this response');
   await expectNoAxeViolations(page, 'Retrieval Inspector beta evidence');
 
   const stored = await readLocalDocuments<TraceRecord>(page, 'traces');

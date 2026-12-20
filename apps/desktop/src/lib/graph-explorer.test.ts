@@ -28,7 +28,14 @@ describe('graph explorer helpers', () => {
 
 describe('batch, metadata and retry helpers', () => {
   it('lists batch replies and entity types', () => {
-    expect(batchRows({ responses: [{ id: '2', status: 429 }, { id: '1', status: 200 }] })).toEqual([
+    expect(
+      batchRows({
+        responses: [
+          { id: '2', status: 429 },
+          { id: '1', status: 200 },
+        ],
+      }),
+    ).toEqual([
       { id: '1', status: 200 },
       { id: '2', status: 429 },
     ]);

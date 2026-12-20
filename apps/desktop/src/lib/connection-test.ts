@@ -6,7 +6,12 @@ import { classifyTool } from '@workiq-studio/core';
 import type { ConnectionProfile } from '@/app/store';
 import { desktop, toApiError } from './ipc';
 import type { McpTool } from './ipc-types';
-import { ensureOidcScopes, requiredWorkIqScopes, scopeSelectionProblem, shortScope } from './scopes';
+import {
+  ensureOidcScopes,
+  requiredWorkIqScopes,
+  scopeSelectionProblem,
+  shortScope,
+} from './scopes';
 import { classifyCallError, classifyToolError } from './tool-error';
 
 export const WORKIQ_MCP_ENDPOINT = 'https://workiq.svc.cloud.microsoft/mcp';
@@ -39,7 +44,12 @@ const TITLES: Record<TestStep['id'], string> = {
   sample: 'Sample read call',
 };
 
-const step = (id: TestStep['id'], state: TestStep['state'], detail: string, advice?: string): TestStep => ({
+const step = (
+  id: TestStep['id'],
+  state: TestStep['state'],
+  detail: string,
+  advice?: string,
+): TestStep => ({
   id,
   title: TITLES[id],
   state,
@@ -76,7 +86,9 @@ export async function testConnection(
       ? 'The client ID or tenant is missing.'
       : scopeSelectionProblem(profile.scopes);
   if (problem) return skip([step('profile', 'failed', problem, 'Edit the profile.')]);
-  const steps = [step('profile', 'passed', `${profile.tenant} · ${profile.scopes.map(shortScope).join(', ')}`)];
+  const steps = [
+    step('profile', 'passed', `${profile.tenant} · ${profile.scopes.map(shortScope).join(', ')}`),
+  ];
 
   const auth = {
     profileId: profile.id,
@@ -89,7 +101,12 @@ export async function testConnection(
     if (status.state !== 'authenticated') {
       return skip([
         ...steps,
-        step('sign_in', 'failed', status.message ?? 'No session for this profile.', 'Use “Sign in with Microsoft” above.'),
+        step(
+          'sign_in',
+          'failed',
+          status.message ?? 'No session for this profile.',
+          'Use “Sign in with Microsoft” above.',
+        ),
       ]);
     }
     steps.push(step('sign_in', 'passed', status.account?.username ?? 'A token was issued.'));
@@ -113,7 +130,8 @@ export async function testConnection(
     const tool = connected.tools.find(
       (candidate) => !classifyTool(candidate).requiresApproval && needsNoArguments(candidate),
     );
-    if (tool) return { steps, tools: connected.tools, sample: { sessionId: connected.sessionId, tool } };
+    if (tool)
+      return { steps, tools: connected.tools, sample: { sessionId: connected.sessionId, tool } };
     await api.mcpDisconnect(connected.sessionId).catch(() => false);
     return { steps, tools: connected.tools };
   } catch (caught) {

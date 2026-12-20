@@ -1,11 +1,5 @@
 import { useState } from 'react';
-import {
-  Button,
-  Checkbox,
-  Input,
-  Textarea,
-  ToggleButton,
-} from '@fluentui/react-components';
+import { Button, Checkbox, Input, Textarea, ToggleButton } from '@fluentui/react-components';
 import {
   ArrowClockwise20Regular,
   Copy20Regular,
@@ -150,7 +144,7 @@ function snapshotSummaries(snapshots: readonly unknown[]) {
     const parsed = parseChatConversation(snapshot);
     return {
       index: index + 1,
-      ...(parsed?.state ?? parsed?.status ? { state: parsed.state ?? parsed.status } : {}),
+      ...((parsed?.state ?? parsed?.status) ? { state: parsed.state ?? parsed.status } : {}),
       ...(parsed?.turnCount !== undefined ? { turnCount: parsed.turnCount } : {}),
       messageCount: parsed?.messageCount ?? 0,
     };
@@ -386,7 +380,8 @@ export function WorkIqRestPage() {
         if (stream) {
           const snapshots = buildDemoChatSnapshots(question, previous, at);
           const nextConversation = latestChatSnapshot(snapshots);
-          if (!nextConversation) throw invalidResponseError('The synthetic stream had no snapshot.');
+          if (!nextConversation)
+            throw invalidResponseError('The synthetic stream had no snapshot.');
           const durationMs = roundMs(nowMs() - started);
           recordTrace({
             operation: `POST ${prefix}/conversations/{conversationId}/chatOverStream`,
@@ -550,9 +545,7 @@ export function WorkIqRestPage() {
               connectionLabel,
             });
             setError(
-              invalidResponseError(
-                'The Work IQ REST response was not a conversation object.',
-              ),
+              invalidResponseError('The Work IQ REST response was not a conversation object.'),
             );
             return;
           }
@@ -690,9 +683,8 @@ export function WorkIqRestPage() {
         <div className="callout callout--info">
           <Info20Regular aria-hidden="true" />
           <span>
-            Endpoint for this version:{' '}
-            <code>{restBase(version)}</code>. Paths: <code>/conversations</code>,{' '}
-            <code>/conversations/&#123;id&#125;/chat</code> and{' '}
+            Endpoint for this version: <code>{restBase(version)}</code>. Paths:{' '}
+            <code>/conversations</code>, <code>/conversations/&#123;id&#125;/chat</code> and{' '}
             <code>/conversations/&#123;id&#125;/chatOverStream</code>. No API version header is
             documented. Changing version resets the local conversation.
           </span>
@@ -717,13 +709,18 @@ export function WorkIqRestPage() {
                 {workIqProfiles.map((profile) => (
                   <option key={profile.id} value={profile.id}>
                     {profile.name}
-                    {profileCapabilities(profile.scopes).workIqAsk ? '' : ' — missing WorkIQAgent.Ask'}
+                    {profileCapabilities(profile.scopes).workIqAsk
+                      ? ''
+                      : ' — missing WorkIQAgent.Ask'}
                   </option>
                 ))}
               </select>
             </div>
             {selectedProfile ? (
-              <div className="chat-scope-check" aria-label="Work IQ REST permission for the selected profile">
+              <div
+                className="chat-scope-check"
+                aria-label="Work IQ REST permission for the selected profile"
+              >
                 <span className="chat-meta-label">Required delegated permission</span>
                 <ul>
                   <li className={hasAskScope ? 'chat-scope chat-scope--yes' : 'chat-scope'}>
@@ -770,7 +767,10 @@ export function WorkIqRestPage() {
         ) : null}
 
         <div className="chat-layout">
-          <section className="chat-panel chat-conversation" aria-labelledby="workiq-rest-conversation-heading">
+          <section
+            className="chat-panel chat-conversation"
+            aria-labelledby="workiq-rest-conversation-heading"
+          >
             <div className="chat-panel__head">
               <div>
                 <h2 id="workiq-rest-conversation-heading">Conversation</h2>
@@ -827,7 +827,9 @@ export function WorkIqRestPage() {
                               {message.text.trim() ? (
                                 message.text
                               ) : (
-                                <span className="chat-muted">This response message contained no text.</span>
+                                <span className="chat-muted">
+                                  This response message contained no text.
+                                </span>
                               )}
                             </div>
                             <div className="chat-response__meta">
@@ -849,7 +851,9 @@ export function WorkIqRestPage() {
                                       {attribution.providerDisplayName ?? 'Attribution'}
                                     </span>
                                     {attribution.attributionType ? (
-                                      <span className="chat-pill">{attribution.attributionType}</span>
+                                      <span className="chat-pill">
+                                        {attribution.attributionType}
+                                      </span>
                                     ) : null}
                                     {attribution.seeMoreWebUrl ? (
                                       <button
@@ -884,7 +888,9 @@ export function WorkIqRestPage() {
 
                       {turn.snapshots ? (
                         <details className="chat-snapshots">
-                          <summary>SSE snapshots ({turn.snapshotCount ?? turn.snapshots.length})</summary>
+                          <summary>
+                            SSE snapshots ({turn.snapshotCount ?? turn.snapshots.length})
+                          </summary>
                           <p className="field-help">
                             Each SSE data payload is an updated <code>copilotConversation</code>{' '}
                             snapshot. These are not token deltas; intermediate updates may repeat
@@ -893,9 +899,9 @@ export function WorkIqRestPage() {
                           <ol>
                             {turn.snapshots.map((snapshot) => (
                               <li key={snapshot.index}>
-                                Snapshot {snapshot.index}: {snapshot.state ?? 'state not returned'} ·{' '}
-                                {snapshot.turnCount ?? 'no turnCount'} ·{' '}
-                                {snapshot.messageCount} {snapshot.messageCount === 1 ? 'message' : 'messages'}
+                                Snapshot {snapshot.index}: {snapshot.state ?? 'state not returned'}{' '}
+                                · {snapshot.turnCount ?? 'no turnCount'} · {snapshot.messageCount}{' '}
+                                {snapshot.messageCount === 1 ? 'message' : 'messages'}
                               </li>
                             ))}
                           </ol>
@@ -937,7 +943,9 @@ export function WorkIqRestPage() {
                   {error.code ? (
                     <div className="chat-error__code">
                       <code>{error.code}</code>
-                      {error.retryable ? <span> · retryable: {String(error.retryable)}</span> : null}
+                      {error.retryable ? (
+                        <span> · retryable: {String(error.retryable)}</span>
+                      ) : null}
                       {error.status ? <span> · HTTP {error.status}</span> : null}
                     </div>
                   ) : null}
@@ -968,8 +976,8 @@ export function WorkIqRestPage() {
                   placeholder="Ask Copilot about your work…"
                 />
                 <p className="field-help">
-                  {messageLength.toLocaleString()} / 8,000 characters — a Studio local safety
-                  guard, not a documented Work IQ limit.
+                  {messageLength.toLocaleString()} / 8,000 characters — a Studio local safety guard,
+                  not a documented Work IQ limit.
                 </p>
               </div>
 
@@ -1017,7 +1025,8 @@ export function WorkIqRestPage() {
 
               <div className="form-field">
                 <label className="field-label" htmlFor="workiq-rest-context">
-                  Additional context <span className="chat-optional">optional · one item per line</span>
+                  Additional context{' '}
+                  <span className="chat-optional">optional · one item per line</span>
                 </label>
                 <Textarea
                   id="workiq-rest-context"
@@ -1031,8 +1040,8 @@ export function WorkIqRestPage() {
                   placeholder="Example: John Doe’s birthday is January 1st."
                 />
                 <p className="field-help">
-                  Each non-empty line becomes <code>additionalContext[].text</code>. {contextItems.length} / 25
-                  items · each up to 4,000 characters (local guards).
+                  Each non-empty line becomes <code>additionalContext[].text</code>.{' '}
+                  {contextItems.length} / 25 items · each up to 4,000 characters (local guards).
                 </p>
               </div>
 
@@ -1082,7 +1091,10 @@ export function WorkIqRestPage() {
           </section>
 
           <aside className="chat-side" aria-label="Work IQ REST API reference">
-            <section className="chat-panel chat-contract" aria-labelledby="workiq-rest-contract-heading">
+            <section
+              className="chat-panel chat-contract"
+              aria-labelledby="workiq-rest-contract-heading"
+            >
               <h2 id="workiq-rest-contract-heading">What this API is</h2>
               <p>
                 Host: <code>workiq.svc.cloud.microsoft</code>. The base path selects the route:{' '}
@@ -1090,12 +1102,15 @@ export function WorkIqRestPage() {
                 no documented API-version header; changing the path changes the version.
               </p>
               <p>
-                This is not the Graph-hosted Copilot Chat API (<code>graph.microsoft.com/beta</code>) and not the
-                MCP <code>ask</code> tool. Conversation state is not saved by Studio.
+                This is not the Graph-hosted Copilot Chat API (<code>graph.microsoft.com/beta</code>
+                ) and not the MCP <code>ask</code> tool. Conversation state is not saved by Studio.
               </p>
             </section>
 
-            <section className="chat-panel chat-permissions" aria-labelledby="workiq-rest-permissions-heading">
+            <section
+              className="chat-panel chat-permissions"
+              aria-labelledby="workiq-rest-permissions-heading"
+            >
               <h2 id="workiq-rest-permissions-heading">Required delegated permission</h2>
               <p className="field-help">
                 Only <code>WorkIQAgent.Ask</code> is documented for all three REST operations. It
@@ -1107,14 +1122,25 @@ export function WorkIqRestPage() {
               </Button>
             </section>
 
-            <section className="chat-panel chat-limits" aria-labelledby="workiq-rest-limits-heading">
+            <section
+              className="chat-panel chat-limits"
+              aria-labelledby="workiq-rest-limits-heading"
+            >
               <h2 id="workiq-rest-limits-heading">Documented limits</h2>
               <ul>
-                <li>Text-only responses; no actions, code interpreter, image generation or other tools.</li>
-                <li>No long-running tasks, file uploads, conversation listing/deletion or model selection.</li>
+                <li>
+                  Text-only responses; no actions, code interpreter, image generation or other
+                  tools.
+                </li>
+                <li>
+                  No long-running tasks, file uploads, conversation listing/deletion or model
+                  selection.
+                </li>
                 <li>Gateway timeouts are possible; numeric REST rate limits are not published.</li>
                 <li>SSE is conversation snapshots, not token deltas. Beta is preview only.</li>
-                <li>No automatic retry. 90 s local timeout. Live tenant behaviour is unverified.</li>
+                <li>
+                  No automatic retry. 90 s local timeout. Live tenant behaviour is unverified.
+                </li>
               </ul>
             </section>
 

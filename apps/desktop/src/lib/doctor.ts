@@ -58,7 +58,11 @@ export function diagnose(
       ? check(
           'server',
           'Server answers',
-          server.state === 'passed' ? 'ok' : server.state === 'failed' ? 'attention' : 'not_checked',
+          server.state === 'passed'
+            ? 'ok'
+            : server.state === 'failed'
+              ? 'attention'
+              : 'not_checked',
           server.detail,
         )
       : check('server', 'Server answers', 'not_checked', 'Run the connection test.'),
@@ -75,7 +79,12 @@ export function diagnose(
             : `${writes.length} need approval: ${writes.map((tool) => tool.name).join(', ')}. Tenant policy on writes was not checked.`,
         ),
     sample?.state === 'passed'
-      ? check('entitlement', 'Licence and entitlement', 'ok', `A read call succeeded: ${sample.detail}`)
+      ? check(
+          'entitlement',
+          'Licence and entitlement',
+          'ok',
+          `A read call succeeded: ${sample.detail}`,
+        )
       : sample?.state === 'failed'
         ? check('entitlement', 'Licence and entitlement', 'attention', sample.detail)
         : check(

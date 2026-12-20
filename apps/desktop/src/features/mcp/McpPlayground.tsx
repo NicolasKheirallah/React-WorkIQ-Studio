@@ -238,12 +238,12 @@ export function McpPlayground() {
     const saved = focus.startsWith('fetch:')
       ? { name: id, toolName: 'fetch', arguments: { entityUrls: [id] } }
       : focus.startsWith('request:')
-      ? savedRequests.find((request) => request.id === id)
-      : past && {
-          name: `trace ${past.id.slice(-6)}`,
-          toolName: past.toolName!,
-          arguments: past.request.arguments,
-        };
+        ? savedRequests.find((request) => request.id === id)
+        : past && {
+            name: `trace ${past.id.slice(-6)}`,
+            toolName: past.toolName!,
+            arguments: past.request.arguments,
+          };
     if (!saved) return;
     setAppliedFocusId(id);
     const matchingTool = connection.tools.find((tool) => tool.name === saved.toolName);
@@ -574,7 +574,10 @@ export function McpPlayground() {
     activeRequestIdRef.current = null;
     void addTrace(trace);
     if (approved) {
-      const preview = writePreview(activeTool.name, trace.request.arguments as Record<string, unknown>);
+      const preview = writePreview(
+        activeTool.name,
+        trace.request.arguments as Record<string, unknown>,
+      );
       recordApproval({
         tool: activeTool.name,
         connection: activeConnection.label,

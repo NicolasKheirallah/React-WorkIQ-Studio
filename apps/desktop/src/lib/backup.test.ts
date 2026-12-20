@@ -1,8 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { buildBackup, readBackup } from './backup';
 
-const profile = { id: 'p1', name: 'A', clientId: 'c', tenant: 't', scopes: ['s'], createdAt: '', updatedAt: '' };
-const request = { id: 'r1', name: 'R', createdAt: '', toolName: 'fetch', transportKind: 'demo' as const, arguments: { accessToken: 'abc' } };
+const profile = {
+  id: 'p1',
+  name: 'A',
+  clientId: 'c',
+  tenant: 't',
+  scopes: ['s'],
+  createdAt: '',
+  updatedAt: '',
+};
+const request = {
+  id: 'r1',
+  name: 'R',
+  createdAt: '',
+  toolName: 'fetch',
+  transportKind: 'demo' as const,
+  arguments: { accessToken: 'abc' },
+};
 
 describe('backup', () => {
   it('round-trips profiles and requests with secrets masked', () => {

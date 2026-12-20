@@ -127,7 +127,11 @@ export function ResponsePane({
     addToast(
       ok
         ? { tone: 'success', title: 'Copied for support', body: 'Identifiers and outcome only.' }
-        : { tone: 'error', title: 'Clipboard unavailable', body: 'Could not copy from this window.' },
+        : {
+            tone: 'error',
+            title: 'Clipboard unavailable',
+            body: 'Could not copy from this window.',
+          },
     );
   };
 

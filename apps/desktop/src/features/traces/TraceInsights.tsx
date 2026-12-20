@@ -64,10 +64,15 @@ export function TraceInsights({
       </div>
       {graphLinks(trace).map((link) => (
         <p key={link}>
-          <a href={link} target="_blank" rel="noreferrer" onClick={(e) => {
-            e.preventDefault();
-            void openExternalUrl(link);
-          }}>
+          <a
+            href={link}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(e) => {
+              e.preventDefault();
+              void openExternalUrl(link);
+            }}
+          >
             Open this path in Graph Explorer
           </a>
         </p>
@@ -149,15 +154,15 @@ export function TraceInsights({
             {[...latencyStats(traces)]
               .sort((x, y) => (sort === 'name' ? x.name.localeCompare(y.name) : y[sort] - x[sort]))
               .map((row) => (
-              <tr key={row.name}>
-                <td>
-                  <code>{row.name}</code>
-                </td>
-                <td>{row.count}</td>
-                <td>{row.p50.toFixed(0)}</td>
-                <td>{row.p95.toFixed(0)}</td>
-              </tr>
-            ))}
+                <tr key={row.name}>
+                  <td>
+                    <code>{row.name}</code>
+                  </td>
+                  <td>{row.count}</td>
+                  <td>{row.p50.toFixed(0)}</td>
+                  <td>{row.p95.toFixed(0)}</td>
+                </tr>
+              ))}
           </tbody>
         </table>
       </details>

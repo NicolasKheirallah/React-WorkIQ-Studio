@@ -178,7 +178,11 @@ export default function App() {
       theme={actualTheme === 'dark' ? darkTheme : lightTheme}
       style={{ height: '100%' }}
     >
-      <div className={`app-shell${collapsed ? ' app-shell--rail' : ''}`} data-theme={actualTheme} data-density={density}>
+      <div
+        className={`app-shell${collapsed ? ' app-shell--rail' : ''}`}
+        data-theme={actualTheme}
+        data-density={density}
+      >
         <button type="button" className="skip-link" onClick={skipToWorkspace}>
           Skip to workspace
         </button>

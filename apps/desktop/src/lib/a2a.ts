@@ -4,8 +4,18 @@ export type A2aVersion = '1.0' | '0.3';
 export type A2aAction = 'send' | 'stream' | 'get' | 'cancel';
 
 const METHODS: Record<A2aVersion, Record<A2aAction, string>> = {
-  '1.0': { send: 'SendMessage', stream: 'SendStreamingMessage', get: 'GetTask', cancel: 'CancelTask' },
-  '0.3': { send: 'message/send', stream: 'message/stream', get: 'tasks/get', cancel: 'tasks/cancel' },
+  '1.0': {
+    send: 'SendMessage',
+    stream: 'SendStreamingMessage',
+    get: 'GetTask',
+    cancel: 'CancelTask',
+  },
+  '0.3': {
+    send: 'message/send',
+    stream: 'message/stream',
+    get: 'tasks/get',
+    cancel: 'tasks/cancel',
+  },
 };
 
 export function buildA2aCall(
@@ -87,7 +97,12 @@ export function readA2aEvent(message: unknown): A2aEvent {
 
   switch (kind) {
     case 'task':
-      return { ...ids, kind: 'task', state: stateOf(result.status), text: artifactText || statusText };
+      return {
+        ...ids,
+        kind: 'task',
+        state: stateOf(result.status),
+        text: artifactText || statusText,
+      };
     case 'status-update':
       return { ...ids, kind: 'status', state: stateOf(result.status), text: statusText };
     case 'artifact-update':
@@ -103,9 +118,21 @@ export function readA2aEvent(message: unknown): A2aEvent {
 export function demoA2aEvents(text: string): unknown[] {
   const ids = { taskId: 'demo-task', contextId: 'demo-context' };
   return [
-    { result: { task: { id: ids.taskId, contextId: ids.contextId, status: { state: 'TASK_STATE_SUBMITTED' } } } },
+    {
+      result: {
+        task: {
+          id: ids.taskId,
+          contextId: ids.contextId,
+          status: { state: 'TASK_STATE_SUBMITTED' },
+        },
+      },
+    },
     { result: { statusUpdate: { ...ids, status: { state: 'TASK_STATE_WORKING' } } } },
-    { result: { artifactUpdate: { ...ids, artifact: { parts: [{ text: `Synthetic answer to: ${text}` }] } } } },
+    {
+      result: {
+        artifactUpdate: { ...ids, artifact: { parts: [{ text: `Synthetic answer to: ${text}` }] } },
+      },
+    },
     { result: { statusUpdate: { ...ids, status: { state: 'TASK_STATE_COMPLETED' } } } },
   ];
 }

@@ -60,7 +60,8 @@ try {
   };
   if (values.health) {
     // One token cannot belong to several servers, so a matrix is checked without one.
-    if (urls.length > 1 && target.token) throw new Error('Check one server at a time with a token.');
+    if (urls.length > 1 && target.token)
+      throw new Error('Check one server at a time with a token.');
     const results = [];
     for (const url of urls) {
       results.push({ url, checks: await cli.checkHealth({ ...target, url }) });

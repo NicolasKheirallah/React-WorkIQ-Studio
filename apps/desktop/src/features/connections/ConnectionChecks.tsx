@@ -67,8 +67,16 @@ export function ConnectionChecks({
     const ok = await copyText(adminConsentUrl(profile.tenant, profile.clientId));
     addToast(
       ok
-        ? { tone: 'success', title: 'Consent link copied', body: 'Send it to a tenant administrator.' }
-        : { tone: 'error', title: 'Clipboard unavailable', body: 'Could not copy from this window.' },
+        ? {
+            tone: 'success',
+            title: 'Consent link copied',
+            body: 'Send it to a tenant administrator.',
+          }
+        : {
+            tone: 'error',
+            title: 'Clipboard unavailable',
+            body: 'Could not copy from this window.',
+          },
     );
   };
 
@@ -77,7 +85,11 @@ export function ConnectionChecks({
     addToast(
       ok
         ? { tone: 'success', title: 'Report copied' }
-        : { tone: 'error', title: 'Clipboard unavailable', body: 'Could not copy from this window.' },
+        : {
+            tone: 'error',
+            title: 'Clipboard unavailable',
+            body: 'Could not copy from this window.',
+          },
     );
   };
 

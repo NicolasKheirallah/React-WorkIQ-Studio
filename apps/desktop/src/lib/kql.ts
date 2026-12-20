@@ -39,7 +39,8 @@ export function kqlWarnings(filter: string, dataSource: string): string[] {
   if (/^(AND|OR)\b|\b(AND|OR|NOT)$/.test(bare)) {
     warnings.push('An operator has nothing on one side.');
   }
-  if (/(^|\s)(and|or|not)(\s|$)/.test(bare)) warnings.push('Write AND, OR and NOT in capital letters.');
+  if (/(^|\s)(and|or|not)(\s|$)/.test(bare))
+    warnings.push('Write AND, OR and NOT in capital letters.');
   if (/(:|[<>]=?|=)\s*($|\)|(AND|OR|NOT)\b)/.test(bare)) warnings.push('A property has no value.');
 
   if (dataSource !== 'externalItem') {
