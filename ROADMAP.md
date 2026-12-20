@@ -38,7 +38,7 @@ Delivered: profile CRUD/validation; scope picker with warnings; system-browser P
 
 Delivered: synthetic 12-tool demo catalog with labelled fixtures; real desktop Streamable HTTP + stdio transports (modern 2026-07-28 / legacy 2025-11-25 fallback) with mock/fixture tests; JSON Schema subset form + JSON editor; bounded validator; read-only default; write-like/unclassified per-call approval; backend enforcement; cancellation; no auto retries; structured retrieval/answer rendering; sanitized Trace Inspector (search/filter/export/delete); Collections (save/load/copy/import/export); live-tenant warnings; capability map.
 
-**Exit criteria:** all functional Playwright tests and axe scans pass; the current full Rust suite (78 tests) passes; Tauri debug binary builds. **Live Work IQ MCP** not exercised → alpha, not verified.
+**Exit criteria:** all functional Playwright tests and axe scans pass; the current full Rust suite (82 passing tests, one ignored live Graph probe) passes; Tauri debug binary builds. **Live Work IQ MCP** not exercised → alpha, not verified.
 
 ## Phase 4 — Work IQ intelligence workflows (partially delivered)
 
