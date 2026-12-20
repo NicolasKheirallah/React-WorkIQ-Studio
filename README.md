@@ -89,7 +89,7 @@ The browser preview always starts in the synthetic demo. Real HTTP/stdio and Mic
 
 ## Development checks
 
-Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format:check` and `pnpm build` before opening a pull request. Browser end-to-end tests need Playwright Chromium once (`pnpm exec playwright install chromium`), then `pnpm gate:e2e`; Rust checks are `node scripts/gate-rust.mjs`. CI runs these checks plus dependency audits. Nothing tagged live is verified until a licensed tenant test is recorded.
+Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format:check` and `pnpm build` before opening a pull request. Browser end-to-end tests need Playwright Chromium once (`pnpm exec playwright install chromium`), then `pnpm gate:e2e`; Rust checks are `node scripts/gate-rust.mjs`. Docs and claims consistency are `pnpm gate:docs` and `pnpm gate:claims`. CI runs these checks plus dependency audits. Nothing tagged live is verified until a licensed tenant test is recorded.
 
 ## Documentation map
 
@@ -99,6 +99,7 @@ Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format:check` and `pnpm bu
 | [FEATURES.md](FEATURES.md) | Exact feature status incl. partial/unverified/planned |
 | [ROADMAP.md](ROADMAP.md) | Phases, exit criteria, non-goals |
 | [docs/UX_SPEC.md](docs/UX_SPEC.md) | Interaction spec, states, accessibility, known UX gaps |
+| [docs/CLAIMS.md](docs/CLAIMS.md) | Docs-versus-actual claims ledger: status, evidence paths, route/capability cross-checks |
 | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | Assets, threats, controls, residual risk |
 | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | Fluent 2 foundations, token roles, typography and layout |
 | [docs/research/API_CAPABILITIES.md](docs/research/API_CAPABILITIES.md) | Work IQ MCP/A2A/REST, Copilot APIs, endpoints/tools |

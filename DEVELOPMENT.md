@@ -37,10 +37,11 @@ The browser preview cannot use real HTTP/stdio MCP or Entra sign-in. That is int
 | `pnpm test` | Vitest unit tests (core and desktop helpers) |
 | `pnpm test:coverage` | Core coverage (scoped thresholds; see `vitest.config.ts`) |
 | `pnpm exec playwright install chromium` | Once per machine/Playwright version: browser for E2E |
-| `pnpm test:e2e` / `pnpm exec playwright test` | Builds via configured webServer and runs the 19 Chromium tests; uses port 4173 by default. Gate/unset-CI behaviour: `gate-e2e` sets `CI=1` and an ephemeral `WORKIQ_E2E_PORT` (fresh build + server, cannot accidentally reuse a stale preview; `--bypass-lock` still allows a manual preview to stay open on 4173). Direct `playwright test` with `CI` unset reuses an existing server on 4173, so stop any stale preview first or the suite may test an older build. |
+| `pnpm test:e2e` / `pnpm exec playwright test` | Builds via configured webServer and runs the full Chromium Playwright suite; uses port 4173 by default. Gate/unset-CI behaviour: `gate-e2e` sets `CI=1` and an ephemeral `WORKIQ_E2E_PORT` (fresh build + server, cannot accidentally reuse a stale preview; `--bypass-lock` still allows a manual preview to stay open on 4173). Direct `playwright test` with `CI` unset reuses an existing server on 4173, so stop any stale preview first or the suite may test an older build. |
 | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml -- --test-threads=2` | Rust unit + fixture + in-process HTTP mock tests |
 | `pnpm gate:fast` / `gate:rust` / `gate:e2e` / `gate:all` | Validation runners (`scripts/gate-*.mjs`) printing PASS markers; gate-fast runs all Vitest tests |
 | `node scripts/gate-docs.mjs` | Required docs exist/nonempty/no placeholders |
+| `node scripts/gate-claims.mjs` | Docs-versus-actual gauntlet: route inventory agreement, capability-map parse/counts, claims ledger evidence paths |
 
 `pnpm gate:e2e` sets `CI=1`, so Playwright runs its own build and starts a fresh preview on 4173. Stop any other server on that port first. When iterating, `pnpm exec playwright test tests/e2e/mcp.spec.ts -g "cancelled"` with an existing preview is faster.
 

@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Docs-versus-actual claims gauntlet — 2026-12-20
+- Added [docs/CLAIMS.md](docs/CLAIMS.md): a 26-row claims ledger with status vocabulary (`local`, `partial`, `live-blocked`, `planned`), route and capability-id inventories, and existing file evidence for each claim.
+- Added `scripts/gate-claims.mjs` (`pnpm gate:claims`). It compares `ROUTE_IDS` with the UX_SPEC route list, sidebar routes and every `navigate`/`routeHref` target; parses capability-map ids/statuses and FEATURES counts; then requires each claim to have a known status and existing evidence paths.
+- Wired the claims gate into `gate:all`, the CI docs job and the docs gate's required-document list (now 33). Corrected ROADMAP Phase 6 so the shipped Permission inspector and claims gauntlet no longer read as untouched plans; DEVELOPMENT's stale fixed Playwright count is now “full Chromium Playwright suite”.
+- Verified: `node scripts/gate-claims.mjs` passes (26 claims, 16 routes, 15 capability cards, 56 evidence files); docs gate passes.
+
 ### Privacy & local data center — 2026-12-20
 - **New route:** `#/privacy` adds Privacy & local data (sidebar Studio + command palette). It inventories nine local data areas — profiles, traces, saved requests, Work IQ conversations, local crash reports, approval log, catalog snapshots, saved trace views and variables — with descriptions, storage locations and live counts.
 - **Controls:** confirmed clear actions for traces, saved requests, conversations, crash reports, approval log, catalog snapshots and saved trace views; profile/variable rows link to their editors. The page shows the current trace-retention choice and totals refresh after a clear.

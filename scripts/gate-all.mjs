@@ -5,7 +5,13 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const gates = ['gate-fast.mjs', 'gate-rust.mjs', 'gate-e2e.mjs', 'gate-docs.mjs'];
+const gates = [
+  'gate-fast.mjs',
+  'gate-rust.mjs',
+  'gate-e2e.mjs',
+  'gate-docs.mjs',
+  'gate-claims.mjs',
+];
 
 for (const gate of gates) {
   console.log(`\n═════ ${gate} ═════`);
@@ -20,5 +26,5 @@ for (const gate of gates) {
   }
 }
 
-console.log('\nALL RUNNABLE GATES PASSED (fast, rust, e2e, docs).');
+console.log('\nALL RUNNABLE GATES PASSED (fast, rust, e2e, docs, claims).');
 console.log('Live Microsoft 365 tenant verification remains blocked; no live claim is made.');

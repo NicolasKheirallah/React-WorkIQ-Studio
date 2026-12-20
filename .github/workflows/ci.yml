@@ -102,3 +102,4 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/gate-docs.mjs
+      - run: node scripts/gate-claims.mjs
