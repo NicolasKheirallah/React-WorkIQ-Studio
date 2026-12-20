@@ -11,13 +11,14 @@ test('command palette keeps a single readable column and supports combobox keybo
   const surface = page.locator('.command-surface');
   await expect(surface).toBeVisible();
 
-  const inputRow = await surface.locator('.command-input-row').boundingBox();
-  const results = await surface.locator('.command-results').boundingBox();
-  const footer = await surface.locator('.command-footer').boundingBox();
-  expect(inputRow).not.toBeNull();
-  expect(results).not.toBeNull();
-  expect(footer).not.toBeNull();
-  if (!inputRow || !results || !footer) return;
+  // Read all three in one frame: the dialog is still animating in, so separate reads disagree.
+  const [inputRow, results, footer] = await surface.evaluate((node) =>
+    ['.command-input-row', '.command-results', '.command-footer'].map((selector) => {
+      const { y, width, height } = node.querySelector(selector)!.getBoundingClientRect();
+      return { y, width, height };
+    }),
+  );
+  if (!inputRow || !results || !footer) throw new Error('command palette parts missing');
 
   // Regression guard for the original three-column DialogBody grid.
   expect(results.y).toBeGreaterThanOrEqual(inputRow.y + inputRow.height - 1);

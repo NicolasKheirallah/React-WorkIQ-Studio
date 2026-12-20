@@ -12,6 +12,7 @@ const steps = [
   ['lint', ['lint']],
   ['unit tests', ['exec', 'vitest', 'run']],
   ['production web build', ['build']],
+  ['bundle budget', ['exec', 'node', 'scripts/check-bundle.mjs']],
 ];
 
 for (const [label, args] of steps) {

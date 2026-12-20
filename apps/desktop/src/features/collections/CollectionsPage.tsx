@@ -21,6 +21,9 @@ import { JsonView } from '@/components/JsonView';
 import { copyText, downloadText } from '@/lib/download';
 import { formatDateTime, relativeTime } from '@/lib/format';
 import type { SavedRequest } from '@/lib/ipc-types';
+import { sampleRequests } from '@/lib/sample-requests';
+import { SavedRequestTools } from './SavedRequestTools';
+import { CollectionRunner } from './CollectionRunner';
 
 function transportLabel(kind: SavedRequest['transportKind']): string {
   if (kind === 'demo') return 'Synthetic demo';
@@ -61,6 +64,26 @@ function validSavedRequest(raw: unknown): SavedRequest | null {
     ...(typeof candidate.notes === 'string' && candidate.notes.trim()
       ? { notes: candidate.notes.slice(0, 500) }
       : {}),
+    ...(typeof candidate.folder === 'string' && candidate.folder.trim()
+      ? { folder: candidate.folder.slice(0, 60) }
+      : {}),
+    ...(Array.isArray(candidate.tags)
+      ? {
+          tags: candidate.tags
+            .filter((tag): tag is string => typeof tag === 'string')
+            .slice(0, 10)
+            .map((tag) => tag.slice(0, 30)),
+        }
+      : {}),
+    ...(candidate.favorite === true ? { favorite: true } : {}),
+    ...(Array.isArray(candidate.assertions)
+      ? {
+          assertions: candidate.assertions
+            .filter((line): line is string => typeof line === 'string')
+            .slice(0, 20)
+            .map((line) => line.slice(0, 200)),
+        }
+      : {}),
   };
 }
 
@@ -79,11 +102,18 @@ export function CollectionsPage() {
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return requests;
-    return requests.filter((request) =>
-      `${request.name} ${request.toolName} ${request.notes ?? ''} ${request.transportKind}`
-        .toLowerCase()
-        .includes(needle),
+    const matching = needle
+      ? requests.filter((request) =>
+          `${request.name} ${request.toolName} ${request.notes ?? ''} ${request.transportKind} ${request.folder ?? ''} ${request.tags?.join(' ') ?? ''}`
+            .toLowerCase()
+            .includes(needle),
+        )
+      : requests;
+    // Favorites first, then by folder; the sort is stable, so newest stays first within a group.
+    return [...matching].sort(
+      (a, b) =>
+        Number(b.favorite ?? false) - Number(a.favorite ?? false) ||
+        (a.folder ?? '').localeCompare(b.folder ?? ''),
     );
   }, [query, requests]);
 
@@ -228,6 +258,12 @@ export function CollectionsPage() {
               <Button appearance="secondary" onClick={() => fileInputRef.current?.click()}>
                 Import a JSON collection
               </Button>
+              <Button
+                appearance="subtle"
+                onClick={() => sampleRequests().forEach((request) => void saveRequest(request))}
+              >
+                Add example requests
+              </Button>
             </div>
           </div>
         ) : (
@@ -253,6 +289,8 @@ export function CollectionsPage() {
                 Clear all
               </Button>
             </div>
+
+            <CollectionRunner requests={filtered} />
 
             {filtered.length === 0 ? (
               <div className="pane-empty pane-empty--roomy">
@@ -299,6 +337,7 @@ export function CollectionsPage() {
                         />
                       </div>
                     </div>
+                    <SavedRequestTools request={request} />
                     <details className="saved-row__details">
                       <summary>
                         <ChevronRight20Regular className="saved-row__chevron" aria-hidden="true" />

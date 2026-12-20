@@ -39,7 +39,12 @@ import { ApprovalDialog } from './ApprovalDialog';
 import { SaveRequestDialog } from './SaveRequestDialog';
 import type { ActiveConnection, McpOutcome } from './mcp-types';
 import { CatalogDialog } from './CatalogDialog';
+import { useSnapshots } from './catalog-store';
+import { session, type PlaygroundState } from './session-store';
+import { diffCatalogs, snapshotTools } from '@/lib/catalog';
 import { FirstRunChecklist } from './FirstRunChecklist';
+import { recordApproval } from '@/lib/approvals';
+import { writePreview } from '@/lib/write-preview';
 
 function withPolicy(tool: McpTool): ToolWithPolicy {
   const policy = classifyTool({
@@ -108,12 +113,19 @@ export function McpPlayground() {
   const [appliedFocusId, setAppliedFocusId] = useState<string | null>(null);
 
   const connectionRef = useRef<ActiveConnection | null>(null);
+  const stateRef = useRef<PlaygroundState | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const activeRequestIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     connectionRef.current = connection;
   }, [connection]);
+
+  useEffect(() => {
+    stateRef.current = connection
+      ? { connection, tools, selectedName, drafts, argsText, outcome }
+      : null;
+  }, [connection, tools, selectedName, drafts, argsText, outcome]);
 
   const applyConnection = useCallback(
     (next: ActiveConnection) => {
@@ -122,6 +134,18 @@ export function McpPlayground() {
         void desktop.mcpDisconnect(previous.sessionId).catch(() => undefined);
       }
       const enriched = next.tools.map(withPolicy);
+      // Pinning: the newest snapshot with this label is what the definitions are held against.
+      const pinned = useSnapshots.getState().snapshots.find((entry) => entry.label === next.label);
+      if (pinned) {
+        const { added, removed, changed } = diffCatalogs(pinned.tools, snapshotTools(next.tools));
+        if (added.length + removed.length + changed.length > 0) {
+          addToast({
+            tone: 'warning',
+            title: 'Tool definitions changed since your snapshot',
+            body: `${added.length} added, ${removed.length} removed, ${changed.length} changed. Open Snapshots to review.`,
+          });
+        }
+      }
       setConnection(next);
       connectionRef.current = next;
       setTools(enriched);
@@ -156,8 +180,20 @@ export function McpPlayground() {
   );
 
   useEffect(() => {
+    const saved = session.saved;
+    if (saved) {
+      connectionRef.current = saved.connection;
+      stateRef.current = saved;
+      setConnection(saved.connection);
+      setConnectionStatus('connected');
+      setTools(saved.tools);
+      setSelectedName(saved.selectedName);
+      setDrafts(saved.drafts);
+      setArgsText(saved.argsText);
+      setOutcome(saved.outcome);
+    }
     const initialTransport = useAppStore.getState().settings.lastMcpTransport;
-    if (initialTransport.kind === 'demo') {
+    if (!saved && initialTransport.kind === 'demo') {
       const demoConnection: ActiveConnection = {
         kind: 'demo',
         label: 'Offline demo workspace',
@@ -175,8 +211,8 @@ export function McpPlayground() {
     }
     return () => {
       abortRef.current?.abort();
-      const sessionId = connectionRef.current?.sessionId;
-      if (sessionId) void desktop.mcpDisconnect(sessionId).catch(() => undefined);
+      // The session stays open for when the page comes back.
+      session.saved = stateRef.current;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount; connection is managed by callbacks.
   }, []);
@@ -188,10 +224,18 @@ export function McpPlayground() {
 
   useEffect(() => {
     const focus = routeLocation.route === 'mcp' ? routeLocation.focus : undefined;
-    if (!focus || !focus.startsWith('request:')) return;
-    const id = focus.slice('request:'.length);
+    if (!focus || !/^(request|trace):/.test(focus)) return;
+    const id = focus.slice(focus.indexOf(':') + 1);
     if (!connection || appliedFocusId === id) return;
-    const saved = savedRequests.find((request) => request.id === id);
+    // A trace is replayed the same way as a saved request: prefilled, never run.
+    const past = traces.find((trace) => trace.id === id && trace.toolName);
+    const saved = focus.startsWith('request:')
+      ? savedRequests.find((request) => request.id === id)
+      : past && {
+          name: `trace ${past.id.slice(-6)}`,
+          toolName: past.toolName!,
+          arguments: past.request.arguments,
+        };
     if (!saved) return;
     setAppliedFocusId(id);
     const matchingTool = connection.tools.find((tool) => tool.name === saved.toolName);
@@ -214,7 +258,7 @@ export function McpPlayground() {
       title: 'Saved request loaded',
       body: `Arguments for “${saved.name}” are in the editor. Nothing has run; review and execute explicitly.`,
     });
-  }, [routeLocation, connection, savedRequests, appliedFocusId, addToast]);
+  }, [routeLocation, connection, savedRequests, traces, appliedFocusId, addToast]);
 
   const parsedState = useMemo(() => parseArguments(argsText), [argsText]);
   const variables = activeVariables(settings);
@@ -457,7 +501,11 @@ export function McpPlayground() {
           unknown
         >)
       : undefined;
+    const profile = useAppStore
+      .getState()
+      .profiles.find((entry) => entry.id === activeConnection.profileId);
     const trace = createTraceRecord({
+      ...(profile ? { profileId: profile.id, tenant: profile.tenant } : {}),
       toolName: activeTool.name,
       provider: activeConnection.synthetic
         ? 'Work IQ synthetic demo'
@@ -510,6 +558,15 @@ export function McpPlayground() {
     abortRef.current = null;
     activeRequestIdRef.current = null;
     void addTrace(trace);
+    if (approved) {
+      const preview = writePreview(activeTool.name, trace.request.arguments as Record<string, unknown>);
+      recordApproval({
+        tool: activeTool.name,
+        connection: activeConnection.label,
+        outcome: responseStatus,
+        ...(preview ? { preview } : {}),
+      });
+    }
 
     if (responseStatus === 'error') {
       addToast({
@@ -749,6 +806,7 @@ export function McpPlayground() {
                       outcome={outcome}
                       isRunning={isRunning}
                       cancelRequested={cancelRequested}
+                      outputSchema={selectedTool?.outputSchema as JsonSchema | undefined}
                     />
                   </div>
                 </div>

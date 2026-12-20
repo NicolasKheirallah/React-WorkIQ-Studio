@@ -43,3 +43,16 @@ By contributing you agree that your contributions are licensed under the Apache 
 ## Triage and response expectations
 
 This is an alpha maintained on a best-effort basis; there is no response-time SLA. Maintainers may close proposals that depend on unreleased Microsoft APIs, require unavailable tenant access, or undermine security defaults. "Not verified" is a legitimate status; do not equate it with failure.
+
+## How a call travels
+
+```mermaid
+flowchart LR
+  UI[React window] -->|IPC, no tokens| Rust[Tauri backend]
+  Rust -->|policy and approval| Gate{Read-only?}
+  Gate -->|allowed| Server[MCP server or Microsoft Graph]
+  Rust --> Keychain[(OS credential store)]
+  UI --> Traces[(Local sanitized traces)]
+```
+
+Decisions are recorded in `docs/adr/`; start a new one from `docs/adr/0000-template.md`.

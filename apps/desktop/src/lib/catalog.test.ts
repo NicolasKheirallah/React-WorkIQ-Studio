@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diffCatalogs, snapshotTools } from './catalog';
+import { compareWithDocumented, diffCatalogs, snapshotTools } from './catalog';
 
 const tool = (name: string, extra: Record<string, unknown> = {}) => ({
   name,
@@ -26,5 +26,23 @@ describe('diffCatalogs', () => {
     const before = snapshotTools([tool('a', { annotations: { x: 1, y: 2 }, policy: 'x' })]);
     const after = snapshotTools([tool('a', { annotations: { y: 2, x: 1 } })]);
     expect(diffCatalogs(before, after)).toEqual({ added: [], removed: [], changed: [] });
+  });
+});
+
+describe('compareWithDocumented', () => {
+  it('reports missing and extra tools and different required arguments', () => {
+    const documented = [
+      { name: 'fetch', inputSchema: { required: ['entityUrls'] } },
+      { name: 'ask', inputSchema: {} },
+    ];
+    const live = [
+      { name: 'fetch', inputSchema: { required: ['paths'] } },
+      { name: 'new_tool', inputSchema: {} },
+    ];
+    expect(compareWithDocumented(documented, live)).toEqual({
+      added: ['new_tool'],
+      removed: ['ask'],
+      changed: [{ name: 'fetch', fields: ['required arguments: paths (documented: entityUrls)'] }],
+    });
   });
 });

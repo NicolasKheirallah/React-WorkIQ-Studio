@@ -13,6 +13,8 @@ export interface ConnectionProfile {
   clientId: string;
   tenant: string;
   scopes: string[];
+  /** MCP endpoint this profile is used with; the Work IQ one when empty. */
+  endpoint?: string;
   createdAt: string;
   updatedAt: string;
 }

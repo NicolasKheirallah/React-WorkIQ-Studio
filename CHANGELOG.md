@@ -4,6 +4,15 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Debugging, collections and safety follow-ups — 2026-12-20
+- **Sign-in help:** explanations for common AADSTS and licence errors, app-registration steps and a permissions link on refused calls.
+- **Traces:** replay into the Playground, compare two traces, latency by tool, OpenTelemetry timing export, tenant filter and per-tenant delete, and an export review that leaves response bodies out by default.
+- **Collections:** folders, tags, favorites, duplicate, examples, copy as curl/.http/TypeScript/Python, plain-text checks and a runner that never calls write tools.
+- **Playground:** the session and drafts survive switching pages; elapsed time, field search, save a value as a variable, output-schema check, tool-definition warnings, change alerts and a comparison with the documented tools.
+- **Safety and data:** a plain-language write preview, a local log of approved calls, backup and restore, and per-profile endpoints.
+- **Also:** retrieval source coverage and query hints, an offline notice, a bundle budget, an ADR template.
+- **Not verified:** none of this has run in the desktop app or against a tenant.
+
 ### Work IQ Explorer: guarded ask, retrieval presets, discovery and local conversations — 2026-12-20
 - **New route:** `#/workiq` replaces the planned Work IQ Explorer placeholder in the sidebar and command palette. The page reuses the MCP connection dialog/session and core policy; demo is automatically labelled, live MCP is wired through the existing Rust boundary. Capability map now marks the Explorer partial with explicit gaps.
 - **Ask:** documented JSON-string answer parsing with plain-text fallback; optional IANA time zone; server `conversationId` follow-ups only when returned; `New conversation`; unreadable answers and server/tool errors shown without fabricated replies. `ask` stays unclassified: read-only blocks it, read-only off opens one-call approval (live adds the system-confirmation note), and every execution records a sanitized trace.

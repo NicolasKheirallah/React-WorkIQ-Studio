@@ -1776,3 +1776,39 @@
   margin: 4px 0 0;
   padding-left: 18px;
 }
+
+.error-explanations {
+  margin: 6px 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+.leaf-list {
+  max-height: 260px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.leaf-list button {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+
+.offline-notice {
+  margin: 0;
+  padding: 4px 24px;
+  border-bottom: 1px solid var(--warning-line);
+  font-size: 13px;
+}
+
+.collection-runner {
+  margin-block: 8px;
+}

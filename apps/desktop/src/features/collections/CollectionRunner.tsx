@@ -1,0 +1,110 @@
+import { useState } from 'react';
+import { Button, Spinner } from '@fluentui/react-components';
+import { activeVariables, useAppStore } from '@/app/store';
+import { session } from '@/features/mcp/session-store';
+import { compareRuns, runCollection, runReport, type RunRow } from '@/lib/assertions';
+import { DEMO_TOOLS, invokeDemoTool } from '@/lib/demo';
+import { downloadText } from '@/lib/download';
+import { desktop } from '@/lib/ipc';
+import type { SavedRequest } from '@/lib/ipc-types';
+import { resolveVariables } from '@/lib/variables';
+
+/** The last results kept for comparison, for as long as the app is open. */
+let baseline: RunRow[] = [];
+
+async function demoCall(name: string, args: Record<string, unknown>) {
+  const started = performance.now();
+  const result = await invokeDemoTool(name, args);
+  return {
+    result,
+    isError: (result as { isError?: boolean }).isError === true,
+    durationMs: performance.now() - started,
+  };
+}
+
+export function CollectionRunner({ requests }: { requests: readonly SavedRequest[] }) {
+  const settings = useAppStore((state) => state.settings);
+  const [rows, setRows] = useState<RunRow[]>([]);
+  const [changes, setChanges] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const saved = session.saved?.connection;
+  const live = saved && !saved.synthetic && saved.sessionId ? saved : null;
+  const demo = !live && settings.lastMcpTransport.kind === 'demo';
+
+  const run = async () => {
+    setBusy(true);
+    const resolved = requests.map((request) => ({
+      ...request,
+      arguments: resolveVariables(request.arguments, activeVariables(settings)).value,
+    }));
+    const next = await runCollection(
+      resolved,
+      live ? live.tools : DEMO_TOOLS,
+      live
+        ? (name, args) =>
+            desktop.mcpCallTool({
+              sessionId: live.sessionId!,
+              requestId: `run-${Date.now()}`,
+              name,
+              arguments: args,
+              timeoutMs: 30_000,
+            })
+        : demoCall,
+    );
+    setChanges(compareRuns(baseline, next));
+    baseline = next;
+    setRows(next);
+    setBusy(false);
+  };
+
+  if (requests.length === 0) return null;
+  return (
+    <section className="collection-runner" aria-label="Run collection">
+      <div className="env-row">
+        <Button onClick={() => void run()} disabled={busy || (!live && !demo)}>
+          Run {requests.length} shown
+        </Button>
+        <span className="field-help">
+          {live
+            ? `Against ${live.label}. Write tools are skipped.`
+            : demo
+              ? 'Against the offline demo. Write tools are skipped.'
+              : 'Connect in the MCP Playground first.'}
+        </span>
+        {rows.length > 0 ? (
+          <Button
+            size="small"
+            appearance="subtle"
+            onClick={() => downloadText('workiq-run.md', runReport(rows), 'text/markdown')}
+          >
+            Download report
+          </Button>
+        ) : null}
+      </div>
+      <div aria-live="polite">
+        {busy ? <Spinner size="tiny" label="Running…" /> : null}
+        {changes.length > 0 ? <p>Changed since the last run: {changes.join('; ')}</p> : null}
+        {rows.length > 0 ? (
+          <table className="check-table">
+            <thead>
+              <tr>
+                <th scope="col">Request</th>
+                <th scope="col">Result</th>
+                <th scope="col">Detail</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <td>{row.name}</td>
+                  <td>{row.state}</td>
+                  <td>{row.detail}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
+      </div>
+    </section>
+  );
+}

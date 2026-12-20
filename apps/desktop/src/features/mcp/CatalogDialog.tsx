@@ -10,9 +10,18 @@ import {
 } from '@fluentui/react-components';
 import { newId } from '@workiq-studio/core';
 import { useDialogFocusReturn } from '@/components/useDialogFocusReturn';
-import { diffCatalogs, snapshotTools, type CatalogTool } from '@/lib/catalog';
+import {
+  compareWithDocumented,
+  diffCatalogs,
+  snapshotTools,
+  type CatalogTool,
+} from '@/lib/catalog';
+import { DEMO_TOOLS } from '@/lib/demo';
+import { inspectUntrusted } from '@/lib/untrusted';
 import { formatDateTime } from '@/lib/format';
 import { KEEP, useSnapshots } from './catalog-store';
+
+const DOCUMENTED = 'documented';
 
 function Names({ title, names }: { title: string; names: string[] }) {
   if (names.length === 0) return null;
@@ -45,7 +54,16 @@ export function CatalogDialog({
   const snapshots = useSnapshots((state) => state.snapshots);
   const [selectedId, setSelectedId] = useState('');
   const selected = snapshots.find((entry) => entry.id === selectedId) ?? snapshots[0];
-  const diff = selected ? diffCatalogs(selected.tools, snapshotTools(tools)) : null;
+  const documented = selectedId === DOCUMENTED || !selected;
+  const current = snapshotTools(tools);
+  const diff = documented
+    ? compareWithDocumented(DEMO_TOOLS, current)
+    : diffCatalogs(selected.tools, current);
+  const flagged = tools.flatMap((tool) =>
+    inspectUntrusted([tool.description, tool.inputSchema]).map(
+      (finding) => `${tool.name}: ${finding.message}`,
+    ),
+  );
 
   const save = () => {
     const snapshot = {
@@ -76,44 +94,53 @@ export function CatalogDialog({
             <Button onClick={save} disabled={tools.length === 0}>
               Save snapshot of {tools.length} tools
             </Button>
-            {selected && diff ? (
-              <>
-                <label className="field-label" htmlFor="catalog-snapshot">
-                  Compare the current catalog with
-                </label>
-                <div className="env-row">
-                  <select
-                    id="catalog-snapshot"
-                    className="native-select"
-                    value={selected.id}
-                    onChange={(event) => setSelectedId(event.target.value)}
-                  >
-                    {snapshots.map((entry) => (
-                      <option key={entry.id} value={entry.id}>
-                        {entry.label} · {formatDateTime(entry.takenAt)}
-                      </option>
-                    ))}
-                  </select>
-                  <Button appearance="subtle" onClick={remove}>
-                    Delete snapshot
-                  </Button>
-                </div>
-                <div aria-live="polite">
-                  {diff.added.length + diff.removed.length + diff.changed.length === 0 ? (
-                    <p>No differences.</p>
-                  ) : (
-                    <>
-                      <Names title="Added" names={diff.added} />
-                      <Names title="Removed" names={diff.removed} />
-                      <Names
-                        title="Changed"
-                        names={diff.changed.map((c) => `${c.name}: ${c.fields.join(', ')}`)}
-                      />
-                    </>
-                  )}
-                </div>
-              </>
+            {flagged.length > 0 ? (
+              <div className="untrusted-notice" role="note">
+                <strong>Read these tool definitions before trusting them.</strong>
+                <ul>
+                  {flagged.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
+            <label className="field-label" htmlFor="catalog-snapshot">
+              Compare the current catalog with
+            </label>
+            <div className="env-row">
+              <select
+                id="catalog-snapshot"
+                className="native-select"
+                value={documented ? DOCUMENTED : selected.id}
+                onChange={(event) => setSelectedId(event.target.value)}
+              >
+                {snapshots.map((entry) => (
+                  <option key={entry.id} value={entry.id}>
+                    {entry.label} · {formatDateTime(entry.takenAt)}
+                  </option>
+                ))}
+                <option value={DOCUMENTED}>Documented Work IQ tools (names and arguments)</option>
+              </select>
+              {documented ? null : (
+                <Button appearance="subtle" onClick={remove}>
+                  Delete snapshot
+                </Button>
+              )}
+            </div>
+            <div aria-live="polite">
+              {diff.added.length + diff.removed.length + diff.changed.length === 0 ? (
+                <p>No differences.</p>
+              ) : (
+                <>
+                  <Names title="Added" names={diff.added} />
+                  <Names title="Removed" names={diff.removed} />
+                  <Names
+                    title="Changed"
+                    names={diff.changed.map((c) => `${c.name}: ${c.fields.join(', ')}`)}
+                  />
+                </>
+              )}
+            </div>
           </DialogContent>
           <DialogActions>
             <Button appearance="secondary" onClick={() => onOpenChange(false)}>

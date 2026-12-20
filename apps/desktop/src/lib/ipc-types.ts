@@ -135,6 +135,11 @@ export interface SavedRequest {
   args?: string[];
   arguments: Record<string, unknown>;
   notes?: string;
+  folder?: string;
+  tags?: string[];
+  favorite?: boolean;
+  /** Checks for the collection runner, one per line. */
+  assertions?: string[];
 }
 
 export type RetrievalDataSource = 'sharePoint' | 'oneDriveBusiness' | 'externalItem';

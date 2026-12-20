@@ -27,6 +27,9 @@ import { desktop, isTauriRuntime, openExternalUrl, toApiError } from '@/lib/ipc'
 import type { AuthRequest, AuthStatus, CliDetection } from '@/lib/ipc-types';
 import { expiryLabel, formatDateTime } from '@/lib/format';
 import { ConnectionChecks } from './ConnectionChecks';
+import { ErrorExplanations } from '@/components/ErrorExplanations';
+import { RegistrationHelper } from './RegistrationHelper';
+import { WORKIQ_MCP_ENDPOINT } from '@/lib/connection-test';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const AUTH_STATE_LABEL: Record<AuthStatus['state'], string> = {
@@ -662,6 +665,8 @@ export function ConnectionsPage() {
                   </div>
 
                   <ConnectionChecks key={selected.id} profile={selected} status={selectedStatus} />
+                  {authNotice ? <ErrorExplanations text={authNotice} /> : null}
+                  <RegistrationHelper profile={selected} />
 
                   <section className="detail-section">
                     <div className="detail-section__head">
@@ -1031,6 +1036,22 @@ function ConnectionForm({
       <section className="scope-picker" aria-label="Delegate permissions">
         <div className="detail-section__head">
           <h3>Delegated permissions</h3>
+        <div className="form-field">
+          <label className="field-label" htmlFor="profile-endpoint">
+            MCP endpoint (optional)
+          </label>
+          <Input
+            id="profile-endpoint"
+            value={draft.endpoint ?? ''}
+            onChange={(_, data) => onChange({ ...draft, endpoint: data.value || undefined })}
+            placeholder={WORKIQ_MCP_ENDPOINT}
+            spellCheck={false}
+          />
+          <p className="field-help">
+            Filled in when you choose this profile. A token is still only sent to the API it was
+            issued for.
+          </p>
+        </div>
           <span>One resource per profile · admin consent usually required</span>
         </div>
         <div className="scope-resource-summary">

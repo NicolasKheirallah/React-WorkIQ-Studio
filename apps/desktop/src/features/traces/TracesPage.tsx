@@ -8,8 +8,7 @@ import {
   Search20Regular,
   ShieldCheckmark20Regular,
 } from '@fluentui/react-icons';
-import { slugify, sanitizeForExport } from '@workiq-studio/core';
-import { maskedSummary } from '@/lib/export-summary';
+import { sanitizeForExport } from '@workiq-studio/core';
 import { useAppStore } from '@/app/store';
 import { useLibraryStore } from '@/app/library-store';
 import { navigate } from '@/app/routes';
@@ -17,9 +16,11 @@ import { TraceTimeline } from '@/components/TraceTimeline';
 import { SignalSpine } from '@/components/SignalSpine';
 import { JsonView } from '@/components/JsonView';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { copyText, downloadText } from '@/lib/download';
+import { copyText } from '@/lib/download';
 import { formatDateTime, formatDuration, relativeTime } from '@/lib/format';
 import { traceStatusLabel, type TraceRecord } from '@/lib/trace';
+import { ExportReviewDialog } from './ExportReviewDialog';
+import { TraceInsights } from './TraceInsights';
 
 function TraceStatusChip({ trace }: { trace: TraceRecord }) {
   const className =
@@ -52,8 +53,11 @@ export function TracesPage() {
   const clearTraces = useLibraryStore((state) => state.clearTraces);
   const addToast = useAppStore((state) => state.addToast);
   const redactEmails = useAppStore((state) => state.settings.redactEmails);
+  const [exporting, setExporting] = useState<TraceRecord | null>(null);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [tenant, setTenant] = useState('');
+  const [wipeOpen, setWipeOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [clearOpen, setClearOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -72,10 +76,12 @@ export function TracesPage() {
       if (statusFilter === 'success' && trace.response.status !== 'success') return false;
       if (statusFilter === 'demo' && !trace.synthetic) return false;
       if (statusFilter === 'live' && trace.synthetic) return false;
+      if (tenant && trace.tenant !== tenant) return false;
       if (!needle) return true;
       return traceSearchText(trace).includes(needle);
     });
-  }, [query, statusFilter, traces]);
+  }, [query, statusFilter, tenant, traces]);
+  const tenants = [...new Set(traces.flatMap((trace) => (trace.tenant ? [trace.tenant] : [])))];
 
   const selected = filtered.find((trace) => trace.id === selectedId) ?? filtered[0] ?? null;
 
@@ -83,16 +89,6 @@ export function TracesPage() {
     ['error', 'tool_error'].includes(trace.response.status),
   ).length;
   const syntheticCount = traces.filter((trace) => trace.synthetic).length;
-
-  const exportTrace = async (trace: TraceRecord) => {
-    const { value, masked } = sanitizeForExport(trace, { redactEmails });
-    const text = JSON.stringify(value, null, 2);
-    downloadText(
-      `workiq-trace-${slugify(trace.toolName ?? trace.operation)}-${trace.id.slice(-6)}.json`,
-      text,
-    );
-    addToast({ tone: 'success', title: 'Trace exported', body: maskedSummary(masked) });
-  };
 
   const copyTrace = async (trace: TraceRecord) => {
     const ok = await copyText(
@@ -187,6 +183,24 @@ export function TracesPage() {
                 <option value="demo">Demo only</option>
                 <option value="live">Live only</option>
               </select>
+              {tenants.length > 0 ? (
+                <select
+                  className="native-select native-select--compact"
+                  value={tenant}
+                  onChange={(event) => setTenant(event.target.value)}
+                  aria-label="Filter traces by tenant"
+                >
+                  <option value="">All tenants</option>
+                  {tenants.map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
+                </select>
+              ) : null}
+              {tenant ? (
+                <Button size="small" appearance="subtle" onClick={() => setWipeOpen(true)}>
+                  Delete this tenant’s traces
+                </Button>
+              ) : null}
             </div>
             <div className="trace-list">
               {filtered.length === 0 ? (
@@ -264,7 +278,7 @@ export function TracesPage() {
                     <Button
                       appearance="secondary"
                       icon={<ArrowDownload20Regular />}
-                      onClick={() => void exportTrace(selected)}
+                      onClick={() => setExporting(selected)}
                     >
                       Export
                     </Button>
@@ -300,6 +314,8 @@ export function TracesPage() {
                     </strong>
                   </div>
                 </div>
+
+                <TraceInsights key={selected.id} trace={selected} traces={traces} />
 
                 <section className="detail-section">
                   <div className="detail-section__head">
@@ -426,6 +442,21 @@ export function TracesPage() {
           addToast({ tone: 'success', title: 'Trace deleted' });
         }}
       />
+      <ConfirmDialog
+        open={wipeOpen}
+        onOpenChange={setWipeOpen}
+        title={`Delete all traces for ${tenant}?`}
+        description="This removes them from this device. It cannot be undone."
+        confirmLabel="Delete traces"
+        destructive
+        onConfirm={async () => {
+          const mine = traces.filter((trace) => trace.tenant === tenant);
+          for (const trace of mine) await deleteTrace(trace.id);
+          setTenant('');
+          addToast({ tone: 'success', title: `${mine.length} traces deleted` });
+        }}
+      />
+      <ExportReviewDialog trace={exporting} onClose={() => setExporting(null)} />
     </div>
   );
 }

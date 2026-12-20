@@ -59,3 +59,29 @@ export function diffCatalogs(
     }),
   };
 }
+
+const required = (tool: CatalogTool) =>
+  [...((tool.inputSchema as { required?: string[] } | undefined)?.required ?? [])].sort().join(', ') ||
+  'none';
+
+/** Names and required arguments only: wording differs between any two sources. */
+export function compareWithDocumented(
+  documented: readonly CatalogTool[],
+  live: readonly CatalogTool[],
+): CatalogDiff {
+  const { added, removed } = diffCatalogs(documented, live);
+  return {
+    added,
+    removed,
+    changed: live.flatMap((tool) => {
+      const expected = documented.find((entry) => entry.name === tool.name);
+      if (!expected || required(expected) === required(tool)) return [];
+      return [
+        {
+          name: tool.name,
+          fields: [`required arguments: ${required(tool)} (documented: ${required(expected)})`],
+        },
+      ];
+    }),
+  };
+}

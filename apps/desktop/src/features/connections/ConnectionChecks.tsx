@@ -14,6 +14,7 @@ import type { AuthStatus } from '@/lib/ipc-types';
 import { diagnose, DOCTOR_STATE_TEXT, doctorReport } from '@/lib/doctor';
 import { adminConsentUrl, diagnosePermissions } from '@/lib/permissions';
 import { activeResource } from '@/lib/scopes';
+import { ErrorExplanations } from '@/components/ErrorExplanations';
 
 const STATE_LABEL: Record<TestStep['state'], string> = {
   passed: 'Passed',
@@ -29,7 +30,7 @@ export function ConnectionChecks({
   status: AuthStatus | undefined;
 }) {
   const addToast = useAppStore((state) => state.addToast);
-  const [endpoint, setEndpoint] = useState(WORKIQ_MCP_ENDPOINT);
+  const [endpoint, setEndpoint] = useState(profile.endpoint ?? WORKIQ_MCP_ENDPOINT);
   const [report, setReport] = useState<ConnectionTestReport | null>(null);
   const [busy, setBusy] = useState(false);
   const openSession = useRef<string | null>(null);
@@ -85,6 +86,7 @@ export function ConnectionChecks({
       <div className="connection-status-card">
         <h3 className="connection-status-card__label">Permissions</h3>
         <p>{permissions.summary}</p>
+        {status?.message ? <ErrorExplanations text={status.message} /> : null}
         {permissions.rows.length > 0 ? (
           <table className="check-table">
             <thead>

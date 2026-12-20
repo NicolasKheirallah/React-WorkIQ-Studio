@@ -35,6 +35,9 @@ export interface TraceRecord {
   provider: string;
   connectionLabel: string;
   synthetic: boolean;
+  /** The sign-in profile and tenant used, so traces can be separated and removed per tenant. */
+  profileId?: string;
+  tenant?: string;
   request: {
     arguments: unknown;
     endpoint?: string;
@@ -54,6 +57,8 @@ export interface TraceRecord {
 }
 
 export interface CreateTraceInput {
+  profileId?: string;
+  tenant?: string;
   toolName?: string;
   /** Defaults to `tools/call <toolName>`; non-MCP surfaces supply their own operation. */
   operation?: string;
@@ -104,6 +109,8 @@ export function createTraceRecord(input: CreateTraceInput): TraceRecord {
     provider: input.provider,
     connectionLabel: input.connectionLabel,
     synthetic: input.synthetic,
+    ...(input.profileId ? { profileId: input.profileId } : {}),
+    ...(input.tenant ? { tenant: input.tenant } : {}),
     request: {
       arguments: redactValue(input.requestArguments, redactionOptions),
       ...(input.endpoint ? { endpoint: redactText(input.endpoint, redactionOptions) } : {}),

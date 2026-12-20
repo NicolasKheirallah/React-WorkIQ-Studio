@@ -12,6 +12,7 @@ import { JsonView } from '@/components/JsonView';
 import { useDialogFocusReturn } from '@/components/useDialogFocusReturn';
 import { redactValue } from '@workiq-studio/core';
 import type { ToolWithPolicy } from '@/lib/ipc-types';
+import { writePreview } from '@/lib/write-preview';
 
 export function ApprovalDialog({
   open,
@@ -66,6 +67,12 @@ export function ApprovalDialog({
                 ? 'This tool can change or delete Microsoft 365 data. Review the exact arguments below. The operation will not be retried automatically, even if the response times out.'
                 : 'This tool has no recognisable read-only signal, or its agent invocation can reach broader permissions. It is treated like a write until you explicitly approve it. Review the arguments before continuing.'}
             </p>
+            {tool && args && writePreview(tool.name, args) ? (
+              <p>
+                <strong>{writePreview(tool.name, redactValue(args))}</strong> Your tenant’s policy
+                may still refuse it.
+              </p>
+            ) : null}
             <div className="approval-reasons">
               <strong>Why it needs approval:</strong> {reasons}
             </div>

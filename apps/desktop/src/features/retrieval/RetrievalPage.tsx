@@ -57,6 +57,8 @@ import { ensureOidcScopes, profileCapabilities, shortScope } from '@/lib/scopes'
 import { ScoreGauge } from '@/components/ScoreGauge';
 import { KqlAssist } from './KqlAssist';
 import { UntrustedNotice } from '@/components/UntrustedNotice';
+import { queryHints } from '@/lib/retrieval-insights';
+import { HitSummary } from './HitSummary';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -401,6 +403,7 @@ function RunResults({ run }: { run: RetrievalRun }) {
           ) : null}
 
           {reading ? <UntrustedNotice content={reading.hits} /> : null}
+          {reading ? <HitSummary hits={reading.hits} /> : null}
 
           {reading?.hits.map((hit, index) => (
             <RetrievalHitCard key={`${hit.webUrl ?? 'hit'}-${index}`} hit={hit} index={index} />
@@ -1244,6 +1247,11 @@ export function RetrievalPage() {
                 This client only enforces a {MAX_FILTER_CHARS.toLocaleString()}
                 -character local safety limit (not a documented Graph limit).
               </p>
+              {queryHints(draft.queryString, draft.filterExpression).map((hint) => (
+                <p className="field-help" key={hint}>
+                  {hint}
+                </p>
+              ))}
               <KqlAssist
                 label="Query A"
                 filter={draft.filterExpression}
@@ -1366,6 +1374,11 @@ export function RetrievalPage() {
                     its length is validated locally against the same {MAX_FILTER_CHARS.toLocaleString()}
                     -character safety limit.
                   </p>
+                  {queryHints(draftB.queryString, draftB.filterExpression).map((hint) => (
+                    <p className="field-help" key={hint}>
+                      {hint}
+                    </p>
+                  ))}
                   <KqlAssist
                     label="Query B"
                     filter={draftB.filterExpression}

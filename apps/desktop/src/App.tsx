@@ -9,6 +9,7 @@ import { useSidebar } from '@/components/useSidebar';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { McpPlayground } from '@/features/mcp/McpPlayground';
 import { darkTheme, lightTheme, resolveTheme } from '@/theme';
+import { OfflineNotice } from '@/components/OfflineNotice';
 
 const DARK_MEDIA = '(prefers-color-scheme: dark)';
 
@@ -163,6 +164,7 @@ export default function App() {
         </div>
         <ToastStack />
         <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
+            <OfflineNotice />
       </div>
     </FluentProvider>
   );

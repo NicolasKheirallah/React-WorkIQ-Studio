@@ -21,6 +21,8 @@ import { useLibraryStore } from '@/app/library-store';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import type { ThemePreference } from '@/theme';
 import { EnvironmentsSection } from './EnvironmentsSection';
+import { ApprovalLog } from './ApprovalLog';
+import { BackupControls } from './BackupControls';
 
 const THEMES: Array<{ id: ThemePreference; label: string; description: string }> = [
   {
@@ -324,6 +326,7 @@ export function SettingsPage() {
                   policy, and keep admin consent scoped to your app registration.
                 </span>
               </div>
+              <ApprovalLog />
             </section>
 
             <EnvironmentsSection />
@@ -343,6 +346,7 @@ export function SettingsPage() {
                   </p>
                 </div>
               </div>
+              <BackupControls />
               <p className="storage-summary">
                 Stored on this device: <strong>{profileCount}</strong> connection profile
                 {profileCount === 1 ? '' : 's'}, <strong>{traces.length}</strong> trace

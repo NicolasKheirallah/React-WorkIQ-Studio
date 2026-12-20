@@ -415,7 +415,11 @@ export function ConnectionDialog({
                   id="mcp-auth-profile"
                   className="native-select"
                   value={profileId}
-                  onChange={(event) => setProfileId(event.target.value)}
+                  onChange={(event) => {
+                    setProfileId(event.target.value);
+                    const bound = profiles.find((entry) => entry.id === event.target.value);
+                    if (bound?.endpoint) setEndpoint(bound.endpoint);
+                  }}
                 >
                   <option value="">No bearer token (custom/unauthenticated endpoint)</option>
                   {profiles.map((profile) => (

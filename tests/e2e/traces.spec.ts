@@ -24,8 +24,12 @@ test('trace search, sanitized export, and delete work from the Trace Inspector',
   await page.getByRole('combobox', { name: 'Filter traces by status' }).selectOption('all');
   await expect(page.locator('.trace-row')).toHaveCount(1);
 
-  const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export', exact: true }).click();
+  const review = page.getByRole('dialog', { name: 'Review export' });
+  await expect(review.locator('pre')).not.toContainText('Contoso launch plan —');
+  await review.getByRole('checkbox', { name: 'Include the response body' }).check();
+  const downloadPromise = page.waitForEvent('download');
+  await review.getByRole('button', { name: 'Save file' }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/^workiq-trace-retrieve-[a-z0-9]+\.json$/);
   const path = await download.path();

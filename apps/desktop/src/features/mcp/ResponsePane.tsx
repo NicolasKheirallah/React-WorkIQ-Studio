@@ -27,6 +27,9 @@ import { openExternalUrl } from '@/lib/ipc';
 import type { McpOutcome } from './mcp-types';
 import { ScoreGauge } from '@/components/ScoreGauge';
 import { UntrustedNotice } from '@/components/UntrustedNotice';
+import { routeHref } from '@/app/routes';
+import type { JsonSchema } from '@workiq-studio/core';
+import { ElapsedTime, OutputSchemaCheck, ResultExplorer } from './ResultExtras';
 
 type ResultView = 'result' | 'raw';
 
@@ -67,11 +70,13 @@ export function ResponsePane({
   outcome,
   isRunning,
   cancelRequested,
+  outputSchema,
 }: {
   toolName: string | null;
   outcome: McpOutcome | null;
   isRunning: boolean;
   cancelRequested: boolean;
+  outputSchema?: JsonSchema;
 }) {
   const [view, setView] = useState<ResultView>('result');
   const addToast = useAppStore((state) => state.addToast);
@@ -168,6 +173,7 @@ export function ResponsePane({
                 timing; it never invents internal Microsoft execution steps and never retries this
                 call automatically.
               </p>
+              <ElapsedTime />
             </div>
           </div>
         ) : !outcome ? (
@@ -241,6 +247,7 @@ export function ResponsePane({
               </span>
             </div>
             <UntrustedNotice content={outcome.result} />
+            <OutputSchemaCheck schema={outputSchema} result={outcome.result} />
 
             {outcome.status === 'tool_error' ? (
               <div className="tool-error-banner" role="alert">
@@ -260,6 +267,7 @@ export function ResponsePane({
 
             {view === 'raw' ? (
               <div className="raw-result">
+                <ResultExplorer result={outcome.result ?? {}} />
                 <JsonView value={outcome.result ?? {}} label="Raw tool result JSON" />
               </div>
             ) : retrieval ? (
@@ -287,6 +295,11 @@ function FailureDetails({
     <div className="failure-details">
       <strong>{failure.label}</strong>
       <p>{failure.advice}</p>
+      {failure.kind === 'forbidden' || failure.kind === 'sign_in' ? (
+        <p>
+          <a href={routeHref('connections')}>Check this profile’s permissions</a>
+        </p>
+      ) : null}
       {failure.correlationIds.map((id) => (
         <p key={id.name}>
           {id.name}: <code>{id.value}</code>
