@@ -104,6 +104,7 @@ Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format:check` and `pnpm bu
 | [docs/UPDATE_POLICY.md](docs/UPDATE_POLICY.md) | Manual-only update policy and the conditions before any auto-updater may be enabled |
 | [docs/STRESS.md](docs/STRESS.md) | Local stress-smoke bounds, the empty-span timeline fix, and what has not been soak-tested |
 | [docs/LEGAL_REVIEW.md](docs/LEGAL_REVIEW.md) | Maintainer document/licence checklist and the questions still requiring counsel review |
+| [docs/LIVE_VERIFICATION.md](docs/LIVE_VERIFICATION.md) | Manual, redacted 16-check tenant runbook and evidence template (not yet run; no live claim) |
 | [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | Assets, threats T1–T22, controls, residual risk and 2026-12-20 internal review log |
 | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | Fluent 2 foundations, token roles, typography and layout |
 | [docs/research/API_CAPABILITIES.md](docs/research/API_CAPABILITIES.md) | Work IQ MCP/A2A/REST, Copilot APIs, endpoints/tools |

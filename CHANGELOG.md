@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Live-verification runbook — 2026-12-20
+- Added [docs/LIVE_VERIFICATION.md](docs/LIVE_VERIFICATION.md): a manual 16-check runbook (LV-01…LV-16) covering PKCE sign-in, audience/scopes, refresh/sign-out, MCP tools/list and calls, ask/follow-up, schemas, Retrieval, Copilot Chat, Work IQ REST, A2A, Graph paging/delta/batch, compare, cancellation and post-run evidence — plus a redacted JSON evidence template.
+- The runbook explicitly says **not run**, no automated live harness exists, never record tokens or tenant content, and the only prior live probe was a 403 licence refusal. No live claim or capability status changed.
+- Linked it from ROADMAP Phase 4, README, RELEASE step 3 and CLAIMS; docs gate now requires 38 documents.
+- Verification: docs and claims gates (no runtime change).
+
 ### Capability-map truth pass — 2026-12-20
 - Corrected stale capability dossiers after later work landed: MCP fast-follows (resources/prompts/tasks, protocol log, metadata, elicitation, read-only OAuth metadata discovery) are now in `shipped`/limits instead of "not implemented"; Trace Inspector lists saved views, comparison, OTLP export, health overview and regression report; Collections lists folders/tags/favorites/duplicate/code snippets; release pipeline lists preflight and manual-update policy. Phase 7 status is now "Hardening started" with partial tone.
 - Corrected contradictory FEATURES rows (old MCP resources "not implemented"; Collections "Folders/tags… planned").

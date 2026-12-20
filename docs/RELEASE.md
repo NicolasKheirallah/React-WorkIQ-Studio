@@ -51,7 +51,8 @@ string check can establish:
 1. Start from a clean checkout of the reviewed commit; run `pnpm gate:all` (fast, Rust, E2E,
    docs). Keep the logs with the release evidence.
 2. Run `pnpm release:preflight -- --local` and confirm zero failed local checks.
-3. Run licensed, live verification with a consenting tenant and record what succeeded and what
+3. Run licensed, live verification with a consenting tenant using [LIVE_VERIFICATION.md](LIVE_VERIFICATION.md)
+   (16 recorded checks plus a redacted evidence template), and record what succeeded and what
    returned an error. Do not turn a mock into a live claim. If tenant access is unavailable,
    keep the live-verification blocker visible in the release notes.
 4. Build packages on each target OS. Sign and notarize where the platform requires it. Attach

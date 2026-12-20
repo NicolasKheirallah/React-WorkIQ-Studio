@@ -31,6 +31,7 @@ const required = [
   'docs/UPDATE_POLICY.md',
   'docs/STRESS.md',
   'docs/LEGAL_REVIEW.md',
+  'docs/LIVE_VERIFICATION.md',
   'docs/THREAT_MODEL.md',
   'docs/adr/README.md',
   'docs/adr/0001-tauri-react-rust.md',
