@@ -1812,3 +1812,16 @@
 .collection-runner {
   margin-block: 8px;
 }
+
+.evaluation {
+  margin-block: 12px;
+}
+
+.sort-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

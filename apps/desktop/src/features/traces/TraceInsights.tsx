@@ -24,6 +24,13 @@ function graphLinks(trace: TraceRecord): string[] {
     );
 }
 
+const COLUMNS = [
+  ['name', 'Tool'],
+  ['count', 'Calls'],
+  ['p50', 'Median ms'],
+  ['p95', '95th ms'],
+] as const;
+
 /** Support details, replay, comparison and latency for the selected trace. */
 export function TraceInsights({
   trace,
@@ -32,6 +39,7 @@ export function TraceInsights({
   trace: TraceRecord;
   traces: readonly TraceRecord[];
 }) {
+  const [sort, setSort] = useState<(typeof COLUMNS)[number][0]>('p95');
   const addToast = useAppStore((state) => state.addToast);
   const [otherId, setOtherId] = useState('');
   const other = traces.find((entry) => entry.id === otherId && entry.id !== trace.id);
@@ -124,14 +132,23 @@ export function TraceInsights({
         <table className="check-table">
           <thead>
             <tr>
-              <th scope="col">Tool</th>
-              <th scope="col">Calls</th>
-              <th scope="col">Median ms</th>
-              <th scope="col">95th ms</th>
+              {COLUMNS.map(([key, label]) => (
+                <th
+                  key={key}
+                  scope="col"
+                  aria-sort={sort === key ? (key === 'name' ? 'ascending' : 'descending') : 'none'}
+                >
+                  <button type="button" className="sort-button" onClick={() => setSort(key)}>
+                    {label}
+                  </button>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {latencyStats(traces).map((row) => (
+            {[...latencyStats(traces)]
+              .sort((x, y) => (sort === 'name' ? x.name.localeCompare(y.name) : y[sort] - x[sort]))
+              .map((row) => (
               <tr key={row.name}>
                 <td>
                   <code>{row.name}</code>

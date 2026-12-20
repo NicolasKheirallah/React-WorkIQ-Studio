@@ -46,11 +46,16 @@ export async function runCollection(
   requests: readonly SavedRequest[],
   tools: readonly McpTool[],
   call: (toolName: string, args: Record<string, unknown>) => Promise<CallOutcome>,
+  { stopOnFailure = false } = {},
 ): Promise<RunRow[]> {
   const rows: RunRow[] = [];
   for (const request of requests) {
     const row = (state: RunRow['state'], detail: string, durationMs?: number) =>
       rows.push({ id: request.id, name: request.name, state, detail, durationMs });
+    if (stopOnFailure && rows.some((entry) => entry.state === 'failed')) {
+      row('skipped', 'Not run: stopped after a failure.');
+      continue;
+    }
     const tool = tools.find((entry) => entry.name === request.toolName);
     if (!tool) {
       row('skipped', 'The connected server has no such tool.');

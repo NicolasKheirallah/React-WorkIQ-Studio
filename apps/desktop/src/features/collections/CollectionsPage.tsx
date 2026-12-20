@@ -24,6 +24,7 @@ import type { SavedRequest } from '@/lib/ipc-types';
 import { sampleRequests } from '@/lib/sample-requests';
 import { SavedRequestTools } from './SavedRequestTools';
 import { CollectionRunner } from './CollectionRunner';
+import { fromHttpFile, fromPostman, isPostman, toHttpFile, toPostman } from '@/lib/interchange';
 
 function transportLabel(kind: SavedRequest['transportKind']): string {
   if (kind === 'demo') return 'Synthetic demo';
@@ -162,7 +163,9 @@ export function CollectionsPage() {
     }
     try {
       const text = await file.text();
-      const parsed: unknown = JSON.parse(text);
+      const http = /\.(http|rest)$/i.test(file.name) ? fromHttpFile(text) : null;
+      const json: unknown = http ? null : JSON.parse(text);
+      const parsed: unknown = http ? http.requests : isPostman(json) ? fromPostman(json).requests : json;
       const list: unknown[] = Array.isArray(parsed)
         ? parsed
         : parsed &&
@@ -197,6 +200,16 @@ export function CollectionsPage() {
     }
   };
 
+  const exportAs = (format: 'postman' | 'http') => {
+    const { value } = sanitizeForExport(requests, { redactEmails });
+    const day = new Date().toISOString().slice(0, 10);
+    if (format === 'postman') {
+      downloadText(`workiq-${day}.postman_collection.json`, toPostman(value as SavedRequest[]));
+    } else {
+      downloadText(`workiq-${day}.http`, toHttpFile(value as SavedRequest[]), 'text/plain');
+    }
+  };
+
   return (
     <div className="page-scroll" tabIndex={0}>
       <div className="page-inner">
@@ -225,10 +238,10 @@ export function CollectionsPage() {
           <input
             ref={fileInputRef}
             type="file"
-            accept="application/json,.json"
+            accept="application/json,.json,.http,.rest"
             className="visually-hidden"
             onChange={(event) => void importCollection(event)}
-            aria-label="Import saved requests from a JSON file"
+            aria-label="Import saved requests from a file"
             tabIndex={-1}
           />
         </header>
@@ -288,6 +301,16 @@ export function CollectionsPage() {
               >
                 Clear all
               </Button>
+            </div>
+
+            <div className="env-row">
+              <Button size="small" appearance="subtle" onClick={() => exportAs('postman')}>
+                Export for Postman
+              </Button>
+              <Button size="small" appearance="subtle" onClick={() => exportAs('http')}>
+                Export as .http
+              </Button>
+              <span className="field-help">Postman and .http files can also be imported.</span>
             </div>
 
             <CollectionRunner requests={filtered} />

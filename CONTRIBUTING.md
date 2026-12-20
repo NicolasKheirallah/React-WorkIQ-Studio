@@ -56,3 +56,19 @@ flowchart LR
 ```
 
 Decisions are recorded in `docs/adr/`; start a new one from `docs/adr/0000-template.md`.
+
+## Running a collection without the app
+
+Export a collection from the Collections page, then:
+
+```bash
+pnpm workiq collection.json --demo
+```
+
+Against a server, use `--url` and, if it needs one, `--token-env NAME` to read a bearer token from
+the environment. `--data rows.jsonl` repeats the collection per row, `--junit` and `--json` write
+reports. Exit code 0 means everything that ran passed, 1 that something failed, 2 that nothing ran.
+`--save-tools tools.json` keeps the server's tool definitions; `--tools-baseline tools.json` later
+fails the run if any tool was added, removed or changed.
+Only HTTP servers that accept the `2025-11-25` handshake are supported, and write tools are skipped.
+`docs/ci-example.yml` shows it in GitHub Actions.

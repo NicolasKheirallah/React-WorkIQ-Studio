@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Interchange and agent cards — 2026-12-20
+- **A2A:** read a pasted agent card (1.0 and 0.3 shapes) on the Work IQ page, with warnings for non-https, several hosts and a missing signature. No A2A messages are sent.
+- **Collections:** export to and import from Postman v2.1 and `.http`; only `tools/call` bodies are read, never headers.
+- **Command line:** save the server's tool definitions and fail a run when they change.
+- **Evaluation:** repeat each case to measure how stable the sources are, and see which sources differ from the baseline, for example between two profiles.
+
 ### Evaluation and command-line runs — 2026-12-20
 - **Evaluation:** run a JSONL dataset of retrieval queries, score expected sources (hit rate, recall, MRR), stop or resume, compare with a baseline and export the run. Paced to 200 requests an hour within the panel; stops at a throttled answer.
 - **Command line:** `pnpm workiq` runs an exported collection against the demo or an HTTP MCP server, with data rows, stop-on-failure, JSON and JUnit output and exit codes. Write tools are never called. A GitHub Actions example is in `docs/ci-example.yml`.

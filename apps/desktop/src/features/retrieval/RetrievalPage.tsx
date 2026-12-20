@@ -59,6 +59,7 @@ import { KqlAssist } from './KqlAssist';
 import { UntrustedNotice } from '@/components/UntrustedNotice';
 import { queryHints } from '@/lib/retrieval-insights';
 import { HitSummary } from './HitSummary';
+import { EvaluationPanel } from './EvaluationPanel';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -651,6 +652,7 @@ export function RetrievalPage() {
   const liveBlocker =
     liveBlockerA ?? (liveBlockerB ? `Query B: ${liveBlockerB}` : null);
   const canRun = !running && !problem && !liveBlocker;
+  const evaluationBlocked = running || liveBlockerA !== null;
   const hasComparison = runs.length > 1;
   const selectedRun =
     runs.find((run) => run.slot === activeSlot) ?? runs[0] ?? null;
@@ -903,6 +905,43 @@ export function RetrievalPage() {
     } finally {
       setRunning(false);
     }
+  };
+
+  /** One call with the current settings and another query, for the evaluation panel. */
+  const searchOnce = async (query: string) => {
+    const invalid = retrievalDraftProblem({ ...draft, queryString: query });
+    if (invalid) throw new Error(invalid);
+    const payload = retrievalPayload({ ...draft, queryString: query });
+    const base = { id: newId('run'), slot: 'A' as const, mode, payload, apiVersion: version };
+    let result;
+    if (mode === 'demo') {
+      result = await runSyntheticRetrieval(
+        { ...draft, queryString: query },
+        { apiVersion: version, includeThumbnails: false },
+      );
+    } else {
+      if (!selectedProfile) throw new Error('Select a ready Microsoft Graph profile.');
+      result = await desktop.copilotRetrievalRun({
+        ...payload,
+        auth: buildAuthRequest(selectedProfile),
+        apiVersion: version,
+        includeThumbnails: false,
+      });
+    }
+    recordTraces([
+      {
+        ...base,
+        includeThumbnails: false,
+        result,
+        durationMs: result.durationMs,
+        latencyScope: 'request',
+      },
+    ]);
+    const { hits } = readRetrievalHits(result.result);
+    return {
+      urls: hits.flatMap((hit) => (hit.webUrl ? [hit.webUrl] : [])),
+      durationMs: result.durationMs,
+    };
   };
 
   const copyResult = async () => {
@@ -1612,6 +1651,8 @@ export function RetrievalPage() {
               <RunResults run={selectedRun} />
             ) : null}
           </section>
+
+          <EvaluationPanel live={mode === 'live'} blocked={evaluationBlocked} search={searchOnce} />
         </div>
       </div>
     </div>

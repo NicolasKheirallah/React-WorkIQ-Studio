@@ -1,0 +1,26 @@
+# Example: run an exported collection in GitHub Actions. Copy to .github/workflows/ and adjust.
+# Write tools are never called. Keep the token in a repository secret, not in the collection.
+name: Work IQ checks
+on:
+  workflow_dispatch:
+jobs:
+  collection:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: >-
+          pnpm workiq collections/smoke.json --url "${{ vars.MCP_URL }}"
+          --token-env MCP_TOKEN --junit report.xml
+        env:
+          MCP_TOKEN: ${{ secrets.MCP_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workiq-report
+          path: report.xml

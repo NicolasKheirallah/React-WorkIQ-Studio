@@ -83,6 +83,7 @@ import {
   listConversations,
   saveConversation,
 } from '@/lib/workiq-conversations';
+import { AgentCardViewer } from './AgentCardViewer';
 
 type Workflow = 'ask' | 'retrieve' | 'discover';
 type SchemaFormat = 'jsonschema' | 'typescript';
@@ -1614,6 +1615,7 @@ export function WorkIQExplorer() {
           void performAsk(true, args ?? undefined);
         }}
       />
+      <AgentCardViewer />
       <ConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {

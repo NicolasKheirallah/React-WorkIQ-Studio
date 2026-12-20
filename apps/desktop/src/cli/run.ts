@@ -1,0 +1,169 @@
+/**
+ * Runs an exported collection without the app window. Write tools are never called. Speaks the
+ * 2025-11-25 `initialize` handshake over Streamable HTTP; stdio servers are not supported.
+ */
+import { runCollection, type CallOutcome, type RunRow } from '@/lib/assertions';
+import { diffCatalogs, snapshotTools, type CatalogTool } from '@/lib/catalog';
+import { DEMO_TOOLS, invokeDemoTool } from '@/lib/demo';
+import type { McpTool, SavedRequest } from '@/lib/ipc-types';
+import { resolveVariables } from '@/lib/variables';
+
+export interface RunOptions {
+  collection: string;
+  demo?: boolean;
+  url?: string;
+  token?: string;
+  /** One pass of the collection per row, with the row's values as `{{variables}}`. */
+  data?: Array<Record<string, string>>;
+  stopOnFailure?: boolean;
+  timeoutMs?: number;
+  fetcher?: typeof fetch;
+}
+
+const LOOPBACK = ['127.0.0.1', 'localhost', '[::1]'];
+
+async function connect({ url, token, timeoutMs = 30_000, fetcher = fetch }: RunOptions) {
+  const target = new URL(url!);
+  if (target.protocol !== 'https:' && !(target.protocol === 'http:' && LOOPBACK.includes(target.hostname))) {
+    throw new Error('Use https, or http on this computer only.');
+  }
+  let session = '';
+  let nextId = 0;
+
+  const send = async (method: string, params: unknown, notify = false) => {
+    const id = notify ? undefined : (nextId += 1);
+    const response = await fetcher(target, {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...(session ? { 'mcp-session-id': session } : {}),
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
+    });
+    session = response.headers.get('mcp-session-id') ?? session;
+    if (!response.ok) throw new Error(`The server answered ${response.status} to ${method}.`);
+    if (notify) return undefined;
+    const text = await response.text();
+    const messages = response.headers.get('content-type')?.includes('event-stream')
+      ? text.split('\n').flatMap((line) => (line.startsWith('data:') ? [line.slice(5)] : []))
+      : [text];
+    const reply = messages
+      .map((line) => JSON.parse(line) as { id?: number; result?: unknown; error?: { message?: string } })
+      .find((message) => message.id === id);
+    if (!reply) throw new Error(`No reply to ${method}.`);
+    if (reply.error) throw new Error(reply.error.message ?? 'The server returned an error.');
+    return reply.result;
+  };
+
+  await send('initialize', {
+    protocolVersion: '2025-11-25',
+    capabilities: {},
+    clientInfo: { name: 'workiq-studio-cli', version: '0.1.0' },
+  });
+  await send('notifications/initialized', {}, true);
+
+  const tools: McpTool[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = (await send('tools/list', cursor ? { cursor } : {})) as {
+      tools?: McpTool[];
+      nextCursor?: string;
+    };
+    tools.push(...(page.tools ?? []));
+    cursor = page.nextCursor;
+  } while (cursor && tools.length < 1000);
+
+  return {
+    tools,
+    call: (name: string, args: Record<string, unknown>) =>
+      send('tools/call', { name, arguments: args }),
+  };
+}
+
+function readRequests(text: string): SavedRequest[] {
+  const file = JSON.parse(text) as { kind?: string; requests?: unknown };
+  if (file?.kind !== 'workiq-studio-collection' || !Array.isArray(file.requests)) {
+    throw new Error('This is not a collection exported by WorkIQ Studio.');
+  }
+  return (file.requests as SavedRequest[]).map((entry, index) => {
+    if (typeof entry?.toolName !== 'string' || typeof entry.arguments !== 'object') {
+      throw new Error(`Request ${index + 1} has no tool name or arguments.`);
+    }
+    return { ...entry, id: String(index), name: String(entry.name ?? entry.toolName) };
+  });
+}
+
+const demoServer = {
+  tools: DEMO_TOOLS as McpTool[],
+  call: (name: string, args: Record<string, unknown>) => invokeDemoTool(name, args) as Promise<unknown>,
+};
+
+/**
+ * The server's tool definitions, and how they differ from a saved copy. A changed description or
+ * argument list is how a server can quietly change what a tool does.
+ */
+export async function checkTools(options: Omit<RunOptions, 'collection'>, baseline?: string) {
+  if (!options.demo && !options.url) throw new Error('Give --demo or --url.');
+  const server = options.demo ? demoServer : await connect({ ...options, collection: '' });
+  const tools = snapshotTools(server.tools);
+  if (baseline === undefined) return { tools, changes: [] as string[] };
+  const before: unknown = JSON.parse(baseline);
+  if (!Array.isArray(before)) throw new Error('The baseline is not a saved tool list.');
+  const diff = diffCatalogs(before as CatalogTool[], tools);
+  return {
+    tools,
+    changes: [
+      ...diff.added.map((name) => `added: ${name}`),
+      ...diff.removed.map((name) => `removed: ${name}`),
+      ...diff.changed.map((entry) => `changed: ${entry.name} (${entry.fields.join(', ')})`),
+    ],
+  };
+}
+
+export async function runFile(options: RunOptions): Promise<RunRow[]> {
+  const requests = readRequests(options.collection);
+  if (!options.demo && !options.url) throw new Error('Give --demo or --url.');
+  const server = options.demo ? demoServer : await connect(options);
+
+  const call = async (name: string, args: Record<string, unknown>): Promise<CallOutcome> => {
+    const started = performance.now();
+    const result = (await server.call(name, args)) as { isError?: boolean };
+    return { result, isError: result?.isError === true, durationMs: performance.now() - started };
+  };
+
+  const passes = options.data?.length ? options.data : [{}];
+  const rows: RunRow[] = [];
+  for (const [index, variables] of passes.entries()) {
+    if (options.stopOnFailure && rows.some((row) => row.state === 'failed')) break;
+    const resolved = requests.map((request) => ({
+      ...request,
+      name: passes.length > 1 ? `${request.name} [row ${index + 1}]` : request.name,
+      arguments: resolveVariables(request.arguments, variables).value,
+    }));
+    rows.push(...(await runCollection(resolved, server.tools, call, options)));
+  }
+  return rows;
+}
+
+const xml = (text: string) =>
+  text.replace(/[<>&"']/g, (char) => `&#${char.charCodeAt(0)};`);
+
+export function junit(rows: readonly RunRow[]): string {
+  const count = (state: RunRow['state']) => rows.filter((row) => row.state === state).length;
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    `<testsuite name="workiq-studio" tests="${rows.length}" failures="${count('failed')}" skipped="${count('skipped')}">`,
+    ...rows.map((row) => {
+      const inner =
+        row.state === 'passed'
+          ? ''
+          : `<${row.state === 'failed' ? 'failure' : 'skipped'} message="${xml(row.detail)}"/>`;
+      return `  <testcase name="${xml(row.name)}" time="${((row.durationMs ?? 0) / 1000).toFixed(3)}">${inner}</testcase>`;
+    }),
+    '</testsuite>',
+  ].join('\n');
+}

@@ -21,6 +21,7 @@ import { formatDateTime, formatDuration, relativeTime } from '@/lib/format';
 import { traceStatusLabel, type TraceRecord } from '@/lib/trace';
 import { ExportReviewDialog } from './ExportReviewDialog';
 import { TraceInsights } from './TraceInsights';
+import { SavedViews } from './SavedViews';
 
 function TraceStatusChip({ trace }: { trace: TraceRecord }) {
   const className =
@@ -202,6 +203,14 @@ export function TracesPage() {
                 </Button>
               ) : null}
             </div>
+            <SavedViews
+              current={{ query, status: statusFilter, tenant }}
+              onApply={(view) => {
+                setQuery(view.query);
+                setStatusFilter(view.status);
+                setTenant(view.tenant);
+              }}
+            />
             <div className="trace-list">
               {filtered.length === 0 ? (
                 <div className="pane-empty">

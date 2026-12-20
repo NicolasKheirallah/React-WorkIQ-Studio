@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Spinner } from '@fluentui/react-components';
+import { Button, Checkbox, Spinner } from '@fluentui/react-components';
 import { activeVariables, useAppStore } from '@/app/store';
 import { session } from '@/features/mcp/session-store';
 import { compareRuns, runCollection, runReport, type RunRow } from '@/lib/assertions';
@@ -27,6 +27,7 @@ export function CollectionRunner({ requests }: { requests: readonly SavedRequest
   const [rows, setRows] = useState<RunRow[]>([]);
   const [changes, setChanges] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [stopOnFailure, setStopOnFailure] = useState(false);
   const saved = session.saved?.connection;
   const live = saved && !saved.synthetic && saved.sessionId ? saved : null;
   const demo = !live && settings.lastMcpTransport.kind === 'demo';
@@ -50,6 +51,7 @@ export function CollectionRunner({ requests }: { requests: readonly SavedRequest
               timeoutMs: 30_000,
             })
         : demoCall,
+      { stopOnFailure },
     );
     setChanges(compareRuns(baseline, next));
     baseline = next;
@@ -64,6 +66,11 @@ export function CollectionRunner({ requests }: { requests: readonly SavedRequest
         <Button onClick={() => void run()} disabled={busy || (!live && !demo)}>
           Run {requests.length} shown
         </Button>
+        <Checkbox
+          label="Stop at the first failure"
+          checked={stopOnFailure}
+          onChange={(_, data) => setStopOnFailure(data.checked === true)}
+        />
         <span className="field-help">
           {live
             ? `Against ${live.label}. Write tools are skipped.`
