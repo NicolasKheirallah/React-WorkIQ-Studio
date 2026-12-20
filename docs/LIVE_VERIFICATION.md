@@ -76,6 +76,21 @@ HTTP/status code, error code, timestamp and a local (non-committed) screenshot r
 an access token, refresh token, Authorization header, raw tenant content or personal data.
 Do not invent a pass: a missing check remains `blocked`.
 
+Validate a filled record before sharing it:
+
+```sh
+node scripts/verify-live-record.mjs /path/outside/repo/live-record.json
+node scripts/verify-live-record.mjs /path/outside/repo/live-record.json --require-complete
+```
+
+The validator checks the record kind/schema, ISO dates, commit/OS/runtime/tenant/licence fields,
+known and unique check ids, allowed results, notes and `secretsIncluded: false`. It refuses
+JWT-shaped values, long Bearer values and access/refresh-token/secret field names. Without
+`--require-complete` it tolerates missing checks and reports them as incomplete; that flag
+exits non-zero unless all 16 checks are present and every result is `pass`. It never contacts
+Microsoft, never writes a record, and cannot prove that a recorded result happened — a valid
+file is untrusted operator input until someone reviews the underlying evidence.
+
 ## What would count as live verification
 
 At least one successful real request per claimed surface, plus a recorded sign-in/token

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Live-verification record validator — 2026-12-20
+- Added `scripts/verify-live-record.mjs` / `pnpm live:verify-record`: validates a redacted live-verification record against schema kind/version, git SHA, ISO times, OS/runtime/tenant/licence fields, the 16 known LV ids (unique), allowed results and non-empty notes, and requires `secretsIncluded: false`.
+- Rejects JWT-shaped values, long Bearer values, and access/refresh-token/secret/Authorization field names. `--require-complete` exits non-zero unless all 16 checks are present and pass; without it an incomplete record is reported but structurally valid.
+- The validator never contacts Microsoft or writes a record, and its output states it cannot prove a recorded result. Exercised valid/incomplete/leaked/complete temp records (exit 0/2/1/0); documented in LIVE_VERIFICATION.md, DEVELOPMENT.md, ROADMAP and CLAIMS.
+
 ### Version label now follows the manifest — 2026-12-20
 - Settings → About no longer hard-codes “0.1.0 alpha”. Vite injects the desktop `package.json` version as `__APP_VERSION__`; `appVersionLabel()` renders `<version> alpha`, with a safe `0.0.0-dev` fallback when the define is absent (unit tests use the pure label helper).
 - Release preflight already keeps the four manifests aligned, so the About text now follows the same source of truth. Added an E2E assertion that About shows the version read from `apps/desktop/package.json`.

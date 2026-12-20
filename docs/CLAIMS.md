@@ -52,7 +52,7 @@ honest local coverage, with a named gap; `live-blocked` = needs a consenting ten
 | Release preflight: manifests/license/lockfile/bundle/docs/CI invariants; evidence blockers stay BLOCKED and strict exit is non-zero | local | `scripts/release-preflight.mjs` · `docs/RELEASE.md` |
 | Signed, notarised cross-platform bundles and publication | planned | `docs/RELEASE.md` · `ROADMAP.md` |
 | Manual-only update policy: no in-app updater, no update channel or check; conditions before auto-update written down | partial | `docs/UPDATE_POLICY.md` · `ROADMAP.md` · `docs/RELEASE.md` |
-| Live Microsoft 365 tenant verification for auth, Work IQ, Copilot, Graph, REST and A2A (manual 16-check runbook exists; not run) | live-blocked | `docs/LIVE_VERIFICATION.md` · `docs/RELEASE.md` · `docs/research/TECHNICAL_FEASIBILITY.md` |
+| Live Microsoft 365 tenant verification for auth, Work IQ, Copilot, Graph, REST and A2A (manual 16-check runbook + record validator exist; not run) | live-blocked | `docs/LIVE_VERIFICATION.md` · `scripts/verify-live-record.mjs` · `docs/RELEASE.md` · `docs/research/TECHNICAL_FEASIBILITY.md` |
 | Keyboard and screen-reader audit: automated axe and 375 px overflow coverage only | partial | `tests/e2e/accessibility-audit.spec.ts` · `tests/e2e/a11y.spec.ts` · `tests/e2e/design.spec.ts` · `docs/ACCESSIBILITY.md` |
 | Stress smoke and large-payload behaviour (local limits; not a soak test) | partial | `apps/desktop/src/lib/stress.test.ts` · `tests/e2e/stress.spec.ts` · `apps/desktop/src/lib/large-payload.test.ts` · `docs/STRESS.md` |
 | Threat-model refresh (T1–T22, 2026-12-20), documentation/legal checklist and licence review; independent review not done | partial | `docs/THREAT_MODEL.md` · `docs/LEGAL_REVIEW.md` · `SECURITY.md` · `LICENSE` |

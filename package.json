@@ -21,6 +21,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "workiq": "node scripts/workiq-run.mjs",
+    "live:verify-record": "node scripts/verify-live-record.mjs",
     "format": "prettier --write apps packages tests scripts *.json *.ts *.js",
     "format:check": "prettier --check apps packages tests scripts",
     "gate:fast": "node scripts/gate-fast.mjs",
