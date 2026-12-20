@@ -10,5 +10,6 @@
 @import './access.css';
 @import './crash.css';
 @import './privacy.css';
+@import './trace-report.css';
 @import './ledger.css';
 @import './responsive.css';

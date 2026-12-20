@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Per-tool trace regression report — 2026-12-20
+- **New Trace Inspector panel:** a collapsible `Per-tool regression report` compares the earlier and later halves of the currently filtered local traces, grouped by tool/operation. It shows count, p50/p95, error rate, p95 change and a text verdict.
+- **Heuristic, stated rules:** Inspect when p95 rises ≥25% and ≥50 ms, or error rate rises ≥10 percentage points; Improved for the inverse; Insufficient data when either window has fewer than two calls. Report text says it is triage, not statistical proof, and mixes synthetic/live runs.
+- **Exports:** `workiq-trace-regression.md` / `.json` include counts and flat metrics only — no request arguments, response bodies or credentials.
+- **Verification:** 4 new unit tests, including ordering, error-rate regression, improve/insufficient and Markdown leakage checks; a Playwright test seeds six traces, opens the report, verifies the regression row, downloads both files and runs axe. Updated FEATURES (also correcting the stale trace comparison/OTLP row), UX_SPEC, ROADMAP, README and CLAIMS.
+
 ### Accessibility audit sweep — 2026-12-20
 - Added `tests/e2e/accessibility-audit.spec.ts`: imports authoritative `ROUTE_IDS`, scans all 16 routes with axe in dark and light schemes, asserts one level-1 heading and one `main#main-content` landmark per route, and verifies the skip link is the first Tab stop and Enter focuses the workspace.
 - Added [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md), making the automated/remaining-manual split explicit. VoiceOver/NVDA/JAWS, full keyboard-only dialogs, zoom/forced-colors and announcement checks remain unverified; no WCAG conformance claim.

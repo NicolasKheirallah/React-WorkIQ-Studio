@@ -21,6 +21,7 @@ import { formatDateTime, formatDuration, relativeTime } from '@/lib/format';
 import { traceStatusLabel, type TraceRecord } from '@/lib/trace';
 import { ExportReviewDialog } from './ExportReviewDialog';
 import { TraceInsights } from './TraceInsights';
+import { TraceRegressionReport } from './TraceRegressionReport';
 import { SavedViews } from './SavedViews';
 
 function TraceStatusChip({ trace }: { trace: TraceRecord }) {
@@ -154,6 +155,8 @@ export function TracesPage() {
             </Button>
           </div>
         </header>
+
+        <TraceRegressionReport traces={filtered} />
 
         <div className="traces-layout">
           <section className="list-panel" aria-label="Trace list">

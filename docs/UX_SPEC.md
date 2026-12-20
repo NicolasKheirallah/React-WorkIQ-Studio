@@ -161,6 +161,7 @@
 - Empty page: large empty state with "No local traces yet", explanation, primary CTA to playground.
 - Detail: kicker (SYNTHETIC DEMO TRACE / LIVE REQUEST TRACE + full date), h2 operation (`tools/call …`), provider/connection, Copy JSON / Export / Delete. Facts grid: status, client-observed duration, correlation ID, policy snapshot. Timeline (full, with span details), Safety decision summary, Request (endpoint/command if any; JSON viewer), Response (error banner if any, omitted note if not persisted, JSON viewer).
 - Export downloads `workiq-trace-<tool>-<suffix>.json` after re-redaction; Copy JSON likewise; toasts confirm. Delete and Clear require confirmation dialogs (destructive, irreversible wording; counts stated). No undo.
+- With filtered traces, a `Per-tool regression report` `<details>` appears under the header. It compares the earlier and later halves of the *filtered* traces, grouped by tool/operation: count, p50/p95, error rate and a text verdict (Inspect / Improved / Stable / Insufficient data). It states the heuristic flags (p95 up ≥25% and ≥50 ms, or error rate up ≥10 percentage points), requires two calls per window, and calls itself triage not a statistical test. Markdown and JSON report downloads omit arguments and response bodies. Tables use a focusable horizontal scroll region at narrow widths.
 
 ## 5. Collections
 

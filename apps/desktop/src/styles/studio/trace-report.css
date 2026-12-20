@@ -1,0 +1,105 @@
+/* Trace Inspector: earlier-vs-later per-tool regression report. */
+
+.trace-report {
+  margin: 0 0 16px;
+  padding: 11px 15px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.trace-report > summary {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.trace-report > summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.trace-report[open] > summary {
+  margin-bottom: 8px;
+}
+
+.trace-report__windows {
+  margin: 7px 0;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.trace-report__scroll {
+  max-width: 100%;
+  margin: 9px 0;
+  overflow-x: auto;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-sm);
+}
+
+.trace-report__scroll:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.trace-report__table {
+  min-width: 1000px;
+  margin: 0;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.trace-report__table th,
+.trace-report__table td {
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--border-soft);
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.trace-report__table thead th {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.trace-report__table tbody th {
+  font-weight: 500;
+}
+
+.trace-report__table tbody tr:last-child th,
+.trace-report__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.trace-report__verdict {
+  display: inline-block;
+  padding: 2px 7px;
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  color: var(--text-soft);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.trace-report__verdict--regression {
+  border-color: var(--warning-line);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.trace-report__verdict--improved {
+  border-color: var(--success-line);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.trace-report__verdict--insufficient {
+  color: var(--muted);
+}
