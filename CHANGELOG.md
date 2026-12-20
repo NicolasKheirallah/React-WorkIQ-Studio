@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Live-record validator tests — 2026-12-20
+- Added `apps/desktop/src/lib/live-record-validator.test.ts`: spawns the validator script against temporary records for incomplete-valid, complete-pass with `--require-complete`, Bearer/token-field leakage, unknown/duplicate ids, invalid results and `secretsIncluded !== false`.
+- This makes the new validator’s exit-code contract part of the fast gate rather than only a manual check.
+
 ### Live-verification record validator — 2026-12-20
 - Added `scripts/verify-live-record.mjs` / `pnpm live:verify-record`: validates a redacted live-verification record against schema kind/version, git SHA, ISO times, OS/runtime/tenant/licence fields, the 16 known LV ids (unique), allowed results and non-empty notes, and requires `secretsIncluded: false`.
 - Rejects JWT-shaped values, long Bearer values, and access/refresh-token/secret/Authorization field names. `--require-complete` exits non-zero unless all 16 checks are present and pass; without it an incomplete record is reported but structurally valid.
