@@ -60,6 +60,21 @@ test('Trace Inspector compares earlier and later local traces by tool and export
   expect(markdown).toContain('| retrieve | 3 | 120 | 3 | 220 | +100 ms (+83%) |');
   expect(markdown).toContain('REGRESSION');
 
+  const htmlPromise = page.waitForEvent('download');
+  await report.getByRole('button', { name: 'Download report (HTML)' }).click();
+  const htmlDownload = await htmlPromise;
+  expect(htmlDownload.suggestedFilename()).toBe('workiq-trace-regression.html');
+  const html = await readFile((await htmlDownload.path())!, 'utf8');
+  expect(html).toContain('<h1>Trace regression report</h1>');
+  expect(html).toContain('REGRESSION');
+  expect(html).toContain("default-src 'none'");
+  expect(html).not.toContain('<script');
+  const preview = await page.context().newPage();
+  await preview.setContent(html);
+  await expect(preview.getByRole('heading', { name: 'Trace regression report' })).toBeVisible();
+  await expect(preview.locator('tbody tr')).toHaveCount(1);
+  await preview.close();
+
   const jsonPromise = page.waitForEvent('download');
   await report.getByRole('button', { name: 'Download report (JSON)' }).click();
   const jsonDownload = await jsonPromise;

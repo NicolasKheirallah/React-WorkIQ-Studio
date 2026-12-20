@@ -4,6 +4,7 @@ import { ArrowDownload20Regular } from '@fluentui/react-icons';
 import { downloadText } from '@/lib/download';
 import type { TraceRecord } from '@/lib/trace';
 import {
+  buildTraceRegressionHtml,
   buildTraceRegressionMarkdown,
   buildTraceRegressionReport,
   type RegressionVerdict,
@@ -29,19 +30,21 @@ function when(timestamp: string | null): string {
 export function TraceRegressionReport({ traces }: { traces: readonly TraceRecord[] }) {
   const report = useMemo(() => buildTraceRegressionReport(traces), [traces]);
 
-  const download = (format: 'md' | 'json') => {
+  const download = (format: 'md' | 'json' | 'html') => {
     if (format === 'md') {
       downloadText(
         'workiq-trace-regression.md',
         buildTraceRegressionMarkdown(report),
         'text/markdown',
       );
-    } else {
+    } else if (format === 'json') {
       downloadText(
         'workiq-trace-regression.json',
         JSON.stringify(report, null, 2),
         'application/json',
       );
+    } else {
+      downloadText('workiq-trace-regression.html', buildTraceRegressionHtml(report), 'text/html');
     }
   };
 
@@ -68,6 +71,14 @@ export function TraceRegressionReport({ traces }: { traces: readonly TraceRecord
           disabled={report.groups.length === 0}
         >
           Download report (Markdown)
+        </Button>
+        <Button
+          appearance="subtle"
+          size="small"
+          onClick={() => download('html')}
+          disabled={report.groups.length === 0}
+        >
+          Download report (HTML)
         </Button>
         <Button
           appearance="subtle"

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildTraceRegressionMarkdown, buildTraceRegressionReport } from './trace-report';
+import {
+  buildTraceRegressionHtml,
+  buildTraceRegressionMarkdown,
+  buildTraceRegressionReport,
+} from './trace-report';
 import { createTraceRecord, type TraceRecord, type TraceResponseStatus } from './trace';
 
 function trace(
@@ -96,5 +100,24 @@ describe('trace regression report', () => {
     expect(markdown).toContain('Client-observed triage only.');
     expect(markdown).not.toContain('Bearer');
     expect(markdown).not.toContain('should-not-appear');
+  });
+
+  it('writes a script-free, escaped HTML report with a restrictive CSP', () => {
+    const report = buildTraceRegressionReport(
+      [...window(1, [100, 110, 120]), ...window(2, [200, 210, 220])],
+      '2026-12-20T02:00:00.000Z',
+    );
+    report.groups[0]!.name = '<img src=x onerror=alert(1)> & co';
+    const html = buildTraceRegressionHtml(report);
+    expect(html).toContain('<!doctype html>');
+    expect(html).toContain('<h1>Trace regression report</h1>');
+    expect(html).toContain('REGRESSION');
+    expect(html).toContain('Content-Security-Policy');
+    expect(html).toContain("default-src 'none'; style-src 'unsafe-inline'");
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt; &amp; co');
+    expect(html).not.toContain('<img src=x');
+    expect(html).not.toContain('<script');
+    expect(html).not.toContain('Bearer');
+    expect(html).not.toContain('should-not-appear');
   });
 });

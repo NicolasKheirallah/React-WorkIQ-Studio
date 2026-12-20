@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Self-contained HTML trace regression report — 2026-12-20
+- Added `buildTraceRegressionHtml` and a `Download report (HTML)` action in the Trace Inspector report. The file is print-friendly and self-contained: inline styles only, `default-src 'none'; style-src 'unsafe-inline'` CSP, no scripts, no external resources and escaped tool names.
+- HTML output carries the same counts-only metrics, flag summary and disclaimer as Markdown/JSON; request arguments and response bodies are never included. Guarded against injection in unit tests (`<img onerror>` name is escaped).
+- E2E now downloads the HTML, asserts CSP/size of table, and opens it in a new page to confirm it renders; docs/README/ROADMAP/UX_SPEC/FEATURES/CLAIMS updated.
+- Verification: 5 trace-report unit tests and full E2E gate.
+
 ### Documentation and legal-review checklist — 2026-12-20
 - Added [docs/LEGAL_REVIEW.md](docs/LEGAL_REVIEW.md): checkable in-repo evidence (Apache-2.0 metadata, contribution terms, trademark disclaimer, third-party asset notes, privacy/telemetry limits, dependency licence inventory command) and six questions still requiring counsel: name/trademark use, quoted research excerpts, NOTICE obligations, privacy notice/DPIA, export/accessibility obligations and Microsoft API terms.
 - This is an AI-assisted maintainer checklist, not legal advice or attorney review; the ROADMAP/CLAIMS legal-review item remains partial.

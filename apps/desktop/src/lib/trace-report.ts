@@ -201,3 +201,103 @@ export function buildTraceRegressionMarkdown(report: TraceRegressionReport): str
   );
   return `${lines.join('\n')}\n`;
 }
+
+function escapeHtml(value: string): string {
+  return value.replace(
+    /[&<>"']/g,
+    (character) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] ?? '',
+  );
+}
+
+const HTML_VERDICT_CLASS: Record<RegressionVerdict, string> = {
+  regression: 'warn',
+  improved: 'good',
+  stable: 'neutral',
+  insufficient: 'muted',
+};
+
+/** A self-contained static HTML report. No scripts, external resources, arguments or bodies. */
+export function buildTraceRegressionHtml(report: TraceRegressionReport): string {
+  const rowHtml =
+    report.groups.length === 0
+      ? '<tr><td colspan="8">No selected traces to compare.</td></tr>'
+      : report.groups
+          .map(
+            (group) => `<tr>
+<th scope="row"><code>${escapeHtml(group.name)}</code></th>
+<td>${group.baseline.count}</td>
+<td>${group.baseline.p95.toFixed(0)} ms</td>
+<td>${group.current.count}</td>
+<td>${group.current.p95.toFixed(0)} ms</td>
+<td>${group.p95DeltaMs >= 0 ? '+' : ''}${group.p95DeltaMs.toFixed(0)} ms (${escapeHtml(percent(group.p95DeltaPercent))})</td>
+<td>${rate(group.baseline.errorRate)} → ${rate(group.current.errorRate)}</td>
+<td><span class="verdict verdict--${HTML_VERDICT_CLASS[group.verdict]}">${VERDICT_LABEL[group.verdict]}</span></td>
+</tr>`,
+          )
+          .join('\n');
+  const flagged = report.groups.filter((group) => group.verdict === 'regression').length;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Work IQ Studio — Trace regression report</title>
+<style>
+:root { color-scheme: light; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1b1b1b; background: #f6f5f4; }
+body { max-width: 1180px; margin: 0 auto; padding: 32px 24px 48px; line-height: 1.5; }
+h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -0.01em; }
+p { margin: 0.5em 0; color: #4b4b4b; }
+.meta { color: #666; font-size: 13px; }
+.flag { display: inline-block; margin-top: 8px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.flag--warn { background: #fff1e6; color: #8a3707; }
+.flag--ok { background: #e8f5ee; color: #205d3a; }
+.scroll { overflow-x: auto; margin: 20px 0; border: 1px solid #d9d7d4; border-radius: 8px; background: #fff; }
+table { border-collapse: collapse; width: 100%; min-width: 920px; font-size: 13px; }
+caption { text-align: left; padding: 10px 14px; color: #5c5c5c; font-size: 12px; }
+th, td { padding: 8px 12px; border-top: 1px solid #e4e1de; text-align: left; vertical-align: top; white-space: nowrap; }
+thead th { color: #5c5c5c; font-size: 11px; letter-spacing: 0.02em; }
+tbody th { font-weight: 500; }
+code { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 12px; }
+.verdict { display: inline-block; padding: 2px 7px; border-radius: 999px; border: 1px solid #d9d7d4; font-size: 11px; font-weight: 600; }
+.verdict--warn { background: #fff1e6; color: #8a3707; border-color: #f5c7a7; }
+.verdict--good { background: #e8f5ee; color: #205d3a; border-color: #a9d7be; }
+.verdict--neutral { color: #3d3d3d; }
+.verdict--muted { color: #6b6b6b; }
+.note { margin-top: 20px; font-size: 12px; }
+@media print { body { background: #fff; padding: 0; } .scroll { overflow: visible; } }
+</style>
+</head>
+<body>
+<h1>Trace regression report</h1>
+<p class="meta">Generated ${escapeHtml(report.generatedAt)} · Work IQ Studio · client-observed triage only</p>
+<p>${report.totalTraces} local traces: baseline ${report.baselineCount} (earlier half), current ${report.currentCount} (later half).</p>
+<p class="meta">Baseline: ${escapeHtml(report.baselineFrom ?? '—')} → ${escapeHtml(report.baselineTo ?? '—')}<br>Current: ${escapeHtml(report.currentFrom ?? '—')} → ${escapeHtml(report.currentTo ?? '—')}</p>
+<span class="flag ${flagged > 0 ? 'flag--warn' : 'flag--ok'}">${flagged > 0 ? `${flagged} ${flagged === 1 ? 'tool or operation flagged for inspection' : 'tools or operations flagged for inspection'}` : 'No p95 or error-rate flags'}</span>
+<div class="scroll">
+<table>
+<caption>Earlier versus later traces, grouped by tool or operation. Flags are triage signals.</caption>
+<thead><tr>
+<th scope="col">Tool or operation</th>
+<th scope="col">Baseline calls</th>
+<th scope="col">Baseline p95</th>
+<th scope="col">Current calls</th>
+<th scope="col">Current p95</th>
+<th scope="col">p95 change</th>
+<th scope="col">Error rate baseline → current</th>
+<th scope="col">Verdict</th>
+</tr></thead>
+<tbody>
+${rowHtml}
+</tbody>
+</table>
+</div>
+<p class="note">Flags: p95 up ≥25% and ≥50 ms, or error rate up ≥10 percentage points. Each window needs at least two calls for the same tool. This is a triage heuristic, not a statistical test or proof of a cause.</p>
+<p class="note">${escapeHtml(report.disclaimer)}</p>
+<p class="note">No request arguments, response bodies or credentials are included. This is a static file: no scripts, network requests or tracking.</p>
+</body>
+</html>
+`;
+}

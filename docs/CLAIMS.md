@@ -42,7 +42,7 @@ honest local coverage, with a named gap; `live-blocked` = needs a consenting ten
 | Privacy & local data: live counts for nine data areas, counts-only JSON inventory, confirmed clear actions | local | `tests/e2e/privacy.spec.ts` · `apps/desktop/src/lib/privacy-inventory.test.ts` |
 | Local crash diagnostics: opt-in capture, redaction, cap of ten, review/delete/clear, never uploaded | local | `tests/e2e/crash-reports.spec.ts` · `apps/desktop/src/lib/crash-reports.test.ts` |
 | Trace Inspector: local sanitised records, filters, saved views, latency table, comparison and OpenTelemetry export | local | `tests/e2e/traces.spec.ts` · `apps/desktop/src/lib/trace.test.ts` · `apps/desktop/src/lib/trace-tools.test.ts` |
-| Per-tool trace regression report: earlier/later halves, heuristic verdict and counts-only Markdown/JSON | local | `tests/e2e/trace-regression.spec.ts` · `apps/desktop/src/lib/trace-report.test.ts` |
+| Per-tool trace regression report: earlier/later halves, heuristic verdict and counts-only Markdown/JSON/HTML | local | `tests/e2e/trace-regression.spec.ts` · `apps/desktop/src/lib/trace-report.test.ts` |
 | Collections and interchange: saved requests, import validation, sanitised export and Postman/.http conversion | local | `tests/e2e/library.spec.ts` · `apps/desktop/src/lib/interchange.test.ts` |
 | Secret redaction and diagnostics hygiene: bearer/JWT/query/name rules, opt-in email masking, sanitised bug-report copy | local | `packages/core/src/redaction.test.ts` · `apps/desktop/src/lib/diagnostics.test.ts` |
 | Local storage, schema migrations, retention and profile/request backup | local | `apps/desktop/src-tauri/src/storage.rs` · `apps/desktop/src/lib/storage.test.ts` · `apps/desktop/src/lib/backup.test.ts` |
