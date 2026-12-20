@@ -21,6 +21,7 @@ import { formatDateTime, formatDuration, relativeTime } from '@/lib/format';
 import { traceStatusLabel, type TraceRecord } from '@/lib/trace';
 import { ExportReviewDialog } from './ExportReviewDialog';
 import { TraceInsights } from './TraceInsights';
+import { TraceOverview } from './TraceOverview';
 import { TraceRegressionReport } from './TraceRegressionReport';
 import { SavedViews } from './SavedViews';
 
@@ -156,6 +157,7 @@ export function TracesPage() {
           </div>
         </header>
 
+        <TraceOverview traces={filtered} />
         <TraceRegressionReport traces={filtered} />
 
         <div className="traces-layout">

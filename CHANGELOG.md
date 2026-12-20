@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Trace health overview — 2026-12-20
+- Added a `Trace health overview` above the regression report on Trace Inspector. It aggregates the currently filtered traces into success count/rate, error count/rate, cancelled count, median and p95 latency.
+- Add two collapsible views: failure breakdown by layer (throttled, forbidden, sign-in, server error, network, protocol, blocked/not sent, tool error, other, cancelled) and latency/error by recorded surface (fallback protocol).
+- The overview explicitly says cost and usage are not stored on traces and are never estimated; response-reported usage stays in Retrieval Inspector reports.
+- Verified: 3 unit tests for aggregation/empty input; a Playwright test seeds five mixed traces, checks figures, expands both details, checks surface/error rows, filters to errors and runs axe (which caught and led to fixing a definition-list markup issue).
+- Updated Trace Inspector docs, FEATURES, README, ROADMAP, UX_SPEC and CLAIMS (28 claims).
+
 ### Self-contained HTML trace regression report — 2026-12-20
 - Added `buildTraceRegressionHtml` and a `Download report (HTML)` action in the Trace Inspector report. The file is print-friendly and self-contained: inline styles only, `default-src 'none'; style-src 'unsafe-inline'` CSP, no scripts, no external resources and escaped tool names.
 - HTML output carries the same counts-only metrics, flag summary and disclaimer as Markdown/JSON; request arguments and response bodies are never included. Guarded against injection in unit tests (`<img onerror>` name is escaped).
