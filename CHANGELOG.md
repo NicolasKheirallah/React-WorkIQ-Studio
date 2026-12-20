@@ -4,6 +4,12 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Threat-model review refresh — 2026-12-20
+- Re-read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) against current code/tests and added an internal AI-assisted review log (not independent assessment).
+- Added T17–T22: crash-diagnostics data, privacy-inventory/clear overclaim, docs-versus-actual drift, update-channel compromise, release-preflight overclaim, accessibility/claim regressions.
+- Corrected stale rows: T5 audience guard wording, T9 now cites stress smoke and remaining limits, T14 names scope-derived permission/privacy/update/claims controls, T15 now records SQLite migrations/pre-upgrade backup/browser backup limits, T16 records audits/SBOM and manual-update policy.
+- Updated SECURITY.md references (T1–T22), ROADMAP Phase 7, FEATURES, CLAIMS and README. Verification: docs and claims gates.
+
 ### Stress smoke and empty-span timeline fix — 2026-12-20
 - Added `apps/desktop/src/lib/stress.test.ts`: 6,000-trace regression report (5 s guard; local run ~6 ms) and 3,000-record storage list/prune with sibling preserved (local run ~4 ms). Added `tests/e2e/stress.spec.ts`: seeds 900 traces, renders the 500-trace in-memory cap, opens the 250/250 report and runs axe.
 - Fixed a real accessibility bug found at the cap: a trace with zero spans had `.gantt[role=list]` with no list items (only hidden head/foot), triggering axe `aria-required-children`. The list role now wraps only span rows in `.gantt__list`; spacing is preserved by CSS and zero-span traces pass.

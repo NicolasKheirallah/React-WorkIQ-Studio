@@ -46,6 +46,8 @@ Test only against your own systems or synthetic fixtures. Do not access other te
 
 ## Security design references
 
-- [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) — assets, trust boundaries, threats T1–T16 and residual risks.
+- [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) — assets, trust boundaries, threats T1–T22 (internal refresh 2026-12-20) and residual risks.
+- [docs/UPDATE_POLICY.md](docs/UPDATE_POLICY.md) — manual-only update policy; no in-app updater exists.
+- [docs/STRESS.md](docs/STRESS.md) — local stress-smoke bounds and what has not been soak-tested.
 - [docs/research/AUTHENTICATION.md](docs/research/AUTHENTICATION.md) — Entra PKCE, scopes, token boundary.
 - [DEVELOPMENT.md](DEVELOPMENT.md) — build, test and validation commands and known limits.

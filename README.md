@@ -103,7 +103,7 @@ Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm format:check` and `pnpm bu
 | [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) | Automated route-wide axe/keyboard evidence and the remaining manual screen-reader checklist |
 | [docs/UPDATE_POLICY.md](docs/UPDATE_POLICY.md) | Manual-only update policy and the conditions before any auto-updater may be enabled |
 | [docs/STRESS.md](docs/STRESS.md) | Local stress-smoke bounds, the empty-span timeline fix, and what has not been soak-tested |
-| [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | Assets, threats, controls, residual risk |
+| [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | Assets, threats T1–T22, controls, residual risk and 2026-12-20 internal review log |
 | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | Fluent 2 foundations, token roles, typography and layout |
 | [docs/research/API_CAPABILITIES.md](docs/research/API_CAPABILITIES.md) | Work IQ MCP/A2A/REST, Copilot APIs, endpoints/tools |
 | [docs/research/API_LIMITATIONS.md](docs/research/API_LIMITATIONS.md) | Limits, unknowns, official documentation conflicts |
