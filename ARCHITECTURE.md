@@ -74,7 +74,7 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 3. The page evaluates the shared `classifyTool`/`evaluateInvocation` policy. `retrieve`, `search_paths` and `get_schema` are recognised read tools. `ask` is unclassified and requires the per-call `ApprovalDialog` after read-only is turned off; read-only blocks it without a request or trace. The connection mode cannot mix with a saved transcript from another mode.
 4. Every call uses the same boundary as the Playground: demo `invokeDemoTool`, or `desktop.mcpCallTool({sessionId, requestId, name, arguments, timeoutMs})`. No auto-retries and no arbitrary endpoint. A `TraceRecord` is written for each call (provider `Work IQ Explorer`, arguments, policy snapshot, synthetic flag, result/error, one client-observed transport span).
 5. Ask reads the documented JSON-string content block via `extractAskAnswer` (plain text fallback keeps `structured: false`), shows the answer through the constrained `SafeMarkdown` renderer, appends a turn and saves the record. Follow-ups pass only the returned `conversationId`. Retrieve extracts `application/vnd.ms-workiq.retrieval` results via `extractRetrievalResults` for source cards; a missing shape is a warning, never an invented hit. Discovery parses `search_paths` paths defensively, then requests `get_schema` only for declared fetch/create/update operations and pretty-prints JSON or shows text verbatim.
-6. **Not implemented:** live-tenant verification, A2A in the Explorer, resource-fetch UI, server-side conversation listing and history sync. The only live evidence is mocked Tauri IPC in Playwright.
+6. **Not implemented:** live-tenant verification, A2A messaging inside the Explorer (the separate `#/a2a` page covers A2A transport — see 3e), resource-fetch UI, server-side conversation listing and history sync. The only live evidence is mocked Tauri IPC in Playwright.
 
 ## 3c. Runtime data flow: Copilot Chat API preview
 
@@ -92,7 +92,7 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 3. `workiq_rest_turn` / `workiq_rest_turn_stream` target only the fixed `…/conversations/{id}/chat` and `…/chatOverStream` URLs (id validated as one path segment, URL segments encoded). Body validation reuses chat's message (8,000-char local guard), required IANA `locationHint.timeZone`, optional https file URIs (dedupe, 20 max, no credentials), per-turn `contextualResources.webContext.isWebEnabled`, and adds optional `additionalContext: [{text}]` (one per line, local 25 × 4,000-char guard). The request preview never contains auth.
 4. `workiq_rest.rs` mirrors the Graph chat safety envelope: 90 s local timeout, no redirects, 16 MB success cap / 64 KB error cap, typed 401/403/429/5xx mapping (no numeric REST rate limit is documented), no automatic retry, no token in results or traces. `chatOverStream` is read to completion; the shared `parse_chat_sse` returns conversation snapshots, not token deltas. The UI shows snapshot count/list and the final conversation and does not paint incrementally.
 5. Response display reuses the defensive conversation parser (`state` or `status`, `turnCount`, `@odata.type` response messages, structured attributions, sensitivity-label display name, adaptive-card count). Echo-safe selection prefers response-typed messages; otherwise it scopes to messages after the echoed prompt. Each create/turn records a sanitized trace with `protocol: 'rest'`, `surface: 'rest'`, operation, request body (no auth), result/error, duration and one client-observed span.
-6. Work IQ Explorer also embeds a local A2A **agent-card reader**: pasted JSON is parsed for 1.0 `supportedInterfaces` or 0.3 `url` shapes, interfaces/bindings, skills, auth and warnings. It is read-only, fetches nothing and sends no A2A requests. **Not implemented:** A2A message send/stream, task get/list/cancel/subscribe, paused-task interaction, A2A transport; REST conversation listing/deletion, uploads, tools, incremental token deltas, numeric REST rate limits and live verification.
+6. Work IQ Explorer also embeds a local A2A **agent-card reader**: pasted JSON is parsed for 1.0 `supportedInterfaces` or 0.3 `url` shapes, interfaces/bindings, skills, auth and warnings. It is read-only, fetches nothing and sends no A2A requests. The A2A message transport lives on the separate `#/a2a` page described in 3e. **Not implemented for REST:** conversation listing/deletion, uploads, tools, incremental token deltas, numeric REST rate limits and live verification; **not implemented for A2A:** subscription/resubscribe, push notifications and live-agent verification.
 
 ## 3e. Runtime data flow: Graph Explorer, A2A and compare
 
@@ -107,6 +107,13 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 2. A ready row means only that the saved profile contains an expected scope combination. The page states explicitly that it cannot inspect issued token claims, consent grants, licence/billing, tenant enablement, service policy or runtime tool availability. Scope checks do not replace read-only mode, approval or a live Connection test.
 3. The page can copy or download a deterministic local report (schema `workiq-studio.permission-inspector`, version 1) containing profile identity, stored scopes, deductions and a caveat. It contains no token, refresh token or secret.
 4. The error field runs `explainError` (known AADSTS and licence hints) plus local rules for 401 and 403 access messages. A 403 is explicitly treated as ambiguous (scope, consent, licence, enablement or policy), not proof of a missing permission. No network call is made.
+
+## 3g. Runtime data flow: trace analysis, privacy and crash diagnostics
+
+1. Trace Inspector runs pure client-side aggregation over the currently filtered traces: `buildTraceOverview` (success/error rate, cancelled, p50/p95, failure layer through the existing tool-error classifier and a small request-error pattern set, by-surface table) and `buildTraceRegressionReport` (earlier/later halves, per tool/operation p50/p95, error rate, verdict). Neither invents cost/usage. The regression report exports Markdown, JSON and a self-contained script-free HTML file (escaped names, restrictive CSP); reports never include arguments or response bodies.
+2. `#/privacy` reads live counts from the in-memory stores plus `listConversations` and `listCrashReports`, explains local storage/outbound actions, shows trace retention, and offers confirmed clear actions for traces, saved requests, conversations, crash reports, approvals, catalog snapshots and saved trace views. Its counts-only inventory JSON excludes names, messages, arguments and tokens. Clearing local data does not revoke consent.
+3. Local crash diagnostics are opt-in (default off). With the setting on, `ErrorBoundary` records React render errors and `useCrashCapture` listens for window errors and unhandled rejections; `captureCrash` applies core redaction, caps message/stack length and keeps the newest 10 in `crash_reports`. Settings lists reports, allows delete/confirmed clear and never uploads them; native pre-webview crashes are out of scope. The setting is in the persisted preferences.
+4. Automated truth checks are tripwires, not guarantees: `gate-claims` checks route/capability inventories and claim evidence paths; `gate-privacy` checks for direct webview egress primitives and analytics/updater dependencies; `gate-docs` checks required docs and links; `release-preflight` reports evidence blockers honestly. The route-wide axe/skip-link/announcement suite and stress smoke live in E2E/unit tests.
 
 ## 4. Modules and key files
 
@@ -125,6 +132,7 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 | A2A Playground | `features/a2a/A2aPage.tsx`, `lib/a2a.ts` + tests, `lib/oauth-discovery.ts`; Rust `src/a2a.rs`; commands `a2a_send`, `fetch_metadata` |
 | Compare surfaces and protocol contracts | `features/compare/ComparePage.tsx`, `features/compare/ProtocolComparePage.tsx`, `lib/compare.ts`, `lib/protocol-compare.ts` + tests, `styles/studio/compare.css`; `tests/e2e/protocol-contracts.spec.ts` |
 | Permission inspector | `features/access/AccessInspectorPage.tsx`, `lib/access-inspector.ts` + tests, `styles/studio/access.css`; `tests/e2e/permissions.spec.ts` |
+| Trace analysis, privacy, crash diagnostics | `features/traces/{TraceOverview,TraceRegressionReport}.tsx`, `lib/{trace-overview,trace-report}.ts` + tests, `features/privacy/PrivacyCenterPage.tsx`, `lib/privacy-inventory.ts`, `features/settings/CrashReportsSection.tsx`, `lib/crash-reports.ts`, `components/useCrashCapture.ts`; styles `trace-overview.css`, `trace-report.css`, `privacy.css`, `crash.css`; E2E `trace-overview.spec.ts`, `trace-regression.spec.ts`, `privacy.spec.ts`, `crash-reports.spec.ts` |
 | MCP fast-follows | `features/mcp/ServerDialog.tsx`, `features/mcp/ElicitationDialog.tsx`, `lib/mcp-server.ts` + tests; Rust `src/mcp/wire.rs`; commands `mcp_read`, `mcp_wire` |
 | Retrieval Inspector | `features/retrieval/RetrievalPage.tsx`, `lib/retrieval.ts`, `lib/retrieval-report.ts` + tests; Rust `src/graph.rs`; commands in `src/lib.rs`; E2E `tests/e2e/retrieval.spec.ts` |
 | Traces / collections / connections / settings / roadmap | `features/traces/TracesPage.tsx`, `features/collections/CollectionsPage.tsx`, `features/connections/ConnectionsPage.tsx`, `features/settings/SettingsPage.tsx`, `features/roadmap/RoadmapPage.tsx` |
@@ -133,7 +141,7 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 | Rust auth | `auth/{mod,pkce,jwt,secret_store}.rs` |
 | Rust MCP | `mcp/{mod,protocol,tool_headers,policy,http,stdio}.rs`; fixtures under `src-tauri/tests/fixtures/` |
 | Tests | `packages/core/src/*.test.ts`, Rust unit tests inline, `tests/e2e/*.spec.ts`, `playwright.config.ts` |
-| Validation scripts | `scripts/gate-*.mjs` |
+| Validation scripts | `scripts/gate-*.mjs`, `scripts/release-preflight.mjs`, `scripts/verify-live-record.mjs` |
 
 ## 5. Protocol and transport design
 
@@ -142,7 +150,7 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 - **Work IQ REST chat:** fixed `workiq.svc.cloud.microsoft` host, explicit `/rest` production or `/rest/beta` preview path, only `WorkIQAgent.Ask` documented, `POST /conversations` + `/chat` + `/chatOverStream`; SSE conversation snapshots, text-only.
 - **Streamable HTTP:** reqwest 0.12 with rustls; JSON or one-shot SSE response parsing; per-request bearer token; header validation for `x-mcp-header`; modern routing headers (`MCP-Protocol-Version`, `Mcp-Method`, `Mcp-Name`) incl. base64 sentinel encoding for unsafe values; legacy `Mcp-Session-Id`; paginated `tools/list` capped at 40 pages / 2000 tools; response cap 16 MB; error previews capped; redirects disabled; timeouts 15 s connect + per-call.
 - **stdio:** direct command spawn, newline-delimited JSON-RPC, stderr tail, modern probe then legacy initialize fallback, pagination, cancellation notification, crash reporting.
-- **Not implemented:** MCP tasks, elicitation, sampling, roots, MCP Apps, subscriptions, `tools/list_changed` auto-refresh, generic OAuth discovery/DCR. Non-`complete` resultType is rejected rather than emulated.
+- **MCP fast-follows** (see 3e): resources/prompts, `tasks/get`/`tasks/result`, redacted wire log, server metadata, server `input_required` elicitation and read-only OAuth metadata discovery. **Not implemented:** sampling, roots, MCP Apps, Skills, Events, subscriptions, `tools/list_changed` auto-refresh, generic OAuth discovery/DCR. Non-`complete` resultType is rejected rather than emulated.
 
 ## 6. Auth, scopes and profiles
 
@@ -157,15 +165,17 @@ Also in the repository: `packages/core` (redaction, policy, bounded JSON Schema 
 | `traces` | `TraceRecord`: id, timestamp, correlationId, protocol (`mcp`, `graph`, `a2a`, `rest`, `chat`), optional surface (`mcp`, `retrieval`, …), operation, optional toolName, provider, connectionLabel, synthetic, request{arguments,endpoint?,command?}, policy?, response{ok,status,durationMs,result?,error?,toolError?,omitted?}, spans[{id,name,startMs,durationMs,status,kind,detail?}] |
 | `saved_requests` | `SavedRequest`: id, name, createdAt, toolName, transportKind (demo/http/stdio), endpoint?, command?, args?, arguments, notes? |
 | `workiq_conversations` | `ConversationRecord`: id, title, createdAt, updatedAt, mode (`demo`/`live`), connectionLabel, optional serverConversationId, turns[{id, question, answer?, error?, conversationId?, timestamp, synthetic}]. Saved locally by the Explorer; unreadable records ignored. |
-| Preferences | Zustand `workiq-studio.app.v1` persisted: profiles, settings (theme, readOnlyMode as a mirror of the Rust state, persistResponseBodies, redactEmails, traceRetention, layouts, layoutEpoch, lastMcpTransport), toasts (not persisted semantics). |
+| Preferences | Zustand `workiq-studio.app.v1` persisted: profiles, settings (theme, density, readOnlyMode as a mirror of the Rust state, persistResponseBodies, redactEmails, localCrashReports, traceRetention, layouts, layoutEpoch, sidebarCollapsed, lastMcpTransport, environments, checklistDismissed), toasts (not persisted semantics). |
+
+Other local collections: `saved_requests`, `workiq_conversations`, `crash_reports` (opt-in, newest 10) plus localStorage keys for approvals, catalog snapshots and trace views. `pnpm gate:privacy` is a static tripwire for webview direct-egress primitives and analytics dependencies, not a network monitor.
 
 Desktop documents are stored in SQLite via `documents_put/list/get/delete/clear/prune`; browser preview uses `localStorage` `workiq-studio.documents.<collection>`. Rust validates collection/id names and 4 MB doc cap; Python-like path characters are rejected. Storage failures surface as a banner; writes that fail disk but are in memory say so. The UI loads the newest 500 traces; retention is off by default and can cap stored traces. The schema is versioned (`PRAGMA user_version`) with a backup before each upgrade, and unreadable rows are quarantined.
 
 ## 8. Frontend design and accessibility
 
-- Fluent-first workbench: theme is the stock Fluent UI React v9 `webLightTheme` / `webDarkTheme` plus a Segoe/Cascadia type stack (`theme.ts`; light is the primary view; `system` theme preference is the default and resolves through `prefers-color-scheme`). `FluentProvider` receives the resolved theme and `documentElement.dataset.theme` keeps CSS surfaces in sync; typography overrides are limited to a Windows-first Segoe UI Variable stack and Cascadia Code. Studio CSS is split into `styles/studio/{tokens,base,shell,workspace,pages,retrieval,workiq,chat,ledger,responsive}.css` behind `index.css`. Non-MCP routes are lazy-loaded.
+- Fluent-first workbench: theme is the stock Fluent UI React v9 `webLightTheme` / `webDarkTheme` plus a Segoe/Cascadia type stack (`theme.ts`; light is the primary view; `system` theme preference is the default and resolves through `prefers-color-scheme`). `FluentProvider` receives the resolved theme and `documentElement.dataset.theme` keeps CSS surfaces in sync; typography overrides are limited to a Windows-first Segoe UI Variable stack and Cascadia Code. Studio CSS is split into per-area files under `styles/studio/` (base, shell, workspace, pages, retrieval, workiq, chat, ledger, responsive, access, crash, privacy, trace-report, trace-overview, …) behind `index.css`. Non-MCP routes are lazy-loaded.
 - MCP layout: resizable groups via `react-resizable-panels` v4 with persisted layout via `saveLayout` when user interacts; `layoutEpoch` remount resets. Nested horizontal group: catalog | request | response, vertical timeline below. Sidebar collapses to icons ≤1000 px.
-- Keyboard: command palette `Ctrl/⌘ K`, arrow/Enter navigation, Escape closes dialogs, visible `:focus-visible`, skip link focuses main, scrollable page regions are tabbable. Reduced-motion media query. Dialogs use Fluent Dialog (focus trapping). Axe scans are part of E2E for key pages/dialogs in both themes.
+- Keyboard: command palette `Ctrl/⌘ K`, arrow/Enter navigation, Escape closes dialogs, visible `:focus-visible`, skip link focuses main, scrollable page regions are tabbable. Reduced-motion media query. Dialogs use Fluent Dialog (focus trapping). A visually-hidden polite status region announces `<route> page loaded`; focus remains on the activating control. Axe scans cover key pages/dialogs and every route in dark/light; manual screen-reader work is still incomplete (see `docs/ACCESSIBILITY.md`).
 - No HTML injection of tool output; untrusted Markdown is rendered through the constrained `SafeMarkdown` subset and raw JSON/text stays text. Synthetic content labelled multiple places.
 
 ## 9. Testing and verification lanes
@@ -174,9 +184,10 @@ Desktop documents are stored in SQLite via `documents_put/list/get/delete/clear/
 |---|---|---|
 | Fast | `pnpm gate:fast` / `node scripts/gate-fast.mjs` | typecheck, ESLint, Vitest unit tests, production Vite build |
 | Rust | `pnpm gate:rust` | clippy with warnings as errors + unit, fixture and mock-server tests |
-| E2E | `pnpm gate:e2e` | builds, runs Chromium Playwright suite (21 tests) incl. axe scans against preview |
-| Docs | `pnpm exec node scripts/gate-docs.mjs` (or `node scripts/gate-docs.mjs`) | mandatory docs exist and have no placeholders |
-| All runnable | `pnpm gate:all` | all of the above sequentially |
+| E2E | `pnpm gate:e2e` | builds and runs the full Chromium Playwright suite incl. route-wide axe scans, accessibility and stress smoke against preview |
+| Docs / claims | `node scripts/gate-docs.mjs` · `node scripts/gate-claims.mjs` | mandatory docs and links; route/capability inventories and claim evidence paths |
+| Privacy | `pnpm gate:privacy` | static no-default-telemetry tripwire (no direct webview egress primitive, external app-shell asset, analytics dependency or updater plugin) |
+| All runnable | `pnpm gate:all` | all runnable gates sequentially (claims, docs, privacy included) |
 | Live tenant | manual | **blocked** — no consent/entitlement; nothing live is verified |
 | Tauri debug binary | `pnpm --filter @workiq-studio/desktop tauri build --debug --no-bundle` | web + Rust binary link on this host (built successfully) |
 
@@ -189,5 +200,6 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for setup, commands and limitations.
 - [docs/UX_SPEC.md](docs/UX_SPEC.md) — layout, interaction and accessibility requirements.
 - [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) — assets, threats and controls.
 - [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) — Fluent 2 foundations and layout rules.
+- [docs/CLAIMS.md](docs/CLAIMS.md) · [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) · [docs/STRESS.md](docs/STRESS.md) · [docs/RELEASE.md](docs/RELEASE.md) · [docs/LIVE_VERIFICATION.md](docs/LIVE_VERIFICATION.md) — claims ledger, accessibility audit, stress smoke, release preflight and live-verification runbook.
 - [docs/research/](docs/research/API_CAPABILITIES.md) — API, auth, licensing, competition and feasibility research.
 - [docs/adr/](docs/adr/README.md) — decisions.

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Architecture truth pass — 2026-12-20
+- Updated ARCHITECTURE.md after the feature waves: A2A transport no longer described as unimplemented (it lives on `#/a2a`), REST limitations are scoped to REST, MCP fast-follows replace the stale “MCP tasks/elicitation not implemented” claim, and a new §3g documents trace overview/regression, privacy center, opt-in crash diagnostics and truth gates.
+- Refreshed module map, persisted preference fields, CSS module list, verification lanes (claims/privacy gates, full E2E suite) and related-document links.
+- Extended `gate-claims` to scan ARCHITECTURE.md for known stale phrases.
+
 ### Live-record validator tests — 2026-12-20
 - Added `apps/desktop/src/lib/live-record-validator.test.ts`: spawns the validator script against temporary records for incomplete-valid, complete-pass with `--require-complete`, Bearer/token-field leakage, unknown/duplicate ids, invalid results and `secretsIncluded !== false`.
 - This makes the new validator’s exit-code contract part of the fast gate rather than only a manual check.

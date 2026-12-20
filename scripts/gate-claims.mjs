@@ -144,8 +144,10 @@ const staleClaims = [
   'no sampling, roots, elicitation or multi-round-trip continuation',
   'Explicitly not implemented; non-complete resultType rejected',
   'CI and release automation are being added as the repository matures',
+  'MCP tasks, elicitation, sampling, roots',
+  'A2A message send/stream, task get/list/cancel/subscribe',
 ];
-const claimSurface = `${roadmap}\n${features}\n${claims}`;
+const claimSurface = `${roadmap}\n${features}\n${claims}\n${read('ARCHITECTURE.md')}`;
 for (const phrase of staleClaims) {
   if (claimSurface.includes(phrase)) fail(`stale capability claim returned: “${phrase}”`);
 }
