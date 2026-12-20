@@ -20,7 +20,6 @@ import {
   Switch,
 } from '@fluentui/react-components';
 import {
-  Beaker20Regular,
   BrainCircuit20Regular,
   CheckmarkCircle20Regular,
   ChevronRight20Regular,
@@ -106,9 +105,10 @@ const NAV_GROUPS: NavGroup[] = [
         id: 'graph-explorer',
         label: 'Graph Explorer',
         icon: <CompassNorthwest20Regular />,
-        focus: 'graph-explorer',
-        planned: true,
+        route: 'graph',
       },
+      { id: 'a2a', label: 'A2A Playground', icon: <Flow20Regular />, route: 'a2a' },
+      { id: 'compare', label: 'Compare surfaces', icon: <Flow20Regular />, route: 'compare' },
       {
         id: 'retrieval-inspector',
         label: 'Retrieval Inspector',
@@ -133,13 +133,6 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Observability',
     items: [
       { id: 'traces', label: 'Trace Inspector', icon: <History20Regular />, route: 'traces' },
-      {
-        id: 'evaluations',
-        label: 'Evaluations',
-        icon: <Beaker20Regular />,
-        focus: 'evaluations',
-        planned: true,
-      },
     ],
   },
   {
@@ -153,6 +146,12 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Studio',
     items: [
       { id: 'settings', label: 'Settings', icon: <Settings20Regular />, route: 'settings' },
+      {
+        id: 'protocol-contracts',
+        label: 'Protocol contracts',
+        icon: <Flow20Regular />,
+        route: 'protocol-contracts',
+      },
       { id: 'roadmap', label: 'Capability map', icon: <Flow20Regular />, route: 'roadmap' },
     ],
   },
@@ -286,16 +285,18 @@ export function Sidebar({ onOpenCommand }: { onOpenCommand: () => void }) {
             </div>
           );
         })}
-        <details className="nav-group nav-planned">
-          <summary className="nav-planned__summary">
-            <ChevronRight20Regular className="nav-planned__chevron" aria-hidden="true" />
-            <span>Planned</span>
-            <span className="nav-planned__count">{PLANNED_ITEMS.length}</span>
-          </summary>
-          {PLANNED_ITEMS.map((item) => (
-            <NavLink key={item.id} item={item} active={false} profileCount={profileCount} />
-          ))}
-        </details>
+        {PLANNED_ITEMS.length > 0 ? (
+          <details className="nav-group nav-planned">
+            <summary className="nav-planned__summary">
+              <ChevronRight20Regular className="nav-planned__chevron" aria-hidden="true" />
+              <span>Planned</span>
+              <span className="nav-planned__count">{PLANNED_ITEMS.length}</span>
+            </summary>
+            {PLANNED_ITEMS.map((item) => (
+              <NavLink key={item.id} item={item} active={false} profileCount={profileCount} />
+            ))}
+          </details>
+        ) : null}
       </nav>
 
       <div className="sidebar-footer">
@@ -520,6 +521,11 @@ export function CommandPalette({
       go('workiq', 'Open Work IQ Explorer', 'Ask, retrieve and discover Work IQ paths'),
       go('chat', 'Open Copilot Chat', 'Graph-hosted Copilot Chat API beta preview'),
       go('workiq-rest', 'Open Work IQ REST', 'Work IQ REST chat: conversations and SSE snapshots'),
+      go(
+        'protocol-contracts',
+        'Open Protocol contracts',
+        'Compare auth, request shapes and limits across seven API surfaces',
+      ),
       go(
         'retrieval',
         'Open Retrieval Inspector',

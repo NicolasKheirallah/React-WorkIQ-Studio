@@ -5,6 +5,7 @@
 //   node scripts/workiq-run.mjs collection.json (--demo | --url https://…) [--token-env NAME]
 //     [--data rows.jsonl] [--stop-on-failure] [--json out.json] [--junit out.xml]
 //     [--save-tools tools.json] [--tools-baseline tools.json]
+//   node scripts/workiq-run.mjs --health --url https://a… [--url https://b…]
 //
 // With a tool baseline, a changed, added or removed tool also gives exit code 1. The collection
 // file may then be left out.
@@ -20,7 +21,8 @@ try {
     allowPositionals: true,
     options: {
       demo: { type: 'boolean' },
-      url: { type: 'string' },
+      url: { type: 'string', multiple: true },
+      health: { type: 'boolean' },
       'token-env': { type: 'string' },
       data: { type: 'string' },
       'stop-on-failure': { type: 'boolean' },
@@ -31,7 +33,9 @@ try {
     },
   });
   const watchesTools = values['save-tools'] || values['tools-baseline'];
-  if (positionals.length > 1 || (positionals.length === 0 && !watchesTools)) {
+  const urls = values.url ?? [];
+  if (urls.length > 1 && !values.health) throw new Error('Several --url values need --health.');
+  if (positionals.length > 1 || (positionals.length === 0 && !watchesTools && !values.health)) {
     throw new Error('Give one collection file.');
   }
   const tokenName = values['token-env'];
@@ -51,9 +55,21 @@ try {
 
   const target = {
     demo: values.demo,
-    url: values.url,
+    url: urls[0],
     token: tokenName ? process.env[tokenName] : undefined,
   };
+  if (values.health) {
+    // One token cannot belong to several servers, so a matrix is checked without one.
+    if (urls.length > 1 && target.token) throw new Error('Check one server at a time with a token.');
+    const results = [];
+    for (const url of urls) {
+      results.push({ url, checks: await cli.checkHealth({ ...target, url }) });
+    }
+    if (results.length === 0) throw new Error('Give --url.');
+    console.log(cli.healthMatrix(results));
+    process.exitCode = results.every((result) => result.checks.every((check) => check.ok)) ? 0 : 1;
+  }
+
   let toolsChanged = false;
   if (watchesTools) {
     const baseline = values['tools-baseline']

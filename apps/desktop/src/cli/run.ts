@@ -59,11 +59,11 @@ async function connect({ url, token, timeoutMs = 30_000, fetcher = fetch }: RunO
     return reply.result;
   };
 
-  await send('initialize', {
+  const hello = (await send('initialize', {
     protocolVersion: '2025-11-25',
     capabilities: {},
     clientInfo: { name: 'workiq-studio-cli', version: '0.1.0' },
-  });
+  })) as { protocolVersion?: string; capabilities?: Record<string, unknown> } | undefined;
   await send('notifications/initialized', {}, true);
 
   const tools: McpTool[] = [];
@@ -79,6 +79,9 @@ async function connect({ url, token, timeoutMs = 30_000, fetcher = fetch }: RunO
 
   return {
     tools,
+    protocolVersion: hello?.protocolVersion ?? 'not stated',
+    capabilities: hello?.capabilities ?? {},
+    send: (method: string) => send(method, {}),
     call: (name: string, args: Record<string, unknown>) =>
       send('tools/call', { name, arguments: args }),
   };
@@ -122,6 +125,65 @@ export async function checkTools(options: Omit<RunOptions, 'collection'>, baseli
       ...diff.changed.map((entry) => `changed: ${entry.name} (${entry.fields.join(', ')})`),
     ],
   };
+}
+
+export interface HealthCheck {
+  name: string;
+  ok: boolean;
+  detail: string;
+}
+
+/**
+ * A quick look at whether a server behaves: not the official conformance suite, and no tool is
+ * called.
+ */
+export async function checkHealth(options: Omit<RunOptions, 'collection'>): Promise<HealthCheck[]> {
+  const checks: HealthCheck[] = [];
+  const add = (name: string, ok: boolean, detail: string) => checks.push({ name, ok, detail });
+  let server: Awaited<ReturnType<typeof connect>>;
+  try {
+    server = await connect({ ...options, collection: '' });
+  } catch (error) {
+    add('handshake and tools/list', false, (error as Error).message);
+    return checks;
+  }
+  add('handshake and tools/list', true, `${server.protocolVersion}, ${server.tools.length} tools`);
+  const names = server.tools.map((tool) => tool.name);
+  add('unique tool names', new Set(names).size === names.length, `${names.length} names`);
+  const loose = server.tools.filter((tool) => (tool.inputSchema as { type?: string })?.type !== 'object');
+  add('object input schemas', loose.length === 0, loose.map((tool) => tool.name).join(', ') || 'all');
+  for (const [method, needed] of [
+    ['ping', true],
+    ['resources/list', 'resources' in server.capabilities],
+    ['prompts/list', 'prompts' in server.capabilities],
+  ] as const) {
+    if (!needed) continue;
+    try {
+      await server.send(method);
+      add(method, true, 'answered');
+    } catch (error) {
+      add(method, false, (error as Error).message);
+    }
+  }
+  return checks;
+}
+
+/** One column per server, one row per check. */
+export function healthMatrix(results: ReadonlyArray<{ url: string; checks: HealthCheck[] }>): string {
+  const names = [...new Set(results.flatMap((result) => result.checks.map((check) => check.name)))];
+  return [
+    `| Check | ${results.map((result) => result.url).join(' | ')} |`,
+    `| --- | ${results.map(() => '---').join(' | ')} |`,
+    ...names.map(
+      (name) =>
+        `| ${name} | ${results
+          .map((result) => {
+            const check = result.checks.find((entry) => entry.name === name);
+            return check ? `${check.ok ? 'ok' : 'FAIL'}: ${check.detail.replaceAll('|', '\\|')}` : '—';
+          })
+          .join(' | ')} |`,
+    ),
+  ].join('\n');
 }
 
 export async function runFile(options: RunOptions): Promise<RunRow[]> {

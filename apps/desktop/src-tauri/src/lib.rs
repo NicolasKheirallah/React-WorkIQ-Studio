@@ -1,12 +1,14 @@
 // ApiError carries structured details; boxing it everywhere would buy nothing for a desktop app.
 #![allow(clippy::result_large_err)]
 
+mod a2a;
 mod auth;
 mod chat;
 mod cli;
 mod consent;
 mod error;
 mod graph;
+mod graph_explorer;
 mod mcp;
 mod storage;
 mod workiq_rest;
@@ -25,7 +27,7 @@ use graph::{
 };
 use mcp::{
     McpCallToolRequest, McpCallToolResult, McpConnectResult, McpHttpConnectRequest, McpManager,
-    McpStdioConnectRequest,
+    McpReadRequest, McpStdioConnectRequest,
 };
 use serde::Serialize;
 use std::sync::Arc;
@@ -294,6 +296,49 @@ async fn mcp_call_tool(
 }
 
 #[tauri::command]
+async fn mcp_read(
+    state: State<'_, AppState>,
+    request: McpReadRequest,
+) -> Result<serde_json::Value, ApiError> {
+    state.mcp.read(request).await
+}
+
+#[tauri::command]
+fn mcp_wire(state: State<'_, AppState>, session_id: String) -> Result<Vec<mcp::wire::Frame>, ApiError> {
+    state.mcp.wire(&session_id)
+}
+
+#[tauri::command]
+async fn fetch_metadata(
+    state: State<'_, AppState>,
+    url: String,
+    auth: Option<AuthRequest>,
+) -> Result<String, ApiError> {
+    a2a::fetch_json(&url, auth, &state.auth).await
+}
+
+#[tauri::command]
+async fn a2a_send(
+    state: State<'_, AppState>,
+    request: a2a::A2aRequest,
+    on_event: tauri::ipc::Channel<serde_json::Value>,
+) -> Result<a2a::A2aResponse, ApiError> {
+    a2a::send(request, &state.auth, &state.authority, |event| {
+        // A closed window only means nobody is watching; the full list is still returned.
+        let _ = on_event.send(event.clone());
+    })
+    .await
+}
+
+#[tauri::command]
+async fn graph_request(
+    state: State<'_, AppState>,
+    request: graph_explorer::GraphRequest,
+) -> Result<graph_explorer::GraphResponse, ApiError> {
+    graph_explorer::run(request, &state.auth, &state.authority).await
+}
+
+#[tauri::command]
 fn policy_get_read_only(state: State<'_, AppState>) -> bool {
     state.authority.read_only()
 }
@@ -367,6 +412,11 @@ pub fn run() {
             mcp_call_tool,
             mcp_cancel_call,
             mcp_disconnect,
+            mcp_read,
+            mcp_wire,
+            fetch_metadata,
+            a2a_send,
+            graph_request,
             copilot_retrieval_run,
             copilot_retrieval_batch_run,
             copilot_chat_create,

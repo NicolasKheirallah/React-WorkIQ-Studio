@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+import { Channel, invoke } from '@tauri-apps/api/core';
 import type {
   ApiErrorShape,
   AppInfo,
@@ -15,9 +15,13 @@ import type {
   McpHttpConnectRequest,
   McpReadRequest,
   WireFrame,
+  A2aSendRequest,
+  A2aResponse,
+  GraphSendRequest,
   McpStdioConnectRequest,
   StoredDocument,
 } from './ipc-types';
+import type { GraphResponse } from './graph-explorer';
 import type {
   CopilotChatCreateRequest,
   CopilotChatResult,
@@ -108,6 +112,14 @@ export const desktop = {
   policySetReadOnly: (enabled: boolean) => call<boolean>('policy_set_read_only', { enabled }),
   mcpCallTool: (request: McpCallToolRequest) =>
     call<McpCallToolResult>('mcp_call_tool', { request }),
+  fetchMetadata: (url: string, auth?: AuthRequest) =>
+    call<string>('fetch_metadata', { url, auth: auth ?? null }),
+  a2aSend: (request: A2aSendRequest, onEvent: (event: unknown) => void) => {
+    const channel = new Channel<unknown>();
+    channel.onmessage = onEvent;
+    return call<A2aResponse>('a2a_send', { request, onEvent: channel });
+  },
+  graphRequest: (request: GraphSendRequest) => call<GraphResponse>('graph_request', { request }),
   mcpRead: (request: McpReadRequest) => call<unknown>('mcp_read', { request }),
   mcpWire: (sessionId: string) => call<WireFrame[]>('mcp_wire', { sessionId }),
   mcpCancelCall: (sessionId: string, requestId: string) =>

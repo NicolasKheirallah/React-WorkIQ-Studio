@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { queryHints, summariseHits } from './retrieval-insights';
+import { queryHints, provenance, summariseHits } from './retrieval-insights';
 
 const hit = (webUrl: string | undefined, meta: Record<string, string> = {}, label?: string) => ({
   webUrl,
@@ -39,5 +39,21 @@ describe('queryHints', () => {
     expect(queryHints('budget', '')).toHaveLength(1);
     expect(queryHints('What is the plan? Who owns it?', '')).toHaveLength(1);
     expect(queryHints('What changed in the launch plan this week?', 'Path:"x"')).toEqual([]);
+  });
+});
+
+describe('provenance', () => {
+  it('groups documents under their site', () => {
+    const hit = (webUrl: string) => ({ webUrl, resourceMetadata: {}, extracts: [{ text: 'x' }] });
+    expect(
+      provenance([
+        hit('https://c.example/sites/hr/docs/a.docx'),
+        hit('https://c.example/sites/hr/docs/a.docx'),
+        hit('https://c.example/b'),
+      ]),
+    ).toEqual([
+      { site: 'c.example/sites/hr', documents: [{ path: 'docs/a.docx', extracts: 2 }] },
+      { site: 'c.example', documents: [{ path: 'b', extracts: 1 }] },
+    ]);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { checkTools, junit, runFile } from './run';
+import { checkHealth, checkTools, healthMatrix, junit, runFile } from './run';
 
 const collection = JSON.stringify({
   kind: 'workiq-studio-collection',
@@ -57,6 +57,21 @@ describe('command-line runner', () => {
       `changed: ${tools[0]!.name} (description)`,
     ]);
     expect((await checkTools({ demo: true }, JSON.stringify(tools))).changes).toEqual([]);
+  });
+
+  it('reports health per server, including one that cannot be reached', async () => {
+    const good = await checkHealth({ url: 'https://mcp.example/mcp', fetcher: server().fetcher });
+    expect(good.every((check) => check.ok)).toBe(true);
+    const bad = await checkHealth({
+      url: 'https://down.example/mcp',
+      fetcher: async () => new Response('', { status: 503 }),
+    });
+    const matrix = healthMatrix([
+      { url: 'a', checks: good },
+      { url: 'b', checks: bad },
+    ]);
+    expect(matrix).toContain('| ping | ok: answered | — |');
+    expect(matrix).toContain('FAIL: The server answered 503');
   });
 
   it('refuses a file that is not a collection', async () => {

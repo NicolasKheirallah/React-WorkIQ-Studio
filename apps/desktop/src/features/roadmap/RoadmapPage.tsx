@@ -111,13 +111,12 @@ const CAPABILITIES: Capability[] = [
     id: 'graph-explorer',
     title: 'Graph Explorer',
     phase: 'Phase 5',
-    status: 'planned',
+    status: 'partial',
     icon: <CompassNorthwest20Regular />,
     summary:
       'Delegated Microsoft Graph exploration with paging, delta, batch, throttling diagnostics and permission guidance.',
-    shipped:
-      'User.Read can be requested on a profile. Research covers Graph patterns, paging and throttling.',
-    gaps: 'No Graph request editor, no paging/delta/batch/batch helpers, no Graph SDK snippet generation, no throttling diagnostics.',
+    shipped: 'A delegated request builder for graph.microsoft.com v1.0 and beta, with approval for anything but GET, paging and delta links, $batch and $metadata, response headers for throttling, and typical permissions per path. Synthetic demo in the browser.',
+    gaps: 'Not verified against a tenant. No Graph SDK snippets, no metadata browser beyond the raw document, and the permission table covers common paths only.',
   },
   {
     id: 'retrieval-inspector',
@@ -151,32 +150,30 @@ const CAPABILITIES: Capability[] = [
     icon: <WindowDevTools20Regular />,
     summary:
       'Protocol-native A2A task and agent-card inspection, plus a REST request builder for documented Work IQ endpoints.',
-    shipped:
-      'Work IQ REST Chat at #/workiq-rest: production /rest and preview /rest/beta paths, POST conversations ({}), synchronous /chat and /chatOverStream SSE conversation snapshots. WorkIQAgent.Ask is the only documented scope; WorkIQ.Read alone is blocked. Message, required IANA locationHint.timeZone, optional additionalContext lines, https file URIs and per-turn web grounding are validated, and every create/turn records a protocol/surface `rest` trace. Work IQ Explorer also embeds a local A2A agent-card reader (1.0 supportedInterfaces and 0.3 url shapes, interfaces, skills, auth and warnings) with no fetch or token use. Demo + mocked-IPC only; not live-verified.',
-    gaps: 'No A2A message send/stream, task get/list/cancel/subscribe, paused-task interaction or JSON-RPC transport; agent cards are local inspection only. Work IQ REST is text-only and has no documented conversation listing/deletion, uploads, long-running tasks or model selection. No token-delta rendering or incremental SSE paint; no published numeric REST rate/time limits (90 s is a local guard).',
+    shipped: 'A2A 1.0 and 0.3 send, stream, get and cancel with an event timeline and replies to paused tasks; agent card fetch and reading. Work IQ REST chat has its own page. Synthetic demo in the browser.',
+    gaps: 'Not verified against a live agent. No task resubscribe in the window, no push notifications, and no general REST request builder for other Work IQ endpoints.',
   },
   {
     id: 'evaluations',
     title: 'Evaluation Laboratory',
     phase: 'Phase 6 · core metrics seeded',
-    status: 'core',
+    status: 'partial',
     icon: <Beaker20Regular />,
     summary:
       'Local datasets, retrieval/citation metrics, latency/error tracking and regression reports.',
-    shipped:
-      'Tested pure TypeScript metrics: Precision@K, Recall@K, MRR@K, binary nDCG@K, citation precision/recall, error rate, aggregate and reported-usage cost helpers.',
-    gaps: 'No dataset editor, batch runner, baseline snapshots, HTML/Markdown report or CI command yet. Metrics do not imply an evaluation UI exists.',
+    shipped: 'Retrieval datasets with expected sources, hit rate, recall and MRR, repeated runs, baselines and reports on the Retrieval Inspector page; a command-line runner for collections.',
+    gaps: 'Retrieval only: no answer-quality scoring, and not run against a tenant.',
   },
   {
     id: 'protocol-comparison',
     title: 'Protocol Comparison',
     phase: 'Phase 6',
-    status: 'planned',
+    status: 'partial',
     icon: <DataUsage20Regular />,
     summary:
       'Compare MCP, A2A, REST, Copilot APIs and Graph without pretending they are semantically equivalent.',
-    shipped: 'Capability and limitation research is in docs/research.',
-    gaps: 'No comparison runner or warning UI for non-equivalent semantics.',
+    shipped: 'One question through MCP ask, MCP retrieve, Work IQ REST chat, A2A and Graph Retrieval, with replies side by side and the source links they share.',
+    gaps: 'Not verified against a tenant. It compares text and links only and does not judge which answer is better.',
   },
   {
     id: 'security-inspector',

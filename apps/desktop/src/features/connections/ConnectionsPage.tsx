@@ -1036,11 +1036,6 @@ function ConnectionForm({
             and refresh.
           </p>
         </div>
-      </div>
-
-      <section className="scope-picker" aria-label="Delegate permissions">
-        <div className="detail-section__head">
-          <h3>Delegated permissions</h3>
         <div className="form-field">
           <label className="field-label" htmlFor="profile-endpoint">
             MCP endpoint (optional)
@@ -1057,6 +1052,11 @@ function ConnectionForm({
             issued for.
           </p>
         </div>
+      </div>
+
+      <section className="scope-picker" aria-label="Delegate permissions">
+        <div className="detail-section__head">
+          <h3>Delegated permissions</h3>
           <span>One resource per profile · admin consent usually required</span>
         </div>
         <div className="scope-resource-summary">

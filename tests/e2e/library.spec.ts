@@ -57,7 +57,7 @@ test('save redacts credentials, collections export is sanitized, and load prefil
   await expect(page.locator('.source-card')).toHaveCount(0);
 });
 
-test('theme choice persists, command palette navigates, and planned links focus the capability map', async ({
+test('theme choice persists, command palette navigates, and a capability address focuses its card', async ({
   page,
 }) => {
   await page.goto('/#/settings');
@@ -76,14 +76,12 @@ test('theme choice persists, command palette navigates, and planned links focus 
   await expect(page.getByRole('heading', { name: 'Trace Inspector', level: 1 })).toBeVisible();
   await expect(page).toHaveURL(/#\/traces$/);
 
-  // Planned destinations live in the full sidebar (>=1440px); the icon rail points to the capability map instead.
+  // A capability card can be opened directly by its address.
   await page.setViewportSize({ width: 1500, height: 900 });
-  await page.locator('.nav-planned summary').click();
-  await page.getByRole('button', { name: /Graph Explorer/ }).click();
+  await page.goto('/#/roadmap?focus=graph-explorer');
   await expect(page.getByRole('heading', { name: 'Capability map', level: 1 })).toBeVisible();
-  await expect(page).toHaveURL(/#\/roadmap\?focus=graph-explorer$/);
   await expect(page.locator('#graph-explorer')).toHaveClass(/capability-card--focused/);
-  await expect(page.locator('#graph-explorer')).toContainText('PLANNED');
+  await expect(page.locator('#graph-explorer')).toContainText('PARTIAL');
   await expect(page.locator('#graph-explorer')).toContainText('What exists');
 });
 

@@ -84,6 +84,7 @@ import {
   saveConversation,
 } from '@/lib/workiq-conversations';
 import { AgentCardViewer } from './AgentCardViewer';
+import { routeHref } from '@/app/routes';
 
 type Workflow = 'ask' | 'retrieve' | 'discover';
 type SchemaFormat = 'jsonschema' | 'typescript';
@@ -1537,6 +1538,12 @@ export function WorkIQExplorer() {
                           offered here.
                         </>
                       ) : null}
+                    </p>
+                    <p className="field-help">
+                      <a href={routeHref('mcp', `fetch:${selectedPathEntry.path}`)}>
+                        Fetch this path in the Playground
+                      </a>{' '}
+                      (fills in the arguments; replace any placeholder before running).
                     </p>
                   </>
                 ) : (

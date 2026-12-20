@@ -1,3 +1,5 @@
+use crate::mcp::wire::Wire;
+use crate::mcp::protocol::{call_params, Resume};
 use crate::error::ApiError;
 use crate::mcp::protocol::{
     extract_tools_page, inspect_reply, legacy_initialize_request, legacy_request, modern_request,
@@ -91,6 +93,7 @@ pub struct StdioTransport {
     era: Era,
     protocol_version: String,
     next_id: AtomicU64,
+    pub wire: Wire,
 }
 
 impl StdioTransport {
@@ -140,6 +143,7 @@ impl StdioTransport {
             era: Era::Modern,
             protocol_version: MODERN_VERSION.to_string(),
             next_id: AtomicU64::new(1),
+            wire: Wire::default(),
         };
 
         let probe_id = transport.new_id();
@@ -324,6 +328,7 @@ impl StdioTransport {
         let mut line = serde_json::to_string(message)
             .map_err(|error| ApiError::new("internal_error", format!("Could not serialize MCP message: {error}")))?;
         line.push('\n');
+        self.wire.sent(message);
         let mut guard = self.io.stdin.lock().await;
         let stdin = guard.as_mut().ok_or_else(|| {
             ApiError::new("mcp_stdio_closed", "The local MCP server's input stream is already closed.")
@@ -369,6 +374,7 @@ impl StdioTransport {
                     return Err(self.exited_error());
                 }
                 Ok(Some(message)) => {
+                    self.wire.received(&message);
                     if let Reply::Matched(result) = inspect_reply(&message, expected_id) {
                         return Ok(result);
                     }
@@ -377,17 +383,33 @@ impl StdioTransport {
         }
     }
 
+    /// A read request such as `resources/list`. The caller has checked the method.
+    pub async fn request(&self, method: &str, params: Value) -> Result<Value, ApiError> {
+        let id = self.new_id();
+        let message = if self.era == Era::Modern {
+            modern_request(&id, method, Some(params))
+        } else {
+            legacy_request(&id, method, Some(params))
+        };
+        self.write_message(&message).await?;
+        self.wait_for_reply(&id, HANDSHAKE_TIMEOUT, None)
+            .await?
+            .map_err(rpc_error_to_api)
+    }
+
     pub async fn call_tool(
         &self,
         rpc_id: &str,
         name: &str,
         arguments: &Value,
         cancel: Option<&CancellationToken>,
+        resume: Option<&Resume>,
     ) -> Result<Value, ApiError> {
+        let params = call_params(name, arguments, resume);
         let message = if self.era == Era::Modern {
-            modern_request(rpc_id, "tools/call", Some(json!({ "name": name, "arguments": arguments })))
+            modern_request(rpc_id, "tools/call", Some(params))
         } else {
-            legacy_request(rpc_id, "tools/call", Some(json!({ "name": name, "arguments": arguments })))
+            legacy_request(rpc_id, "tools/call", Some(params))
         };
         self.write_message(&message).await?;
         let result = self.wait_for_reply(rpc_id, CALL_WAIT_TIMEOUT, cancel).await?;
@@ -591,13 +613,13 @@ mod tests {
             assert_eq!(connected.tools[0].name, "read_echo");
 
             let result = transport
-                .call_tool("call-test-1", "read_echo", &json!({"text": "hello"}), None)
+                .call_tool("call-test-1", "read_echo", &json!({"text": "hello"}), None, None)
                 .await
                 .expect("call");
             assert_eq!(result["content"][0]["text"], "echo: hello");
 
             let err = transport
-                .call_tool("call-test-2", "fail", &json!({}), None)
+                .call_tool("call-test-2", "fail", &json!({}), None, None)
                 .await
                 .expect("call returns result");
             assert_eq!(err["isError"], true);
@@ -616,7 +638,7 @@ mod tests {
             assert_eq!(connected.server.name.as_deref(), Some("stdio-legacy-fixture"));
             assert_eq!(connected.tools[0].name, "ping");
             let result = transport
-                .call_tool("call-legacy", "ping", &json!({}), None)
+                .call_tool("call-legacy", "ping", &json!({}), None, None)
                 .await
                 .expect("call");
             assert_eq!(result["content"][0]["text"], "pong");

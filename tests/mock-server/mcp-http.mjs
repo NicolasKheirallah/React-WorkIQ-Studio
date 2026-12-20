@@ -141,6 +141,8 @@ export function createMockServer({ legacy = false, unsupportedVersion = false } 
             },
             { 'mcp-session-id': 'mock-session' },
           );
+        case 'ping':
+          return send(response, 200, { jsonrpc: '2.0', id, result: {} });
         case 'tools/list':
           return reply(response, id, { tools: TOOLS });
         case 'tools/call':

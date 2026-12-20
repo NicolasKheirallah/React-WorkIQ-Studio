@@ -49,6 +49,20 @@ const ConnectionsPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('@/features/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })),
 );
+const GraphPage = lazy(() =>
+  import('@/features/graph/GraphPage').then((module) => ({ default: module.GraphPage })),
+);
+const A2aPage = lazy(() =>
+  import('@/features/a2a/A2aPage').then((module) => ({ default: module.A2aPage })),
+);
+const ComparePage = lazy(() =>
+  import('@/features/compare/ComparePage').then((module) => ({ default: module.ComparePage })),
+);
+const ProtocolComparePage = lazy(() =>
+  import('@/features/compare/ProtocolComparePage').then((module) => ({
+    default: module.ProtocolComparePage,
+  })),
+);
 const RoadmapPage = lazy(() =>
   import('@/features/roadmap/RoadmapPage').then((module) => ({ default: module.RoadmapPage })),
 );
@@ -65,6 +79,14 @@ function pageFor(route: ReturnType<typeof useRoute>['route']) {
       return <WorkIqRestPage />;
     case 'retrieval':
       return <RetrievalPage />;
+    case 'graph':
+      return <GraphPage />;
+    case 'a2a':
+      return <A2aPage />;
+    case 'compare':
+      return <ComparePage />;
+    case 'protocol-contracts':
+      return <ProtocolComparePage />;
     case 'traces':
       return <TracesPage />;
     case 'collections':
@@ -171,6 +193,7 @@ export default function App() {
             </div>
           ) : null}
           <main className="main-area" id="main-content" tabIndex={-1}>
+            <OfflineNotice />
             <ErrorBoundary key={route.route}>
               <Suspense fallback={<RouteLoading />}>{pageFor(route.route)}</Suspense>
             </ErrorBoundary>
@@ -178,7 +201,6 @@ export default function App() {
         </div>
         <ToastStack />
         <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} />
-            <OfflineNotice />
       </div>
     </FluentProvider>
   );

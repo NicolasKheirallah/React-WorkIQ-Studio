@@ -71,6 +71,25 @@ export interface McpCallToolRequest {
   name: string;
   arguments: Record<string, unknown>;
   timeoutMs?: number;
+  /** The answers to an `input_required` result, sent with the same call again. */
+  resume?: McpResume;
+}
+
+export interface McpResume {
+  inputResponses: Record<string, unknown>;
+  requestState?: unknown;
+}
+
+export interface McpReadRequest {
+  sessionId: string;
+  method: string;
+  params: Record<string, unknown>;
+}
+
+export interface WireFrame {
+  atMs: number;
+  direction: 'out' | 'in' | 'http';
+  message: unknown;
 }
 
 export interface McpCallToolResult {
@@ -193,4 +212,27 @@ export interface CopilotRetrievalBatchResult {
   responses: CopilotRetrievalBatchItemResult[];
   durationMs: number;
   status: number;
+}
+
+export interface A2aSendRequest {
+  url: string;
+  version: '1.0' | '0.3';
+  method: string;
+  params: Record<string, unknown>;
+  auth?: AuthRequest;
+}
+
+export interface A2aResponse {
+  status: number;
+  events: unknown[];
+  headers: Record<string, string>;
+  durationMs: number;
+}
+
+export interface GraphSendRequest {
+  auth: AuthRequest;
+  method: string;
+  url: string;
+  headers: Record<string, string>;
+  body?: unknown;
 }

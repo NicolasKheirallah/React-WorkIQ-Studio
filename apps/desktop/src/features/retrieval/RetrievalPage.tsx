@@ -58,6 +58,7 @@ import { ScoreGauge } from '@/components/ScoreGauge';
 import { KqlAssist } from './KqlAssist';
 import { UntrustedNotice } from '@/components/UntrustedNotice';
 import { queryHints } from '@/lib/retrieval-insights';
+import { ErrorExplanations } from '@/components/ErrorExplanations';
 import { HitSummary } from './HitSummary';
 import { EvaluationPanel } from './EvaluationPanel';
 
@@ -364,6 +365,9 @@ function RunResults({ run }: { run: RetrievalRun }) {
           <Warning20Regular aria-hidden="true" />
           <span>
             <strong>{run.error.message}</strong>
+            <ErrorExplanations
+              text={`${run.error.code ?? ''} ${run.error.status ?? ''} ${run.error.message}`}
+            />
             {run.error.code ? (
               <span className="retrieval-error-code">
                 {' '}

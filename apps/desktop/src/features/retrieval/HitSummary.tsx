@@ -1,5 +1,5 @@
 import type { RetrievalHitView } from '@/lib/retrieval';
-import { summariseHits } from '@/lib/retrieval-insights';
+import { provenance, summariseHits } from '@/lib/retrieval-insights';
 
 const list = (entries: Array<[string, number]>) =>
   entries.map(([name, count]) => `${name} (${count})`).join(', ') || 'none';
@@ -24,6 +24,21 @@ export function HitSummary({ hits }: { hits: readonly RetrievalHitView[] }) {
         <dt>Not changed for a year</dt>
         <dd>{summary.stale} (only hits that returned a modified date)</dd>
       </dl>
+      <ul aria-label="Where the sources come from">
+        {provenance(hits).map((site) => (
+          <li key={site.site}>
+            <code>{site.site}</code>
+            <ul>
+              {site.documents.map((document) => (
+                <li key={document.path}>
+                  {document.path} · {document.extracts} extract
+                  {document.extracts === 1 ? '' : 's'}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
     </details>
   );
 }

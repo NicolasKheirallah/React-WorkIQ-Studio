@@ -11,5 +11,6 @@ ADRs capture decisions that materially constrain the implementation. They are im
 | [0005](./0005-read-only-policy.md) | Read-only by default; conservative tool classification; per-call write approval | Accepted (alpha) | 2026-12-18 |
 | [0006](./0006-copilot-retrieval-inspector.md) | Fixed Graph v1.0 Copilot Retrieval Inspector; labelled synthetic default; Graph-resource profiles and all-required scopes | Accepted (alpha; live path unverified) | 2026-12-19 |
 | [0007](./0007-rust-authority.md) | Rust decides writes, token destinations and process launches | Accepted (alpha) | 2026-12-19 |
+| [0008](./0008-no-provider-sdk-yet.md) | No provider SDK or plugin loader until two surfaces share an interface | Accepted | 2026-12-20 |
 
 ADRs describe the intended architecture and known limits. They do not assert live-tenant verification.

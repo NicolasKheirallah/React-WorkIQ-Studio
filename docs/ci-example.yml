@@ -3,6 +3,9 @@
 name: Work IQ checks
 on:
   workflow_dispatch:
+  # Nightly, so a server or API change is noticed. Pair with --tools-baseline.
+  schedule:
+    - cron: '0 3 * * *'
 jobs:
   collection:
     runs-on: ubuntu-latest

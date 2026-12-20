@@ -70,5 +70,7 @@ the environment. `--data rows.jsonl` repeats the collection per row, `--junit` a
 reports. Exit code 0 means everything that ran passed, 1 that something failed, 2 that nothing ran.
 `--save-tools tools.json` keeps the server's tool definitions; `--tools-baseline tools.json` later
 fails the run if any tool was added, removed or changed.
+`--health --url … [--url …]` prints a small compatibility table (handshake, tool names and schemas,
+ping, resources and prompts). It is not the official MCP conformance suite.
 Only HTTP servers that accept the `2025-11-25` handshake are supported, and write tools are skipped.
 `docs/ci-example.yml` shows it in GitHub Actions.

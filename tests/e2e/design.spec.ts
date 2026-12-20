@@ -72,6 +72,10 @@ test('narrow windows reflow the workspace instead of clipping it', async ({ page
     'chat',
     'workiq-rest',
     'retrieval',
+    'graph',
+    'a2a',
+    'compare',
+    'protocol-contracts',
     'traces',
     'collections',
     'connections',
@@ -99,8 +103,8 @@ test('capability status filtering and local density preference are discoverable 
   await expect(page.getByRole('heading', { name: 'Capability map', level: 1 })).toBeVisible();
   await expectNoAxeViolations(page, 'Capability map with filters');
   await page.getByRole('button', { name: /^Planned/ }).click();
-  await expect(page.locator('.capability-card')).toHaveCount(3);
-  await expect(page.locator('#graph-explorer')).toBeVisible();
+  await expect(page.locator('.capability-card')).toHaveCount(1);
+  await expect(page.locator('#release-pipeline')).toBeVisible();
   await expect(page.locator('#mcp-playground')).toHaveCount(0);
   await page.getByRole('button', { name: /^All/ }).click();
   await expect(page.locator('.capability-card')).toHaveCount(15);

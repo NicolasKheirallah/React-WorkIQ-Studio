@@ -34,6 +34,31 @@ export function summariseHits(hits: readonly RetrievalHitView[], now = new Date(
   };
 }
 
+/** Where each source sits: site, then the document, with how many extracts came from it. */
+export function provenance(hits: readonly RetrievalHitView[]) {
+  const sites = new Map<string, Map<string, number>>();
+  for (const hit of hits) {
+    let url: URL;
+    try {
+      url = new URL(hit.webUrl ?? '');
+    } catch {
+      continue;
+    }
+    const parts = url.pathname.split('/').filter(Boolean);
+    // SharePoint sites live under /sites/{name} or /teams/{name}; anything else is the host.
+    const depth = /^(sites|teams|personal)$/i.test(parts[0] ?? '') ? 2 : 0;
+    const site = [url.hostname, ...parts.slice(0, depth)].join('/');
+    const document = parts.slice(depth).join('/') || '/';
+    const documents = sites.get(site) ?? new Map<string, number>();
+    documents.set(document, (documents.get(document) ?? 0) + hit.extracts.length);
+    sites.set(site, documents);
+  }
+  return [...sites].map(([site, documents]) => ({
+    site,
+    documents: [...documents].map(([path, extracts]) => ({ path, extracts })),
+  }));
+}
+
 export function queryHints(query: string, filter: string): string[] {
   const text = query.trim();
   if (!text) return [];

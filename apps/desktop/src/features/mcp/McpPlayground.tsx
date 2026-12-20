@@ -45,6 +45,10 @@ import { diffCatalogs, snapshotTools } from '@/lib/catalog';
 import { FirstRunChecklist } from './FirstRunChecklist';
 import { recordApproval } from '@/lib/approvals';
 import { writePreview } from '@/lib/write-preview';
+import { ServerDialog } from './ServerDialog';
+import { ElicitationDialog } from './ElicitationDialog';
+import { parseElicitation, type Elicitation } from '@/lib/mcp-server';
+import type { McpResume } from '@/lib/ipc-types';
 
 function withPolicy(tool: McpTool): ToolWithPolicy {
   const policy = classifyTool({
@@ -110,6 +114,8 @@ export function McpPlayground() {
   const [approvalOpen, setApprovalOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [serverOpen, setServerOpen] = useState(false);
+  const [asked, setAsked] = useState<{ questions: Elicitation; approved: boolean } | null>(null);
   const [appliedFocusId, setAppliedFocusId] = useState<string | null>(null);
 
   const connectionRef = useRef<ActiveConnection | null>(null);
@@ -224,12 +230,14 @@ export function McpPlayground() {
 
   useEffect(() => {
     const focus = routeLocation.route === 'mcp' ? routeLocation.focus : undefined;
-    if (!focus || !/^(request|trace):/.test(focus)) return;
+    if (!focus || !/^(request|trace|fetch):/.test(focus)) return;
     const id = focus.slice(focus.indexOf(':') + 1);
     if (!connection || appliedFocusId === id) return;
     // A trace is replayed the same way as a saved request: prefilled, never run.
     const past = traces.find((trace) => trace.id === id && trace.toolName);
-    const saved = focus.startsWith('request:')
+    const saved = focus.startsWith('fetch:')
+      ? { name: id, toolName: 'fetch', arguments: { entityUrls: [id] } }
+      : focus.startsWith('request:')
       ? savedRequests.find((request) => request.id === id)
       : past && {
           name: `trace ${past.id.slice(-6)}`,
@@ -334,7 +342,7 @@ export function McpPlayground() {
     });
   };
 
-  const performCall = async (approved: boolean) => {
+  const performCall = async (approved: boolean, resume?: McpResume) => {
     if (!selectedTool || !connection || isRunning) return;
     const policyProfile = classifyTool({
       name: selectedTool.name,
@@ -446,6 +454,7 @@ export function McpPlayground() {
           name: activeTool.name,
           arguments: argsForRequest,
           timeoutMs: 60_000,
+          ...(resume ? { resume } : {}),
         });
         rawResult = response.result;
       }
@@ -552,6 +561,12 @@ export function McpPlayground() {
       durationMs,
     };
 
+    if (callError?.code === 'mcp_input_required') {
+      const questions = parseElicitation(
+        (callError.details as { result?: unknown } | undefined)?.result,
+      );
+      if (questions) setAsked({ questions, approved });
+    }
     setOutcome(nextOutcome);
     setIsRunning(false);
     setCancelRequested(false);
@@ -627,6 +642,9 @@ export function McpPlayground() {
           </p>
         </div>
         <div className="mcp-header__actions">
+          <Button appearance="subtle" onClick={() => setServerOpen(true)} disabled={!connection}>
+            Server…
+          </Button>
           <Button appearance="subtle" onClick={() => setCatalogOpen(true)} disabled={!connection}>
             Snapshots…
           </Button>
@@ -882,6 +900,23 @@ export function McpPlayground() {
         currentConnection={connection}
         onConnected={handleConnected}
       />
+      <ServerDialog
+        key={connection?.sessionId ?? connection?.label ?? ''}
+        open={serverOpen}
+        onOpenChange={setServerOpen}
+        sessionId={connection && connection.kind !== 'demo' ? (connection.sessionId ?? null) : null}
+        tools={tools}
+      />
+      {asked ? (
+        <ElicitationDialog
+          asked={asked.questions}
+          onClose={() => setAsked(null)}
+          onAnswer={(resume) => {
+            setAsked(null);
+            void performCall(asked.approved, resume);
+          }}
+        />
+      ) : null}
       <CatalogDialog
         open={catalogOpen}
         onOpenChange={setCatalogOpen}

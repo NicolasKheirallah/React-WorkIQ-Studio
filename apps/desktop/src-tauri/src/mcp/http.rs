@@ -1,3 +1,5 @@
+use crate::mcp::wire::Wire;
+use crate::mcp::protocol::{call_params, Resume};
 use crate::auth::{ensure_token_destination, AuthRequest, AuthService};
 use crate::error::ApiError;
 use crate::mcp::protocol::{
@@ -55,6 +57,7 @@ pub struct HttpTransport {
     protocol_version: String,
     session_id: std::sync::Mutex<Option<String>>,
     next_id: AtomicU64,
+    pub wire: Wire,
 }
 
 impl HttpTransport {
@@ -91,6 +94,7 @@ impl HttpTransport {
             protocol_version: MODERN_VERSION.to_string(),
             session_id: std::sync::Mutex::new(None),
             next_id: AtomicU64::new(1),
+            wire: Wire::default(),
         };
 
         let probe_id = transport.new_id();
@@ -332,12 +336,40 @@ impl HttpTransport {
         Ok(tools)
     }
 
+    /// A read request such as `resources/list`. The caller has checked the method.
+    pub async fn request(&self, method: &str, params: Value) -> Result<Value, ApiError> {
+        let modern = self.era == Era::Modern;
+        let name = params
+            .get("uri")
+            .or_else(|| params.get("name"))
+            .or_else(|| params.get("taskId"))
+            .and_then(Value::as_str)
+            .filter(|_| modern)
+            .map(str::to_string);
+        let id = self.new_id();
+        let outcome = self
+            .rpc_request_with_id(
+                &id,
+                method,
+                Some(params),
+                modern,
+                Some(&self.protocol_version),
+                name.as_deref(),
+                &[],
+                None,
+            )
+            .await
+            .map_err(rpc_call_error_to_api)?;
+        outcome.result.map_err(rpc_error_to_api)
+    }
+
     pub async fn call_tool(
         &self,
         rpc_id: &str,
         name: &str,
         arguments: &Value,
         tool: &McpTool,
+        resume: Option<&Resume>,
     ) -> Result<Value, ApiError> {
         let modern = self.era == Era::Modern;
         let mut headers = Vec::new();
@@ -348,7 +380,7 @@ impl HttpTransport {
             .rpc_request_with_id(
                 rpc_id,
                 "tools/call",
-                Some(json!({ "name": name, "arguments": arguments })),
+                Some(call_params(name, arguments, resume)),
                 modern,
                 Some(&self.protocol_version),
                 Some(name),
@@ -552,6 +584,8 @@ impl HttpTransport {
             builder = builder.bearer_auth(token);
         }
 
+        self.wire.sent(&message);
+        let sent_at = std::time::Instant::now();
         let send = builder.json(&message).send();
         let response = if let Some(cancel) = cancel {
             tokio::select! {
@@ -566,6 +600,7 @@ impl HttpTransport {
 
         let status = response.status();
         let headers = response.headers().clone();
+        self.wire.http(status.as_u16(), sent_at.elapsed().as_millis(), &headers);
         let session_id = session_id_from_headers(&headers);
         let content_type = headers
             .get(CONTENT_TYPE)
@@ -580,6 +615,7 @@ impl HttpTransport {
                 .await
                 .map_err(RpcCallError::Transport)?;
             if let Ok(value) = serde_json::from_slice::<Value>(&bytes) {
+                self.wire.received(&value);
                 match inspect_reply(&value, expected_id) {
                     Reply::Matched(Err(error)) => return Err(RpcCallError::Rpc(error)),
                     Reply::Matched(Ok(_)) => {
@@ -600,7 +636,7 @@ impl HttpTransport {
         }
 
         if content_type.starts_with("text/event-stream") {
-            let outcome = read_sse_response(response, expected_id, cancel).await?;
+            let outcome = read_sse_response(response, expected_id, cancel, &self.wire).await?;
             return Ok(RpcHttpOutcome {
                 result: outcome,
                 session_id: session_id.or_else(|| self.session_id()),
@@ -622,6 +658,7 @@ impl HttpTransport {
                 "The MCP endpoint returned a non-JSON response to a request.",
             ))
         })?;
+        self.wire.received(&value);
         match inspect_reply(&value, expected_id) {
             Reply::Matched(result) => Ok(RpcHttpOutcome { result, session_id }),
             Reply::Unrelated => Err(RpcCallError::Transport(ApiError::new(
@@ -710,6 +747,7 @@ async fn read_sse_response(
     response: reqwest::Response,
     expected_id: &str,
     cancel: Option<&CancellationToken>,
+    wire: &Wire,
 ) -> Result<Result<Value, JsonRpcError>, RpcCallError> {
     let mut stream = response.bytes_stream();
     let mut buffer = String::new();
@@ -754,6 +792,8 @@ async fn read_sse_response(
             let Ok(message) = serde_json::from_str::<Value>(&data) else {
                 continue;
             };
+            // Includes notifications the server sends while it works.
+            wire.received(&message);
             if let Reply::Matched(result) = inspect_reply(&message, expected_id) {
                 return Ok(result);
             }
@@ -765,7 +805,7 @@ async fn read_sse_response(
     )))
 }
 
-fn validate_endpoint(endpoint: &str) -> Result<String, ApiError> {
+pub(crate) fn validate_endpoint(endpoint: &str) -> Result<String, ApiError> {
     let parsed = url::Url::parse(endpoint.trim())
         .map_err(|_| ApiError::new("invalid_endpoint", "MCP endpoint must be a valid URL."))?;
     if !parsed.username().is_empty() || parsed.password().is_some() {
@@ -1270,7 +1310,7 @@ mod http_mock_tests {
             .find(|tool| tool.name == "retrieve")
             .expect("retrieve tool");
         let result = transport
-            .call_tool("modern-call-1", "retrieve", &json!({ "query": "hello modern" }), tool)
+            .call_tool("modern-call-1", "retrieve", &json!({ "query": "hello modern" }), tool, None)
             .await
             .expect("modern tools/call should parse SSE result");
         assert_eq!(result.pointer("/content/0/text"), Some(&json!("modern ok")));
@@ -1405,7 +1445,7 @@ mod http_mock_tests {
 
         let tool = &connected.tools[0];
         let result = transport
-            .call_tool("legacy-call-1", "retrieve", &json!({ "query": "hello legacy" }), tool)
+            .call_tool("legacy-call-1", "retrieve", &json!({ "query": "hello legacy" }), tool, None)
             .await
             .expect("legacy tools/call");
         assert_eq!(result.pointer("/content/0/text"), Some(&json!("legacy ok")));

@@ -3,12 +3,15 @@ pub mod policy;
 pub mod protocol;
 pub mod stdio;
 pub mod tool_headers;
+pub mod wire;
 
 use crate::auth::{AuthRequest, AuthService};
 use crate::consent::{Authority, Consent};
 use crate::error::ApiError;
 use crate::mcp::http::HttpTransport;
 use crate::mcp::policy::{classify_tool, ToolAccess};
+use crate::mcp::protocol::Resume;
+use crate::mcp::wire::Frame;
 use crate::mcp::protocol::{McpServerInfo, McpTool};
 use chrono::{SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
@@ -52,6 +55,30 @@ pub struct McpCallToolRequest {
     pub arguments: Value,
     #[serde(default)]
     pub timeout_ms: Option<u64>,
+    #[serde(default)]
+    pub resume: Option<Resume>,
+}
+
+/// Methods the window may send besides `tools/call`. None of them changes anything.
+pub const READ_METHODS: &[&str] = &[
+    "ping",
+    "tools/list",
+    "resources/list",
+    "resources/templates/list",
+    "resources/read",
+    "prompts/list",
+    "prompts/get",
+    "tasks/get",
+    "tasks/result",
+];
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McpReadRequest {
+    pub session_id: String,
+    pub method: String,
+    #[serde(default = "empty_object")]
+    pub params: Value,
 }
 
 fn empty_object() -> Value {
@@ -302,12 +329,12 @@ impl McpManager {
             match &session.transport {
                 Transport::Http(transport) => {
                     transport
-                        .call_tool(&rpc_id, &request.name, &request.arguments, &tool)
+                        .call_tool(&rpc_id, &request.name, &request.arguments, &tool, request.resume.as_ref())
                         .await
                 }
                 Transport::Stdio(transport) => {
                     transport
-                        .call_tool(&rpc_id, &request.name, &request.arguments, Some(&cancel))
+                        .call_tool(&rpc_id, &request.name, &request.arguments, Some(&cancel), request.resume.as_ref())
                         .await
                 }
             }
@@ -375,6 +402,39 @@ impl McpManager {
             duration_ms: started.elapsed().as_millis().min(u64::MAX as u128) as u64,
             result,
             is_error,
+        })
+    }
+
+    pub async fn read(&self, request: McpReadRequest) -> Result<Value, ApiError> {
+        if !READ_METHODS.contains(&request.method.as_str()) {
+            return Err(ApiError::new(
+                "invalid_mcp_request",
+                format!("`{}` cannot be sent from here.", request.method),
+            ));
+        }
+        if !request.params.is_object() || request.params.to_string().len() > 16 * 1024 {
+            return Err(ApiError::new("invalid_mcp_request", "Parameters must be a small JSON object."));
+        }
+        let session = self.session(&request.session_id)?;
+        let _gate = session.call_gate.try_lock().map_err(|_| {
+            ApiError::new("mcp_busy", "A call is already running on this MCP connection.")
+        })?;
+        let call = async {
+            match &session.transport {
+                Transport::Http(transport) => transport.request(&request.method, request.params).await,
+                Transport::Stdio(transport) => transport.request(&request.method, request.params).await,
+            }
+        };
+        tokio::time::timeout(Duration::from_millis(DEFAULT_TIMEOUT_MS), call)
+            .await
+            .map_err(|_| ApiError::new("mcp_call_timeout", "The server did not answer in time."))?
+    }
+
+    /// What was sent and received on this connection, newest last.
+    pub fn wire(&self, session_id: &str) -> Result<Vec<Frame>, ApiError> {
+        Ok(match &self.session(session_id)?.transport {
+            Transport::Http(transport) => transport.wire.snapshot(),
+            Transport::Stdio(transport) => transport.wire.snapshot(),
         })
     }
 
@@ -495,6 +555,7 @@ mod tests {
             name: "retrieve".into(),
             arguments: json!({"query": "hello"}),
             timeout_ms: None,
+            resume: None,
         };
         assert!(validate_call_request(&valid).is_ok());
         let mut invalid = valid.clone();
@@ -546,6 +607,7 @@ mod tests {
                     name: "read_echo".into(),
                     arguments: json!({"text": "hello from manager"}),
                     timeout_ms: Some(10_000),
+                    resume: None,
                 }, &authority)
                 .await
                 .expect("call");
@@ -703,6 +765,7 @@ mod mock_server_tests {
             name: name.into(),
             arguments: json!({ "text": "hi" }),
             timeout_ms: Some(1_000),
+            resume: None,
         }
     }
 

@@ -51,6 +51,26 @@ pub struct McpServerInfo {
     pub extra: Map<String, Value>,
 }
 
+/// The answers to a server's `input_required` result, sent with the same call again.
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Resume {
+    pub input_responses: Value,
+    #[serde(default)]
+    pub request_state: Option<Value>,
+}
+
+pub fn call_params(name: &str, arguments: &Value, resume: Option<&Resume>) -> Value {
+    let mut params = serde_json::json!({ "name": name, "arguments": arguments });
+    if let Some(resume) = resume {
+        params["inputResponses"] = resume.input_responses.clone();
+        if let Some(state) = &resume.request_state {
+            params["requestState"] = state.clone();
+        }
+    }
+    params
+}
+
 #[derive(Debug, Clone)]
 pub struct JsonRpcError {
     pub code: i64,
