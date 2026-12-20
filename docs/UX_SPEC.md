@@ -17,10 +17,10 @@
   - Playgrounds: **MCP Playground** (available); **Work IQ Explorer** (available synthetic demo, mocked live path; live unverified); **Graph Explorer** (available synthetic demo, mocked live path; live unverified); **A2A Playground** (available synthetic demo, mocked live path; live unverified); **Compare surfaces** (available synthetic/mocked comparison; live unverified); **Retrieval Inspector** (available synthetic demo; desktop Graph path partial/unverified); **Copilot Chat** (available synthetic demo, mocked live path; Graph beta preview, live unverified); **Work IQ REST** (available synthetic demo, mocked live path; production/beta path, live unverified).
   - Observability: **Trace Inspector** (available).
   - Library: **Collections**, **Connections** (count badge).
-  - Studio: **Settings**, **Protocol contracts**, **Permission inspector**, **Capability map**.
+  - Studio: **Settings**, **Protocol contracts**, **Permission inspector**, **Privacy & data**, **Capability map**.
   - Footer: "Local-first. No telemetry. Requests leave this machine only when you send them." + command-palette button (the separate Workspace/no-telemetry card is gone; the desktop search button hides ≥1021 px since the topbar command trigger is then the single entry point).
 - **Topbar (48 px):** current route label + runtime status text ("Desktop" or "Browser preview"; the preview tag hides ≤1200 px) · command palette trigger · read-only Switch ("Read-only execution mode") · Fluent theme Menu (Follow system / Light / Dark; replaces the old theme cycle icon button). The menu stays inside the banner landmark and layers above page content.
-- **Routes (hash):** `#/mcp`, `#/workiq`, `#/chat`, `#/workiq-rest`, `#/retrieval`, `#/graph`, `#/a2a`, `#/compare`, `#/protocol-contracts`, `#/permissions`, `#/traces`, `#/collections`, `#/connections`, `#/settings`, `#/roadmap`. Focus hints `?focus=…` drive new-connection/roadmap-anchor/saved-request prefill. Unknown routes fall back to MCP.
+- **Routes (hash):** `#/mcp`, `#/workiq`, `#/chat`, `#/workiq-rest`, `#/retrieval`, `#/graph`, `#/a2a`, `#/compare`, `#/protocol-contracts`, `#/permissions`, `#/privacy`, `#/traces`, `#/collections`, `#/connections`, `#/settings`, `#/roadmap`. Focus hints `?focus=…` drive new-connection/roadmap-anchor/saved-request prefill. Unknown routes fall back to MCP.
 - **Overlays:** command palette, connection dialog, approval dialog, save-request dialog, confirm dialogs, toast stack (bottom-right, transient, not blocking core controls).
 
 ## 3. MCP Playground
@@ -144,6 +144,15 @@
 - In Settings → Local data, an off-by-default `Save local crash diagnostics (opt-in)` switch explains that when enabled React render errors and unhandled window errors save a redacted message and component stack on this computer. Nothing is uploaded. Turning it off stops future capture but leaves existing reports.
 - A `Local crash reports` block lists saved reports newest first (`N saved`), each a details row with localized time, kind label (Render error / Window error / Unhandled rejection), message preview, expandable message/stack and a `Delete report` button. There is a confirmed `Clear crash reports` action; zero reports shows `No local crash reports are stored.` No crash reports are included in the general diagnostics copy.
 - **A11y / limit:** switch has an aria-label, details/summary is keyboard operable, pre is focusable, delete controls are named, and an axe scan covers the report list. It catches webview-level errors only; native pre-webview crashes are not reported, and redaction is pattern-based.
+
+## 3H. Privacy & local data
+
+- **Entry:** sidebar Studio → Privacy & data (`#/privacy`) and command palette → Open Privacy & data. H1 `Privacy & local data`, subtitle, Copy inventory / Download inventory page actions.
+- **Top:** no-default-telemetry callout; summary shows total local record count across nine data areas, explains count-based export, and reflects the current trace-retention setting (Keep all / newest N) with a note that it applies to traces only.
+- **Inventory:** nine rows (profiles, traces, saved requests, Work IQ conversations, local crash diagnostics, approval log, catalog snapshots, saved trace views, variables), each with description, storage location, live count, navigation action and a confirmed clear action when records exist. Available clears: traces, saved requests, conversations, crash reports, approval log, catalog snapshots and saved trace views; profiles and variables link to their editors. Counts re-render after clears.
+- **Outbound:** lists only user-initiated network actions (sign-in/refresh, selected API calls, opened links) and explicitly no analytics, crash upload, background refresh, auto-update check or telemetry; links to Permission inspector.
+- **Export:** Copy/Download inventory is counts-only JSON (`workiq-studio.privacy-inventory`, schema 1, `telemetry: none`) with counts, retention and note — no names, messages, arguments, tokens. E2E downloads and asserts this.
+- **A11y:** row counts have aria-labels, buttons have text, confirmed clear dialog is the shared accessible dialog, subtitle uses proper `&`; axe covers the page and `#/privacy` is in the 375 px overflow loop. Boundary copy states this is not a formal privacy assessment and does not revoke Entra consent.
 
 ## 4. Trace Inspector
 

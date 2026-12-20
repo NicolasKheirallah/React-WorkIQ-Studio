@@ -37,6 +37,7 @@ import {
   PanelLeftExpand20Regular,
   Search20Regular,
   Settings20Regular,
+  ShieldCheckmark20Regular,
   WeatherMoon20Regular,
   WeatherSunny20Regular,
   Warning20Regular,
@@ -157,6 +158,12 @@ const NAV_GROUPS: NavGroup[] = [
         label: 'Permission inspector',
         icon: <Key20Regular />,
         route: 'permissions',
+      },
+      {
+        id: 'privacy',
+        label: 'Privacy & data',
+        icon: <ShieldCheckmark20Regular />,
+        route: 'privacy',
       },
       { id: 'roadmap', label: 'Capability map', icon: <Flow20Regular />, route: 'roadmap' },
     ],
@@ -536,6 +543,11 @@ export function CommandPalette({
         'permissions',
         'Open Permission inspector',
         'Compare profile scopes with each surface and explain access errors',
+      ),
+      go(
+        'privacy',
+        'Open Privacy & data',
+        'See local data counts, retention and the clear-data actions',
       ),
       go(
         'retrieval',

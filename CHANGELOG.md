@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Format based on Keep a 
 
 ## [Unreleased]
 
+### Privacy & local data center — 2026-12-20
+- **New route:** `#/privacy` adds Privacy & local data (sidebar Studio + command palette). It inventories nine local data areas — profiles, traces, saved requests, Work IQ conversations, local crash reports, approval log, catalog snapshots, saved trace views and variables — with descriptions, storage locations and live counts.
+- **Controls:** confirmed clear actions for traces, saved requests, conversations, crash reports, approval log, catalog snapshots and saved trace views; profile/variable rows link to their editors. The page shows the current trace-retention choice and totals refresh after a clear.
+- **Privacy inventory export:** Copy/Download produces a counts-only JSON report (`workiq-studio.privacy-inventory`, schema 1, `telemetry: none`) with no profile names, messages, arguments or tokens.
+- **Outbound clarity:** explains that data leaves only through explicit sign-in, API requests or opened links; no analytics, automatic update check, telemetry or remote crash upload. Boundaries: not a formal privacy assessment and clearing local data does not revoke Entra consent.
+- **Verification:** 3 new privacy-inventory helper tests, a Playwright test covering counts, report download, clear actions and storage deletion, axe and 375 px route-loop coverage. `clearConversations` added to the conversation store.
+
 ### Opt-in local crash diagnostics — 2026-12-20
 - **Settings switch:** `Save local crash diagnostics (opt-in)` is off by default. When on, React render errors (ErrorBoundary), uncaught window errors and unhandled promise rejection events are saved to the local `crash_reports` collection; turning it off stops future capture without deleting reports.
 - **Privacy:** report message and stack are redacted (same core redactor) and length-capped (600/6,000 chars), newest 10 kept. Nothing is uploaded and the general diagnostics copy excludes these reports. Pattern-based redaction can miss secrets; the UI warns to read reports before sharing.

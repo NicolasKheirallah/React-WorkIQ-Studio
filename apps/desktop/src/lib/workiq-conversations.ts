@@ -1,4 +1,4 @@
-import { deleteDocument, listDocuments, putDocument } from './storage';
+import { clearDocuments, deleteDocument, listDocuments, putDocument } from './storage';
 import { isConversationRecord, type ConversationRecord } from './workiq';
 
 export const WORKIQ_CONVERSATIONS_COLLECTION = 'workiq_conversations';
@@ -18,4 +18,8 @@ export async function saveConversation(conversation: ConversationRecord): Promis
 
 export async function deleteConversation(conversationId: string): Promise<boolean> {
   return deleteDocument(WORKIQ_CONVERSATIONS_COLLECTION, conversationId);
+}
+
+export async function clearConversations(): Promise<number> {
+  return clearDocuments(WORKIQ_CONVERSATIONS_COLLECTION);
 }

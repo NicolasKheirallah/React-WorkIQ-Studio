@@ -115,6 +115,16 @@ The Work IQ REST page at `#/workiq-rest` is for `workiq.svc.cloud.microsoft/rest
 | Blocked release evidence | ⛔ | Preflight reports signed/notarized bundles, Windows/Linux runtime evidence, a `0.1.0` release-notes heading, live tenant verification and a published release as BLOCKED. No release tag, installer, signing or publishing pipeline exists. |
 | Opt-in local crash diagnostics | ✅ | Off-by-default Settings switch. When enabled, React render errors, uncaught window errors and unhandled promise rejections save a redacted, length-capped report to the local `crash_reports` collection (newest 10). Settings lists reports with message/stack details, per-report delete and confirmed clear; E2E exercises off-state non-capture, redaction, review, delete and clear. Nothing is uploaded. Native pre-webview crashes are not covered; redaction is pattern-based. |
 
+## Privacy & local data center (added 2026-12-20)
+
+| Feature | Status | Evidence / limits |
+|---|---|---|
+| Route `#/privacy`, sidebar/command palette and nine-area inventory | ✅ | Reads counts for profiles, traces, saved requests, Work IQ conversations, local crash reports, approval log, catalog snapshots, saved trace views and variables; shows local storage location and totals. Existing clear actions available for seven areas; profiles/variables link to their editors. |
+| Counts-only privacy inventory export | ✅ | Copy/download JSON (`workiq-studio.privacy-inventory`, schema 1) with counts, trace retention, telemetry: none and caveat; excludes names, messages, arguments, tokens. E2E downloads and parses it. |
+| Retention and outbound clarity | ✅ | Shows current trace-retention choice, explains that it applies to traces only, lists user-initiated outbound actions and states no background telemetry/upload/update check. Links to Permission inspector and Settings. |
+| Confirmed local clear actions + axe | ✅ | Confirm dialog for traces, requests, conversations, crash reports, approval log, catalog snapshots and saved trace views. E2E clears saved views/crash reports, verifies storage null/empty and count updates; axe covers the page; new route is in the 375 px loop. |
+| Boundary | ⚠️ | Local convenience, not a formal privacy assessment or tenant audit. Clearing local data does not revoke Entra consent or delete server-side data. |
+
 ## Connection profiles, auth, CLI
 
 | Feature | Status | Evidence / limits |

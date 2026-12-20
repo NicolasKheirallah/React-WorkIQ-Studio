@@ -69,6 +69,11 @@ const AccessInspectorPage = lazy(() =>
     default: module.AccessInspectorPage,
   })),
 );
+const PrivacyCenterPage = lazy(() =>
+  import('@/features/privacy/PrivacyCenterPage').then((module) => ({
+    default: module.PrivacyCenterPage,
+  })),
+);
 const RoadmapPage = lazy(() =>
   import('@/features/roadmap/RoadmapPage').then((module) => ({ default: module.RoadmapPage })),
 );
@@ -95,6 +100,8 @@ function pageFor(route: ReturnType<typeof useRoute>['route']) {
       return <ProtocolComparePage />;
     case 'permissions':
       return <AccessInspectorPage />;
+    case 'privacy':
+      return <PrivacyCenterPage />;
     case 'traces':
       return <TracesPage />;
     case 'collections':
